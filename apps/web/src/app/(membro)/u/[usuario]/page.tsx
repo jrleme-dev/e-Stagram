@@ -1,0 +1,59 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Avatar } from "@/components/ui";
+import { buscarPagina } from "@/features/feed/dados";
+import { BotaoSeguir } from "@/features/perfil/BotaoSeguir";
+import { buscarPerfil } from "@/features/perfil/dados";
+import { ListaPosts } from "@/features/perfil/ListaPosts";
+import { ErrorState } from "@/components/ui";
+import { exigirMembro } from "@/lib/sessao";
+import s from "@/features/perfil/perfil.module.css";
+
+export async function generateMetadata({ params }: PageProps<"/u/[usuario]">): Promise<Metadata> {
+  const { usuario } = await params;
+  return { title: `@${decodeURIComponent(usuario).slice(0, 40)}` };
+}
+
+export default async function PerfilPage({ params }: PageProps<"/u/[usuario]">) {
+  const eu = await exigirMembro();
+  const { usuario } = await params;
+  const perfil = await buscarPerfil(usuario, eu.id);
+  if (!perfil) notFound();
+
+  const pagina = await buscarPagina({ aba: "perfil", autor: perfil.id }).catch(() => null);
+  const cargo = [perfil.cargo, perfil.setor].filter(Boolean).join(" · ");
+
+  return (
+    <>
+      <section className={s.cabeca} aria-labelledby="perfil-nome">
+        <div className={s.topo}>
+          <Avatar nome={perfil.nome} size={80} />
+          <div className={s.quem}>
+            <h1 id="perfil-nome" className={s.nome}>{perfil.nome}</h1>
+            <p className={s.usuario}>@{perfil.usuario}</p>
+            {cargo ? <p className={s.cargo}>{cargo}</p> : null}
+          </div>
+          {!perfil.ehEu ? <BotaoSeguir id={perfil.id} nome={perfil.nome} inicial={perfil.euSigo} /> : null}
+        </div>
+        {perfil.bio ? <p className={s.bio}>{perfil.bio}</p> : null}
+        <p className={s.contagens}>
+          <span><strong>{perfil.seguidores}</strong> {perfil.seguidores === 1 ? "seguidor" : "seguidores"}</span>
+          <span><strong>{perfil.seguindo}</strong> seguindo</span>
+        </p>
+      </section>
+
+      <h2 className="sr-only">Posts de {perfil.nome}</h2>
+      {pagina ? (
+        <ListaPosts
+          key={perfil.id}
+          autorId={perfil.id}
+          iniciais={pagina.posts}
+          proximo={pagina.proximo}
+          vazio={perfil.ehEu ? "Você ainda não publicou nada." : `${perfil.nome} ainda não publicou nada.`}
+        />
+      ) : (
+        <ErrorState titulo="Não foi possível carregar os posts" texto="Atualize a página em instantes." />
+      )}
+    </>
+  );
+}

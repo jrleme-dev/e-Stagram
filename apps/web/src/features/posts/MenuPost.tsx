@@ -1,0 +1,108 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import { Button, Dialog } from "@/components/ui";
+import { editarPost, removerPost } from "./acoes";
+import s from "./posts.module.css";
+
+const LIMITE = 280;
+const contar = (t: string) => Array.from(t).length;
+
+type Props = { id: string; texto: string; podeEditar: boolean; aposExcluir: "atualizar" | "feed" };
+
+// Editar (janela de 30 min) e excluir. A permissão real é do banco: o botão some quando não cabe, mas o servidor revalida.
+export function MenuPost({ id, texto, podeEditar, aposExcluir }: Props) {
+  const router = useRouter();
+  const [editando, setEditando] = useState(false);
+  const [excluindo, setExcluindo] = useState(false);
+  const [novo, setNovo] = useState(texto);
+  const [erro, setErro] = useState<string | null>(null);
+  const [pendente, iniciar] = useTransition();
+  const n = contar(novo);
+
+  function abrirEdicao() {
+    setNovo(texto);
+    setErro(null);
+    setEditando(true);
+  }
+
+  function salvar() {
+    setErro(null);
+    iniciar(async () => {
+      const r = await editarPost(id, novo);
+      if (r.ok) {
+        setEditando(false);
+        router.refresh();
+      } else {
+        setErro(r.erro);
+      }
+    });
+  }
+
+  function excluir() {
+    setErro(null);
+    iniciar(async () => {
+      const r = await removerPost(id);
+      if (r.ok) {
+        setExcluindo(false);
+        if (aposExcluir === "feed") router.push("/feed");
+        else router.refresh();
+      } else {
+        setErro(r.erro);
+      }
+    });
+  }
+
+  return (
+    <>
+      <div className={s.menu}>
+        {podeEditar ? <Button variant="ghost" onClick={abrirEdicao} aria-label="Editar este post">Editar</Button> : null}
+        <Button variant="ghost" onClick={() => { setErro(null); setExcluindo(true); }} aria-label="Excluir este post">Excluir</Button>
+      </div>
+
+      <Dialog
+        aberto={editando}
+        onFechar={() => setEditando(false)}
+        titulo="Editar post"
+        acoes={
+          <>
+            <Button variant="secondary" onClick={() => setEditando(false)} disabled={pendente}>Cancelar</Button>
+            <Button onClick={salvar} loading={pendente} disabled={n > LIMITE}>Salvar</Button>
+          </>
+        }
+      >
+        <label htmlFor={`editar-${id}`} className="sr-only">Texto do post</label>
+        <textarea
+          id={`editar-${id}`}
+          className={s.texto}
+          rows={5}
+          value={novo}
+          onChange={(e) => setNovo(e.target.value)}
+          aria-describedby={`editar-contador-${id}`}
+          aria-invalid={n > LIMITE || undefined}
+        />
+        <p id={`editar-contador-${id}`} className={s.contador} data-alerta={n >= LIMITE - 20 || undefined}>
+          {n}/{LIMITE}{n > LIMITE ? " · acima do limite" : ""}
+        </p>
+        <p className={s.dica}>Só o texto pode ser editado, e só nos primeiros 30 minutos. O post ficará marcado como editado.</p>
+        {erro ? <p className={s.erro} role="alert">{erro}</p> : null}
+      </Dialog>
+
+      <Dialog
+        aberto={excluindo}
+        onFechar={() => setExcluindo(false)}
+        titulo="Excluir este post?"
+        acoes={
+          <>
+            <Button variant="secondary" onClick={() => setExcluindo(false)} disabled={pendente}>Cancelar</Button>
+            <Button variant="danger" onClick={excluir} loading={pendente}>Excluir</Button>
+          </>
+        }
+      >
+        <p>O post deixará de aparecer para todas as pessoas. Essa ação não pode ser desfeita.</p>
+        {erro ? <p className={s.erro} role="alert">{erro}</p> : null}
+      </Dialog>
+    </>
+  );
+}

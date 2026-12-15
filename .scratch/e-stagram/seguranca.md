@@ -96,3 +96,15 @@ Checklist: 1, 3, 4, 5, 6, 7.
 - Acessibilidade (axe, WCAG 2.2 AA, celular e desktop) agora faz parte do E2E para `/feed` e `/publicar`. Achou e corrigi um campo de arquivo sem rótulo.
 - E2E: 9/9 no Supabase dev (cadastro, sessão, feed, publicar, axe). Dados de teste removidos do DEV.
 - Limitação conhecida: remover objetos de teste por SQL apaga só o registro em `storage.objects`; o arquivo físico no bucket de DEV pode ficar (poucos KB). Em produção a limpeza deve usar a API do Storage.
+
+## Verificado na fatia 3d (perfil, seguir, detalhe, editar, excluir)
+
+Checklist: 1 (IDOR), 2, 3, 6, 8.
+
+- Parâmetros de URL validados antes de consultar: `@usuario` pelo mesmo formato do banco, `id` do post por UUID. Entradas como `x'--`, `<script>`, inexistente, UUID zerado e texto livre caem na mesma tela neutra "Página não encontrada" (não distingue inexistente, removido, suspenso ou sem permissão).
+- Perfil lê só colunas públicas (`nome`, `usuario`, `bio`, `cargo`, `setor`); e-mail nunca é selecionado (fica em `auth.users`, visível só ao admin). A RLS esconde perfis suspensos/desativados.
+- Editar/excluir: o botão aparece só para o autor, mas quem decide é o banco (dono, janela de 30 min, texto válido); post alheio devolve o mesmo erro de "não existe" (testado em SQL). As Server Actions validam formato (UUID, tipo, tamanho) e traduzem erros sem detalhe interno.
+- Seguir: RPC com `security definer` e dono derivado de `auth.uid()` (o cliente nunca envia "quem segue"); estado da tela só muda após a resposta do servidor.
+- Contagens de seguidores calculadas no servidor por `count` com RLS (membro ativo).
+- Resposta com esqueleto de carregamento (streaming) devolve 200 mesmo para "não encontrado"; irrelevante aqui (área privada, `noindex`, sem cache), anotado.
+- A suíte E2E agora limpa o que cria e pode ser repetida; dados de teste do DEV são removidos ao final.

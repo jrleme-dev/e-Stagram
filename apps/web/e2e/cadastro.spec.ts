@@ -10,7 +10,9 @@ const axePath = createRequire(pathToFileURL(process.cwd() + "/").href).resolve("
 const TOKEN = process.env.E2E_TOKEN ?? "";
 const EMAIL = process.env.E2E_EMAIL ?? "";
 const USUARIO = process.env.E2E_USUARIO ?? "";
-const SENHA = "Senha-de-teste-" + Math.random().toString(36).slice(2, 10);
+// E2E_SENHA fixa + E2E_JA_CADASTRADO=1 permitem repetir a suíte sem criar outro convite (pula só a criação da conta).
+const SENHA = process.env.E2E_SENHA || "Senha-de-teste-" + Math.random().toString(36).slice(2, 10);
+const JA_CADASTRADO = process.env.E2E_JA_CADASTRADO === "1";
 
 test.skip(!TOKEN || !EMAIL || !USUARIO, "defina E2E_TOKEN, E2E_EMAIL e E2E_USUARIO");
 
@@ -34,6 +36,7 @@ test("rotas protegidas exigem login e o destino do redirecionamento é validado"
 });
 
 test("cadastro: validações, usuário em uso e conta criada", async ({ page }) => {
+  test.skip(JA_CADASTRADO, "conta de teste já criada nesta bateria");
   await page.goto("/convite/" + TOKEN);
   await expect(page.getByRole("heading", { name: "Criar conta" })).toBeVisible();
   await expect(page.getByLabel("E-mail do convite")).toHaveValue(EMAIL);
@@ -219,6 +222,11 @@ test("publicar: contador, limites, imagem com alt e EXIF removido", async ({ pag
   expect(bytes.includes(Buffer.from("segredo-exif-e2e"))).toBe(false);
 
   expect(violacoes).toEqual([]);
+
+  // não deixa rastro: a suíte pode ser repetida
+  await post.getByRole("button", { name: "Excluir este post" }).click();
+  await page.getByRole("dialog", { name: "Excluir este post?" }).getByRole("button", { name: "Excluir" }).click();
+  await expect(page.getByText("Meu primeiro post com imagem 📷")).toHaveCount(0);
   await page.getByRole("button", { name: "Sair" }).click();
 });
 
@@ -229,7 +237,7 @@ test.describe("acessibilidade das telas autenticadas", () => {
     test(`axe: feed e publicar (${nome})`, async ({ page }) => {
       await page.setViewportSize({ width: largura, height: altura });
       await entrar(page);
-      for (const rota of ["/feed", "/publicar"]) {
+      for (const rota of ["/feed", "/publicar", "/perfil"]) {
         await page.goto(rota);
         await expect(page.getByRole("main")).toBeVisible();
         await page.addScriptTag({ path: axePath });
@@ -244,4 +252,87 @@ test.describe("acessibilidade das telas autenticadas", () => {
       await page.getByRole("button", { name: "Sair" }).click();
     });
   }
+});
+
+// Perfil, seguir, detalhe, editar e excluir (fatia 3d).
+test("perfil: seguir/deixar de seguir, detalhe do post e rotas inválidas", async ({ page }) => {
+  await entrar(page);
+
+  // do feed para o perfil de outra pessoa (autora dos posts de teste)
+  await page.getByRole("link", { name: /Pessoa de Teste|@junior/ }).first().waitFor();
+  const primeiro = page.getByRole("article").filter({ hasText: "E2E seed 25" });
+  await primeiro.getByRole("link", { name: /@/ }).click();
+  await expect(page).toHaveURL(/\/u\//);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByText("0 seguidores")).toBeVisible();
+
+  const seguir = page.getByRole("button", { name: /^Seguir / });
+  await seguir.click();
+  await expect(page.getByRole("button", { name: /^Deixar de seguir / })).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(page.getByText("1 seguidor", { exact: false }).first()).toBeVisible();
+  await expect(page.getByRole("article")).not.toHaveCount(0);
+
+  // com alguém seguido, a aba Seguindo passa a ter posts
+  await page.goto("/feed?tab=seguindo");
+  await expect(page.getByRole("article").filter({ hasText: "E2E seed 25" })).toBeVisible();
+
+  // detalhe do post: sem editar/excluir em post alheio
+  await page.getByRole("article").filter({ hasText: "E2E seed 25" }).getByRole("link", { name: /agora|há/ }).click();
+  await expect(page).toHaveURL(/\/post\/[0-9a-f-]{36}/);
+  await expect(page.getByRole("article")).toContainText("E2E seed 25");
+  await expect(page.getByRole("button", { name: "Editar este post" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Excluir este post" })).toHaveCount(0);
+
+  // deixar de seguir
+  await page.goBack();
+  await page.goBack();
+  await page.getByRole("button", { name: /^Deixar de seguir / }).click();
+  await expect(page.getByRole("button", { name: /^Seguir / })).toHaveAttribute("aria-pressed", "false");
+
+  // meu perfil: sem botão de seguir; entradas inválidas viram 404 e não vazam nada
+  await page.goto("/perfil");
+  await expect(page).toHaveURL(new RegExp(`/u/${USUARIO.replace(".", "\\.")}$`));
+  await expect(page.getByRole("button", { name: /^Seguir / })).toHaveCount(0);
+  for (const ruim of ["/u/x%27--", "/u/%3Cscript%3E", "/u/nao.existe.mesmo", "/post/nao-e-uuid", "/post/00000000-0000-0000-0000-000000000000"]) {
+    await page.goto(ruim);
+    // a resposta é enviada em streaming (com esqueleto de carregamento), então o que vale é o conteúdo
+    await expect(page.getByRole("heading", { name: "Página não encontrada" }), ruim).toBeVisible();
+    await expect(page.getByRole("article"), ruim).toHaveCount(0);
+  }
+  await page.getByRole("button", { name: "Sair" }).click();
+});
+
+test("editar e excluir o próprio post", async ({ page }) => {
+  await entrar(page);
+  await page.goto("/publicar");
+  await page.getByLabel("O que você quer compartilhar?").fill("Post para editar e excluir");
+  await page.getByRole("button", { name: "Publicar" }).click();
+  await expect(page).toHaveURL(/\/feed/);
+
+  const post = page.getByRole("article").filter({ hasText: "Post para editar e excluir" });
+  await expect(post).toBeVisible();
+  await expect(post).not.toContainText("· editado");
+
+  await post.getByRole("button", { name: "Editar este post" }).click();
+  const dialogo = page.getByRole("dialog", { name: "Editar post" });
+  await dialogo.getByLabel("Texto do post").fill("a".repeat(281));
+  await expect(dialogo.getByText(/acima do limite/)).toBeVisible();
+  await expect(dialogo.getByRole("button", { name: "Salvar" })).toBeDisabled();
+  await dialogo.getByLabel("Texto do post").fill("Texto corrigido ✏️");
+  await dialogo.getByRole("button", { name: "Salvar" }).click();
+  const editado = page.getByRole("article").filter({ hasText: "Texto corrigido ✏️" });
+  await expect(editado).toBeVisible();
+  await expect(editado).toContainText("· editado");
+
+  // excluir pede confirmação; cancelar não apaga
+  await editado.getByRole("button", { name: "Excluir este post" }).click();
+  const confirmar = page.getByRole("dialog", { name: "Excluir este post?" });
+  await confirmar.getByRole("button", { name: "Cancelar" }).click();
+  await expect(editado).toBeVisible();
+  await editado.getByRole("button", { name: "Excluir este post" }).click();
+  await page.getByRole("dialog", { name: "Excluir este post?" }).getByRole("button", { name: "Excluir" }).click();
+  await expect(page.getByText("Texto corrigido ✏️")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Sair" }).click();
 });

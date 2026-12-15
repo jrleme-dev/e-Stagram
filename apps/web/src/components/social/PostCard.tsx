@@ -1,11 +1,15 @@
+import Link from "next/link";
 import { Avatar, Card, IconComment } from "@/components/ui";
+import { MenuPost } from "@/features/posts/MenuPost";
 import type { PostView } from "@/features/feed/tipos";
 import { LikeButton } from "./LikeButton";
 import { MediaGrid } from "./MediaGrid";
 import s from "./social.module.css";
 
-export function PostCard({ post }: { post: PostView }) {
+export function PostCard({ post, detalhe = false }: { post: PostView; detalhe?: boolean }) {
   const { autor } = post;
+  // Posts reais têm id de autor; os da prévia (dados fictícios) não viram link.
+  const real = autor.id !== undefined;
   const comInteracoes = post.curtidas !== undefined && post.comentarios !== undefined;
   return (
     <Card>
@@ -14,14 +18,23 @@ export function PostCard({ post }: { post: PostView }) {
           <Avatar nome={autor.nome} size={40} />
           <div className={s.postWho}>
             <p className={s.postName}>
-              <strong>{autor.nome}</strong> <span className={s.muted}>@{autor.usuario}</span>
+              {real ? (
+                <Link href={`/u/${autor.usuario}`} className={s.autorLink}><strong>{autor.nome}</strong> <span className={s.muted}>@{autor.usuario}</span></Link>
+              ) : (
+                <><strong>{autor.nome}</strong> <span className={s.muted}>@{autor.usuario}</span></>
+              )}
             </p>
             <p className={s.caption}>
               {autor.cargo ? <>{autor.cargo} · </> : null}
-              <time title={post.quandoAbsoluto}>{post.quando}</time>
+              {real ? (
+                <Link href={`/post/${post.id}`} className={s.tempoLink}><time title={post.quandoAbsoluto}>{post.quando}</time></Link>
+              ) : (
+                <time title={post.quandoAbsoluto}>{post.quando}</time>
+              )}
               {post.editado ? <> · editado</> : null}
             </p>
           </div>
+          {post.meu ? <MenuPost id={post.id} texto={post.texto} podeEditar={post.podeEditar ?? false} aposExcluir={detalhe ? "feed" : "atualizar"} /> : null}
         </header>
         {/* Texto do usuário é sempre renderizado como texto (React escapa); nunca como HTML. */}
         {post.texto ? <p className={s.postBody}>{post.texto}</p> : null}

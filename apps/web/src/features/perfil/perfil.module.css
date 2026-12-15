@@ -1,0 +1,11 @@
+.cabeca { display: grid; gap: var(--space-3); padding: var(--space-4); background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); }
+.topo { display: flex; gap: var(--space-4); align-items: center; }
+.quem { min-width: 0; flex: 1; }
+.nome { font-size: var(--text-heading-lg-size); line-height: var(--text-heading-lg-line); overflow-wrap: anywhere; }
+.usuario { color: var(--text-secondary); overflow-wrap: anywhere; }
+.cargo { color: var(--text-secondary); font-size: var(--text-body-sm-size); overflow-wrap: anywhere; }
+.bio { white-space: pre-wrap; overflow-wrap: anywhere; }
+.contagens { display: flex; gap: var(--space-4); color: var(--text-secondary); font-size: var(--text-body-sm-size); }
+.contagens strong { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.secao { font-size: var(--text-heading-md-size); }
+.voltar { display: inline-block; min-height: var(--target-size); padding: var(--space-2) 0; }

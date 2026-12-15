@@ -9,10 +9,18 @@ import { criarClienteServidor } from "@/lib/supabase/servidor";
 // Estas ações são endpoints públicos: validam a entrada aqui e deixam a RLS decidir o acesso
 // (sem sessão de membro ativo o banco devolve vazio). Não recebem nem devolvem nada além do feed.
 
-export async function carregarMais(aba: unknown, cursor: unknown): Promise<PaginaFeed | { erro: true }> {
+const RE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// `autor` preenchido = página de posts de um perfil; vazio = aba do feed.
+export async function carregarMais(aba: unknown, cursor: unknown, autor?: unknown): Promise<PaginaFeed | { erro: true }> {
   const c = decodificarCursor(cursor);
-  if (!abaValida(aba) || !c) return { erro: true };
+  if (!c) return { erro: true };
   try {
+    if (autor !== undefined) {
+      if (typeof autor !== "string" || !RE_UUID.test(autor)) return { erro: true };
+      return await buscarPagina({ aba: "perfil", autor, cursor: c });
+    }
+    if (!abaValida(aba)) return { erro: true };
     return await buscarPagina({ aba, cursor: c });
   } catch {
     return { erro: true };

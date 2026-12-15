@@ -2,7 +2,7 @@ import "server-only";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { codificarCursor, type Cursor } from "./cursor";
 import { quandoAbsoluto, quandoRelativo } from "./tempo";
-import type { PaginaFeed, PostView } from "./tipos";
+import { JANELA_EDICAO_MS, type PaginaFeed, type PostView } from "./tipos";
 
 export const TAMANHO_PAGINA = 20;
 const TTL_URL_ASSINADA_S = 3600;
@@ -63,6 +63,7 @@ export async function buscarPagina(consulta: Consulta): Promise<PaginaFeed> {
     editado: l.editado_em !== null,
     midias: l.imagens.map((i) => ({ url: urls.get(i.path), alt: i.alt ?? undefined, largura: i.largura, altura: i.altura })),
     meu: l.eh_meu,
+    podeEditar: l.eh_meu && agora.getTime() - new Date(l.criado_em).getTime() < JANELA_EDICAO_MS,
   }));
 
   const ultimo = pagina[pagina.length - 1];

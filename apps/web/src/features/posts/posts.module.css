@@ -1,0 +1,13 @@
+.menu { display: flex; gap: var(--space-1); margin-left: auto; flex-shrink: 0; }
+.texto {
+  width: 100%;
+  resize: vertical;
+  padding: var(--space-3);
+  background: var(--bg-raised);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-md);
+}
+.contador { margin-top: var(--space-2); font-size: var(--text-body-sm-size); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.contador[data-alerta] { color: var(--status-warning); font-weight: 600; }
+.dica { margin-top: var(--space-2); font-size: var(--text-caption-size); color: var(--text-secondary); }
+.erro { margin-top: var(--space-2); color: var(--status-error); font-size: var(--text-body-sm-size); }

@@ -14,7 +14,11 @@ export type PostView = {
   comentarios?: number;
   curtido?: boolean;
   meu?: boolean;
+  /** Só o autor vê o botão de editar, e só dentro da janela de 30 min (o banco é quem decide de verdade). */
+  podeEditar?: boolean;
 };
+
+export const JANELA_EDICAO_MS = 30 * 60 * 1000;
 
 export type AbaFeed = "seguindo" | "geral";
 export const ABAS_FEED: readonly AbaFeed[] = ["seguindo", "geral"];
