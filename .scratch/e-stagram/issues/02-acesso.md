@@ -13,6 +13,7 @@ Status: **banco pronto e testado; telas prontas; falta validar o fluxo ponta a p
 ## Pronto quando
 - [x] Testes SQL de RLS e do gatilho de cadastro (`supabase/tests/acesso.test.sql`, rodado no dev em transação revertida).
 - [x] Testes unitários de validação e de redirecionamento seguro; axe WCAG 2.2 AA limpo nas telas públicas.
-- [ ] Fluxo real: primeiro admin (convite via SQL Editor), cadastro, 2FA, criar convite, cadastrar um membro. Feito pelo dono na Vercel (o sandbox não alcança o Supabase).
-- [ ] E2E automatizado de convite e cadastro (precisa de acesso ao Supabase dev ou de stack local).
+- [x] Fluxo real: primeiro admin (convite via SQL Editor), cadastro e 2FA do admin validados pelo dono na Vercel em 15/12/2026.
+- [x] E2E automatizado de convite e cadastro (`apps/web/e2e`, Playwright, 5/5 contra o Supabase dev). Achou e corrigiu o vazamento do token em `raw_user_meta_data`. Ainda fora da CI.
+- [ ] Criar membro pelo painel `/admin/convites` ponta a ponta (a tela existe; falta o dono exercitar na Vercel).
 - [ ] Tela de perfil inicial (foto, bio, cargo, setor) e ativação/desativação de 2FA pelo membro: vão com a fatia 3 (perfil).

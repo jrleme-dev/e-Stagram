@@ -11,7 +11,8 @@
     "lint": "eslint",
     "pretypecheck": "node ../../packages/design-tokens/scripts/build.mjs",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "node --test src/lib/*.test.ts"
+    "test": "node --test src/lib/*.test.ts",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@e-stagram/design-tokens": "^0.1.0",
@@ -24,6 +25,7 @@
     "server-only": "^0.0.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",

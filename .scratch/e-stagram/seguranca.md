@@ -25,6 +25,12 @@ Itens conhecidos e pendentes. Formato: severidade, onde, impacto, o que falta, t
 - `Cache-Control: private, no-store` nas respostas do proxy; `Referrer-Policy: no-referrer` em `/convite/*`.
 - Rotas de prévia só com `PREVIEW_UI=1` (confirmado: sem a variável, `/feed` e `/catalogo` redirecionam para `/entrar`). **Conferir na Vercel que `PREVIEW_UI` não existe.**
 
+## Achado pelo E2E (15/12/2026), corrigido
+
+- **Baixa, token do convite persistia em `auth.users.raw_user_meta_data` (e no JWT `user_metadata`)**. O GoTrue regrava os metadados logo após o insert, desfazendo a limpeza do gatilho BEFORE INSERT. O token já estava consumido (uso único), então não dava acesso, mas contrariava a regra de não guardar o token. Correção: gatilho BEFORE UPDATE `cadastro_limpar_metadados` (migration `acesso_higiene_metadados`) + limpeza dos registros existentes + teste de regressão em `acesso.test.sql`. Confirmado com o GoTrue real: metadados sem `convite`/`convite_id`.
+- Lição: testes SQL que inserem direto em `auth.users` não reproduzem o que o GoTrue faz; fluxos de Auth precisam de E2E contra o serviço real.
+- E2E (`apps/web/e2e`): convite inválido neutro, redirecionamento validado, validações de cadastro, @usuario reservado, cookies `HttpOnly` e `SameSite=Lax`, nada de token em localStorage/sessionStorage, membro bloqueado em `/admin/convites`, convite usado não reabre, erro de login genérico, sair encerra a sessão. 5/5.
+
 ## Verificado na fatia 2 (banco)
 
 - Gatilho em `auth.users` barra cadastro sem convite válido (token errado, e-mail diferente, expirado, revogado, já usado, sem consentimento); token nunca fica gravado em `auth.users`; só o hash fica em `convite`.

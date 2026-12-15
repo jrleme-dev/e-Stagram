@@ -246,5 +246,28 @@ begin
 end
 $teste$;
 
+-- Regressão (achada no E2E): o GoTrue regrava raw_user_meta_data após o insert; o token do convite não pode voltar.
+do $teste$
+declare
+  v_id uuid := gen_random_uuid();
+begin
+  insert into public.convite (email, token_hash, usuario_reservado)
+  values ('meta@teste.invalid', extensions.digest('token-de-teste-metadados-0123456789', 'sha256'), 'meta.teste');
+  insert into auth.users (id, email, raw_user_meta_data)
+  values (v_id, 'meta@teste.invalid', jsonb_build_object(
+    'convite', 'token-de-teste-metadados-0123456789', 'usuario', 'meta.teste', 'nome', 'Meta',
+    'termo_uso', '2026-12-15', 'aviso_privacidade', '2026-12-15'));
+  update auth.users
+     set raw_user_meta_data = raw_user_meta_data || jsonb_build_object('convite', 'token-de-teste-metadados-0123456789', 'email_verified', true)
+   where id = v_id;
+  if exists (select 1 from auth.users where id = v_id and (raw_user_meta_data ? 'convite' or raw_user_meta_data ? 'convite_id')) then
+    raise exception 'FALHA: token do convite permaneceu em auth.users';
+  end if;
+  if not exists (select 1 from auth.users where id = v_id and raw_user_meta_data ->> 'email_verified' = 'true') then
+    raise exception 'FALHA: gatilho apagou metadados que não devia';
+  end if;
+end
+$teste$;
+
 select 'TESTES_OK' as resultado;
 rollback;
