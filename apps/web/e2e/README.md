@@ -1,0 +1,10 @@
+# E2E (Playwright)
+
+Roda contra um servidor local já em execução e o **Supabase dev real**. Não roda na CI ainda (precisa de acesso ao banco).
+
+1. `npm run build && PREVIEW_UI= npx next start -p 3100` (com `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` no ambiente).
+2. Crie um convite de teste de uso único no banco dev (e-mail `e2e.teste@mailinator.com`, @usuario reservado `e2e.usuario`), com um token aleatório de que você guarda o texto e grava só o SHA-256 em `convite.token_hash`.
+3. `E2E_TOKEN=<token> E2E_EMAIL=e2e.teste@mailinator.com E2E_USUARIO=e2e.usuario npm run test:e2e` (use `E2E_CHANNEL=chrome` para o Chrome instalado).
+4. Limpe: apague o usuário em `auth.users` e a linha em `convite`. (`log_auditoria` é imutável e guarda só ids e ações, sem dado pessoal.)
+
+O teste não usa o admin nem o 2FA (validados à mão). Nunca use o token do primeiro admin aqui.
