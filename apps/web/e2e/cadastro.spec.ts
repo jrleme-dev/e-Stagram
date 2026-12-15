@@ -237,9 +237,14 @@ test.describe("acessibilidade das telas autenticadas", () => {
     test(`axe: feed e publicar (${nome})`, async ({ page }) => {
       await page.setViewportSize({ width: largura, height: altura });
       await entrar(page);
-      for (const rota of ["/feed", "/publicar", "/perfil"]) {
+      await page.goto("/feed");
+      await page.getByRole("article").filter({ hasText: "E2E seed 25" }).getByRole("link", { name: /agora|há/ }).click();
+      await expect(page).toHaveURL(/\/post\//);
+      const detalhe = new URL(page.url()).pathname;
+      for (const rota of ["/feed", "/publicar", "/perfil", detalhe, "/pessoas", "/pessoas?q=Junior", "/notificacoes", "/u/junior.leme/seguidores"]) {
         await page.goto(rota);
         await expect(page.getByRole("main")).toBeVisible();
+        await page.waitForLoadState("networkidle");
         await page.addScriptTag({ path: axePath });
         const resultado = await page.evaluate(async () => {
           // @ts-expect-error axe é injetado na página
@@ -247,7 +252,7 @@ test.describe("acessibilidade das telas autenticadas", () => {
           return r.violations.map((v: { id: string; nodes: Array<{ target: unknown }> }) => `${v.id}: ${v.nodes.map((n) => JSON.stringify(n.target)).join(" | ")}`);
         });
         expect(resultado, `${rota} (${nome})`).toEqual([]);
-        if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/${rota.slice(1)}-${nome}.png`, fullPage: true });
+        if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/${rota.slice(1).replace(/[^a-z0-9]+/gi, "-")}-${nome}.png`, fullPage: true });
       }
       await page.getByRole("button", { name: "Sair" }).click();
     });
@@ -334,5 +339,129 @@ test("editar e excluir o próprio post", async ({ page }) => {
   await page.getByRole("dialog", { name: "Excluir este post?" }).getByRole("button", { name: "Excluir" }).click();
   await expect(page.getByText("Texto corrigido ✏️")).toHaveCount(0);
 
+  await page.getByRole("button", { name: "Sair" }).click();
+});
+
+// Interações (fatia 4): curtir, comentar, diretório de pessoas e notificações.
+const ADMIN_NOME = "Junior Leme";
+const BUSCA = { name: "Buscar por nome ou @usuário" } as const;
+
+test("curtir e comentar: otimista, persistente, validado e sem HTML", async ({ page }) => {
+  await entrar(page);
+  const post = () => page.getByRole("article").filter({ hasText: "E2E seed 25" });
+  await expect(post()).toBeVisible();
+
+  await post().getByRole("button", { name: "Curtir, 0 curtidas" }).click();
+  await expect(post().getByRole("button", { name: "Descurtir, 1 curtidas" })).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(post().getByRole("button", { name: "Descurtir, 1 curtidas" })).toBeVisible();
+  await post().getByRole("button", { name: "Descurtir, 1 curtidas" }).click();
+  await expect(post().getByRole("button", { name: "Curtir, 0 curtidas" })).toHaveAttribute("aria-pressed", "false");
+  await page.reload();
+  await expect(post().getByRole("button", { name: "Curtir, 0 curtidas" })).toBeVisible();
+
+  // comentários no detalhe do post
+  await post().getByRole("link", { name: /0 comentários/ }).click();
+  await expect(page).toHaveURL(/\/post\/[0-9a-f-]{36}#comentarios/);
+  await expect(page.getByText("Nenhum comentário ainda")).toBeVisible();
+  const campo = page.getByLabel("Escreva um comentário");
+  const enviar = page.getByRole("button", { name: "Comentar" });
+  await expect(enviar).toBeDisabled();
+  await campo.fill("x".repeat(501));
+  await expect(page.getByText("501/500 · acima do limite")).toBeVisible();
+  await expect(enviar).toBeDisabled();
+  await campo.fill("😀".repeat(500));
+  await expect(page.getByText("500/500")).toBeVisible();
+  await expect(enviar).toBeEnabled();
+
+  await campo.fill("<b>oi</b> <img src=x onerror=alert(1)>\nsegunda linha");
+  await enviar.click();
+  const item = page.getByRole("listitem").filter({ hasText: "segunda linha" });
+  await expect(item).toBeVisible();
+  await expect(item).toContainText("<b>oi</b>");
+  await expect(page.locator("main img[src='x']")).toHaveCount(0);
+  await expect(campo).toHaveValue("");
+
+  await page.reload();
+  await expect(page.getByRole("listitem").filter({ hasText: "segunda linha" })).toBeVisible();
+  await expect(page.getByRole("article").getByRole("link", { name: /1 comentários/ })).toBeVisible();
+
+  // excluir o próprio comentário pede confirmação
+  await page.getByRole("button", { name: "Excluir meu comentário" }).click();
+  await page.getByRole("dialog", { name: "Excluir este comentário?" }).getByRole("button", { name: "Cancelar" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "segunda linha" })).toBeVisible();
+  await page.getByRole("button", { name: "Excluir meu comentário" }).click();
+  await page.getByRole("dialog", { name: "Excluir este comentário?" }).getByRole("button", { name: "Excluir" }).click();
+  await expect(page.getByText("Nenhum comentário ainda")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Nenhum comentário ainda")).toBeVisible();
+  await page.getByRole("button", { name: "Sair" }).click();
+});
+
+test("pessoas: busca, curingas, seguir pelo diretório e lista de seguidores", async ({ page }) => {
+  await entrar(page);
+
+  // a busca do cabeçalho leva ao diretório
+  const cabecalho = page.getByRole("searchbox", BUSCA).first();
+  await cabecalho.fill("junior");
+  await cabecalho.press("Enter");
+  await expect(page).toHaveURL(/\/pessoas\?q=junior/);
+  const linha = page.getByRole("listitem").filter({ hasText: ADMIN_NOME });
+  await expect(linha).toBeVisible();
+  await expect(linha).toContainText("@junior.leme");
+
+  // curinga não vira "tudo"; a própria pessoa não aparece; o e-mail nunca é mostrado nem buscável
+  for (const q of ["%", "_", "zzzz-nao-existe", EMAIL]) {
+    await page.goto(`/pessoas?q=${encodeURIComponent(q)}`);
+    await expect(page.getByRole("heading", { name: "Ninguém encontrado" }), q).toBeVisible();
+  }
+  await page.goto("/pessoas?q=" + encodeURIComponent(USUARIO));
+  await expect(page.getByRole("heading", { name: "Ninguém encontrado" })).toBeVisible();
+  await page.goto("/pessoas");
+  await expect(page.getByText(EMAIL)).toHaveCount(0);
+
+  // seguir pelo diretório e conferir nas listas
+  await page.goto("/pessoas?q=junior");
+  await page.getByRole("button", { name: `Seguir ${ADMIN_NOME}` }).click();
+  await expect(page.getByRole("button", { name: `Deixar de seguir ${ADMIN_NOME}` })).toHaveAttribute("aria-pressed", "true");
+  await page.goto("/u/junior.leme/seguidores");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Seguidores de");
+  await expect(page.getByRole("listitem").filter({ hasText: "Pessoa de Teste" })).toBeVisible();
+  await page.goto(`/u/${USUARIO}/seguindo`);
+  await expect(page.getByRole("listitem").filter({ hasText: ADMIN_NOME })).toBeVisible();
+  await page.getByRole("button", { name: `Deixar de seguir ${ADMIN_NOME}` }).click();
+  await expect(page.getByRole("button", { name: `Seguir ${ADMIN_NOME}` })).toBeVisible();
+
+  // os contadores do perfil levam às listas; perfil inexistente e tipo inválido viram 404
+  await page.goto("/u/junior.leme");
+  await page.getByRole("link", { name: /seguidor/ }).click();
+  await expect(page).toHaveURL(/\/u\/junior\.leme\/seguidores/);
+  await page.goto("/u/nao.existe.mesmo/seguidores");
+  await expect(page.getByRole("heading", { name: "Página não encontrada" })).toBeVisible();
+  await page.getByRole("button", { name: "Sair" }).click();
+});
+
+// Precisa de notificações semeadas para a conta de teste (inseridas no banco antes desta execução).
+test("notificações: lista, não lidas no sino e marcar tudo como lido", async ({ page }) => {
+  test.skip(process.env.E2E_NOTIFICACOES !== "1", "defina E2E_NOTIFICACOES=1 depois de semear as notificações");
+  await entrar(page);
+  const sino = page.getByRole("link", { name: /Notificações/ }).first();
+  await expect(sino).toContainText(/2 notificações não lidas/);
+  await sino.click();
+  await expect(page).toHaveURL(/\/notificacoes/);
+  await expect(page.getByText("Junior Leme começou a seguir você")).toBeVisible();
+  await expect(page.getByText("Aviso de teste do E2E")).toBeVisible();
+  await expect(page.getByText("(não lida)")).toHaveCount(2);
+
+  await page.getByRole("button", { name: "Marcar tudo como lido" }).click();
+  await expect(page.getByText("(não lida)")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Marcar tudo como lido" })).toBeDisabled();
+  await expect(page.getByRole("link", { name: /Notificações/ }).first()).not.toContainText(/não lidas/);
+  await page.reload();
+  await expect(page.getByText("Aviso de teste do E2E")).toBeVisible();
+  await expect(page.getByText("(não lida)")).toHaveCount(0);
+
+  await page.getByRole("link", { name: /Junior Leme começou a seguir você/ }).click();
+  await expect(page).toHaveURL(/\/u\/junior\.leme/);
   await page.getByRole("button", { name: "Sair" }).click();
 });

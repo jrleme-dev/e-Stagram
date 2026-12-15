@@ -58,3 +58,8 @@ button.action:hover { background: var(--bg-raised); color: var(--text-primary); 
 .tempoLink { color: inherit; text-decoration: none; display: inline-flex; align-items: center; min-height: 24px; min-width: 24px; }
 .tempoLink:hover { text-decoration: underline; }
 .autorLink:focus-visible, .tempoLink:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-sm); }
+
+.avisoAcao { align-self: center; font-size: var(--text-caption-size); color: var(--status-warning); }
+a.action { text-decoration: none; }
+a.action:hover { background: var(--bg-raised); color: var(--text-primary); }
+a.action:focus-visible, button.action:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }

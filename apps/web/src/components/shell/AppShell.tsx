@@ -1,15 +1,17 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { sair } from "@/features/acesso/acoes";
-import { Avatar, CountBadge, IconBell, IconPlus, IconSearch, Logo } from "@/components/ui";
+import { Avatar, IconBell, IconPlus, IconSearch, Logo } from "@/components/ui";
+import { BadgeNaoLidas, ProvedorNaoLidas } from "@/features/notificacoes/ContadorNaoLidas";
 import { NavLinks } from "./NavLinks";
 import s from "./shell.module.css";
 
-type Props = { children: ReactNode; painel?: ReactNode; usuario: { nome: string }; naoLidas?: number; admin?: boolean };
+type Props = { children: ReactNode; painel?: ReactNode; usuario: { nome: string }; naoLidas?: number; admin?: boolean; atualizarNaoLidas?: boolean };
 
 // Composição muda por largura; o modelo mental e a ordem do conteúdo não mudam (spec §4).
-export function AppShell({ children, painel, usuario, naoLidas = 0, admin = false }: Props) {
+export function AppShell({ children, painel, usuario, naoLidas = 0, admin = false, atualizarNaoLidas = false }: Props) {
   return (
+    <ProvedorNaoLidas inicial={naoLidas} ativo={atualizarNaoLidas}>
     <div className={s.root}>
       <header className={s.top}>
         <Link href="/feed" className={s.brand} aria-label="e-Stagram, ir para o início">
@@ -24,7 +26,7 @@ export function AppShell({ children, painel, usuario, naoLidas = 0, admin = fals
           <Link href="/notificacoes" className={s.bell}>
             <IconBell size={24} />
             <span className="sr-only">Notificações</span>
-            <span className={s.bellBadge}><CountBadge n={naoLidas} rotulo="notificações não lidas" /></span>
+            <span className={s.bellBadge}><BadgeNaoLidas /></span>
           </Link>
           <Link href="/configuracoes" className={s.avatarLink}>
             <Avatar nome={usuario.nome} size={40} />
@@ -38,7 +40,7 @@ export function AppShell({ children, painel, usuario, naoLidas = 0, admin = fals
 
       <div className={s.body}>
         <nav className={s.side} aria-label="Principal">
-          <NavLinks variante="lateral" naoLidas={naoLidas} />
+          <NavLinks variante="lateral" />
           <Link href="/publicar" className={s.newPost}>
             <IconPlus size={20} />
             <span>Novo post</span>
@@ -55,8 +57,9 @@ export function AppShell({ children, painel, usuario, naoLidas = 0, admin = fals
       </div>
 
       <nav className={s.bottom} aria-label="Principal (mobile)">
-        <NavLinks variante="inferior" naoLidas={naoLidas} />
+        <NavLinks variante="inferior" />
       </nav>
     </div>
+    </ProvedorNaoLidas>
   );
 }

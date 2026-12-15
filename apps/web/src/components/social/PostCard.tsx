@@ -41,10 +41,16 @@ export function PostCard({ post, detalhe = false }: { post: PostView; detalhe?: 
         {post.midias.length > 0 ? <MediaGrid midias={post.midias} /> : null}
         {comInteracoes ? (
           <footer className={s.actions}>
-            <LikeButton inicial={post.curtido ?? false} total={post.curtidas ?? 0} />
-            <span className={s.action} aria-label={`${post.comentarios} comentários`}>
-              <IconComment size={20} /> {post.comentarios}
-            </span>
+            <LikeButton inicial={post.curtido ?? false} total={post.curtidas ?? 0} postId={real ? post.id : undefined} />
+            {real ? (
+              <Link href={`/post/${post.id}#comentarios`} className={s.action} aria-label={`${post.comentarios} comentários, abrir conversa`}>
+                <IconComment size={20} /> <span aria-hidden="true">{post.comentarios}</span>
+              </Link>
+            ) : (
+              <span className={s.action} aria-label={`${post.comentarios} comentários`}>
+                <IconComment size={20} /> {post.comentarios}
+              </span>
+            )}
           </footer>
         ) : null}
       </article>

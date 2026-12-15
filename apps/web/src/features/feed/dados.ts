@@ -24,6 +24,9 @@ type LinhaFeed = {
   autor_setor: string | null;
   imagens: Array<{ path: string; largura: number; altura: number; alt: string | null }>;
   eh_meu: boolean;
+  curtidas: number;
+  comentarios: number;
+  eu_curti: boolean;
 };
 
 // Busca uma página do feed. A RLS e a função do banco decidem o que a pessoa pode ver; aqui só montamos a tela.
@@ -63,6 +66,9 @@ export async function buscarPagina(consulta: Consulta): Promise<PaginaFeed> {
     editado: l.editado_em !== null,
     midias: l.imagens.map((i) => ({ url: urls.get(i.path), alt: i.alt ?? undefined, largura: i.largura, altura: i.altura })),
     meu: l.eh_meu,
+    curtidas: l.curtidas,
+    comentarios: l.comentarios,
+    curtido: l.eu_curti,
     podeEditar: l.eh_meu && agora.getTime() - new Date(l.criado_em).getTime() < JANELA_EDICAO_MS,
   }));
 

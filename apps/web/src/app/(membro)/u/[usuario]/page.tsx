@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/ui";
 import { buscarPagina } from "@/features/feed/dados";
@@ -37,8 +38,8 @@ export default async function PerfilPage({ params }: PageProps<"/u/[usuario]">) 
         </div>
         {perfil.bio ? <p className={s.bio}>{perfil.bio}</p> : null}
         <p className={s.contagens}>
-          <span><strong>{perfil.seguidores}</strong> {perfil.seguidores === 1 ? "seguidor" : "seguidores"}</span>
-          <span><strong>{perfil.seguindo}</strong> seguindo</span>
+          <Link href={`/u/${perfil.usuario}/seguidores`} className={s.contagem}><strong>{perfil.seguidores}</strong> {perfil.seguidores === 1 ? "seguidor" : "seguidores"}</Link>
+          <Link href={`/u/${perfil.usuario}/seguindo`} className={s.contagem}><strong>{perfil.seguindo}</strong> seguindo</Link>
         </p>
       </section>
 

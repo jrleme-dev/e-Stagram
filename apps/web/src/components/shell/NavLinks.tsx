@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CountBadge, IconBell, IconHome, IconPlus, IconUser, IconUsers } from "@/components/ui";
+import { IconBell, IconHome, IconPlus, IconUser, IconUsers } from "@/components/ui";
+import { BadgeNaoLidas } from "@/features/notificacoes/ContadorNaoLidas";
 import { DESTINOS, type Destino } from "./nav";
 import s from "./shell.module.css";
 
 const ICONES = { home: IconHome, users: IconUsers, plus: IconPlus, bell: IconBell, user: IconUser } as const;
 
-export function NavLinks({ variante, naoLidas = 0 }: { variante: "lateral" | "inferior"; naoLidas?: number }) {
+export function NavLinks({ variante }: { variante: "lateral" | "inferior" }) {
   const caminho = usePathname();
   return (
     <ul className={variante === "lateral" ? s.navList : s.bottomList}>
@@ -22,7 +23,7 @@ export function NavLinks({ variante, naoLidas = 0 }: { variante: "lateral" | "in
             <Link href={d.href} className={s.navItem} aria-current={ativo ? "page" : undefined} title={d.rotulo}>
               <span className={s.navIcon}>
                 <Icone size={24} />
-                {d.id === "notificacoes" ? <span className={s.navBadge}><CountBadge n={naoLidas} rotulo="notificações não lidas" /></span> : null}
+                {d.id === "notificacoes" ? <span className={s.navBadge}><BadgeNaoLidas /></span> : null}
               </span>
               <span className={s.navLabel}>{d.rotulo}</span>
             </Link>

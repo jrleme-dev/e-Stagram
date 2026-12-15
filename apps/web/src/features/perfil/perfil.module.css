@@ -9,3 +9,6 @@
 .contagens strong { color: var(--text-primary); font-variant-numeric: tabular-nums; }
 .secao { font-size: var(--text-heading-md-size); }
 .voltar { display: inline-block; min-height: var(--target-size); padding: var(--space-2) 0; }
+.contagem { color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: var(--space-1); min-height: 24px; }
+.contagem:hover { text-decoration: underline; }
+.contagem:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-sm); }
