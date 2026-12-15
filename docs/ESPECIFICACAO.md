@@ -52,3 +52,6 @@ Fase 2: Android nativo e push.
 
 ## 6. Fora da v1
 Mensagens diretas, repost, hashtags, menções, busca de posts, vídeo, GIF, áudio, perfil privado, recomendação por algoritmo, push, login corporativo, papel de moderador, comentário encadeado, curtida em comentário.
+
+## Fatia 7 — Instants (aprovada em 2026-12-15)
+Foto tirada na hora, enviada aos seguidores mútuos, vista uma vez por destinatário, expira em 24 h, reação só com emoji, desfazer em 10 s. Depois da fatia 6. Desenho, riscos e limites (captura de tela não é bloqueável na web) em `.scratch/e-stagram/issues/07-instants.md`.
