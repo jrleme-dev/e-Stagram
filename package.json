@@ -1,0 +1,11 @@
+{
+  "name": "e-stagram",
+  "private": true,
+  "workspaces": ["apps/*"],
+  "scripts": {
+    "dev": "npm run dev -w @e-stagram/web",
+    "build": "npm run build -w @e-stagram/web",
+    "lint": "npm run lint -w @e-stagram/web",
+    "typecheck": "npm run typecheck -w @e-stagram/web"
+  }
+}

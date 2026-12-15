@@ -1,0 +1,52 @@
+# e-Stagram — Especificação v1
+
+Rede social no estilo Instagram/X, fechada e só por convite. Projeto de estudo e portfólio com uso real. O público são pessoas da empresa, mas o projeto é independente e voluntário, sem vínculo oficial. "e-Stagram" é nome de trabalho (pode mudar).
+
+Decisões confirmadas em 2026-12-15 (entrevista Q1–Q33). A cópia de referência fica no projeto "Insights" (`e-stagram-especificacao.md`).
+
+## 1. Produto
+- Escala: até algumas centenas de membros. Fechado por convite, sem decisões que impeçam abrir depois (paginação por cursor, índices, limites por usuário).
+- Post híbrido: texto até 280 caracteres + até 4 imagens opcionais, com texto alternativo opcional.
+- Feed: abas "Seguindo" e "Geral", sempre cronológicas, sem algoritmo.
+- Seguir unilateral; perfis públicos dentro do grupo.
+- Interações: curtir post, comentar (um nível, até 500 caracteres), notificações dentro do app.
+- Edição: texto do post por 30 min com marca "editado"; imagens não editáveis; exclusão lógica (`deleted_at`).
+- Perfil: nome, @usuario, foto, bio até 160, cargo e setor livres e opcionais (sem verificação). Diretório com busca por nome/@usuario. E-mail visível só ao admin.
+
+## 2. Acesso e governança
+- Único admin: o operador. Convite por e-mail, uso único, expira em 7 dias, qualquer e-mail.
+- Login e-mail+senha (mín. 8). 2FA obrigatória ao admin, opcional aos membros.
+- @usuario: 3–20 caracteres, minúsculas, números e `_`, único sem distinguir caixa, troca a cada 30 dias.
+- Limites no banco: 30 posts/hora, 10 comentários/minuto.
+- Denúncias: membro denuncia post, comentário ou perfil; fila no painel do admin; remoção/suspensão/reativação com motivo; tudo em `log_auditoria`.
+- Offboarding: desativação bloqueia login e revoga sessões; conteúdo oculto por padrão; admin pode anonimizar ou apagar; membro pode pedir exclusão total.
+- LGPD: termo de uso e aviso de privacidade no primeiro acesso (versão e data em `consentimento`); o termo diz que o projeto é independente e que o operador responde pelos dados. Sem DM, logo o admin não lê nada além do que todos veem.
+
+## 3. Tecnologia
+- Um projeto Supabase (Postgres + RLS, Auth, Storage, Realtime, Edge Functions) para web e Android. Ambientes dev e prod (projetos separados). O projeto `fcobditnjyivfesshxio` é o **dev**; o de produção será criado antes do primeiro convite real.
+- Web/PWA em Next.js na Vercel primeiro. Android nativo (Kotlin/Compose, supabase-kt) e push (web push + FCM) na fase 2.
+- Mídia: JPEG/PNG/WebP, lado máx. 1600 px, ~5 MB, redimensionada no cliente, EXIF removido, bucket privado com URLs assinadas. Sem vídeo, GIF ou áudio.
+- Entidades: `perfil`, `convite`, `post`, `post_imagem`, `comentario`, `curtida`, `seguidor`, `notificacao`, `denuncia`, `consentimento`, `log_auditoria`. Contadores em colunas atualizadas por trigger. Feed = consulta SQL com cursor (`created_at`, `id`).
+- Tempo real: só notificações e aviso "ver novos posts".
+- Notificações: novo seguidor, curtida (agrupada por post), comentário, avisos de moderação; "marcar tudo como lido"; apagadas após 90 dias.
+- Monorepo: `apps/web`, `apps/android` (fase 2), `supabase/` (migrations e testes). CI no GitHub Actions. Tickets em `.scratch/e-stagram/issues/`.
+- Operação: logs/advisors do Supabase e alertas da Vercel por e-mail. Plano gratuito no desenvolvimento; Pro antes do primeiro convite real (confirmar preço).
+
+## 4. Qualidade
+- Testes SQL de RLS e funções em toda fatia que cria tabela (`supabase/tests`); unitários da lógica pura; Playwright só em convite, cadastro, postar e denunciar.
+- Todas as telas: estados vazio, carregamento, erro e offline (offline só leitura, com último feed em cache).
+- Acessibilidade: contraste AA, teclado, leitor de tela, TalkBack; texto alternativo opcional nas imagens.
+- Tema claro, escuro e do sistema. Identidade visual do zero, definida na fatia 1 com tokens compartilhados entre web e Android.
+
+## 5. Fatias
+0. Base: monorepo, Supabase dev e prod, CI.
+1. Design: tokens e componentes.
+2. Acesso: convite, cadastro, login, 2FA do admin, termo, perfil.
+3. Publicar e ver: post com imagens, feed Seguindo e Geral, perfil público.
+4. Interações: seguir, curtir, comentar, notificações.
+5. Governança: denúncias, painel do admin, auditoria, desativação.
+6. Acabamento da PWA: instalável, offline básico, acessibilidade.
+Fase 2: Android nativo e push.
+
+## 6. Fora da v1
+Mensagens diretas, repost, hashtags, menções, busca de posts, vídeo, GIF, áudio, perfil privado, recomendação por algoritmo, push, login corporativo, papel de moderador, comentário encadeado, curtida em comentário.
