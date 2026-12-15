@@ -14,9 +14,11 @@ Decisões confirmadas em 2026-12-15 (entrevista Q1–Q33). A cópia de referênc
 - Perfil: nome, @usuario, foto, bio até 160, cargo e setor livres e opcionais (sem verificação). Diretório com busca por nome/@usuario. E-mail visível só ao admin.
 
 ## 2. Acesso e governança
-- Único admin: o operador. Convite por e-mail, uso único, expira em 7 dias, qualquer e-mail.
+- Único admin: o operador. Convite preso ao e-mail do convidado, uso único, expira em 7 dias, qualquer e-mail. O convite sai como link com token aleatório (só o hash é guardado) que o admin copia e envia; o envio por e-mail depende de um serviço de SMTP futuro. O admin pode revogar e reemitir convites. O primeiro admin é criado por um convite gerado no editor SQL do Supabase (`private.criar_convite_inicial_admin`).
+- Cadastro barrado no banco: gatilho em `auth.users` só aceita conta com convite válido, e-mail igual, @usuario livre e consentimento vigente; sem isso o Auth falha, mesmo com cadastro público ligado.
+- Sem recuperação de senha nem método alternativo de 2FA na v1 (a decidir depois). 2FA por TOTP de 6 dígitos; funções de admin exigem `aal2`.
 - Login e-mail+senha (mín. 8). 2FA obrigatória ao admin, opcional aos membros.
-- @usuario: 3–20 caracteres, minúsculas, números e `_`, único sem distinguir caixa, troca a cada 30 dias.
+- @usuario (revisado em 2026-12-15, estilo Instagram): 3 a 30 caracteres, minúsculas, números, `_` e `.` (sem ponto no início, no fim ou duplo), único, troca a cada 30 dias. Nomes de sistema (admin, suporte, estagram, etc.) são reservados; o convite pode reservar um @usuario específico para a pessoa convidada (ex.: o admin com `junior.leme`).
 - Limites no banco: 30 posts/hora, 10 comentários/minuto.
 - Denúncias: membro denuncia post, comentário ou perfil; fila no painel do admin; remoção/suspensão/reativação com motivo; tudo em `log_auditoria`.
 - Offboarding: desativação bloqueia login e revoga sessões; conteúdo oculto por padrão; admin pode anonimizar ou apagar; membro pode pedir exclusão total.
@@ -24,7 +26,7 @@ Decisões confirmadas em 2026-12-15 (entrevista Q1–Q33). A cópia de referênc
 
 ## 3. Tecnologia
 - Um projeto Supabase (Postgres + RLS, Auth, Storage, Realtime, Edge Functions) para web e Android. Ambientes dev e prod (projetos separados). O projeto `fcobditnjyivfesshxio` é o **dev**; o de produção será criado antes do primeiro convite real.
-- Web/PWA em Next.js na Vercel primeiro. Android nativo (Kotlin/Compose, supabase-kt) e push (web push + FCM) na fase 2.
+- Web/PWA em Next.js na Vercel primeiro (GitHub Pages descartado em 2026-12-15: sem cabeçalhos de segurança/CSP e sessão em localStorage). Android nativo (Kotlin/Compose, supabase-kt) e push (web push + FCM) na fase 2.
 - Mídia: JPEG/PNG/WebP, lado máx. 1600 px, ~5 MB, redimensionada no cliente, EXIF removido, bucket privado com URLs assinadas. Sem vídeo, GIF ou áudio.
 - Entidades: `perfil`, `convite`, `post`, `post_imagem`, `comentario`, `curtida`, `seguidor`, `notificacao`, `denuncia`, `consentimento`, `log_auditoria`. Contadores em colunas atualizadas por trigger. Feed = consulta SQL com cursor (`created_at`, `id`).
 - Tempo real: só notificações e aviso "ver novos posts".

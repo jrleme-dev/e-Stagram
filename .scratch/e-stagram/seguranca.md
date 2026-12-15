@@ -11,6 +11,18 @@ Itens conhecidos e pendentes. Formato: severidade, onde, impacto, o que falta, t
 - **Informativa, projeto Supabase sem tabelas** (dev). A chave publicável é pública por desenho; quem protege os dados é o RLS. Nenhuma tabela deve existir sem RLS e teste (regra do `CLAUDE.md`). Tickets 02 a 05.
 - **Pendente de decisão (spec UI/UX, seção 14)**: política de cache privado de feed/mídia offline e TTL, cache isolado por conta. Ticket 06.
 
+- **Informativa, advisors do Supabase (WARN) para funções RPC** (`pre_cadastro`, `criar_convite`, `revogar_convite`, `reemitir_convite`, `listar_convites`, `atualizar_perfil`, `aceitar_documento`). São `security definer` de propósito (as tabelas não têm grant para anon/authenticated). Mitigação: cada função valida o chamador por dentro (`eh_admin()` com `aal2` ou `membro_ativo()`), `pre_cadastro` só revela algo a quem tem token válido, e os testes cobrem anônimo, membro, suspenso e admin com e sem 2FA.
+- **Média, e-mail do convite sem SMTP**: o convite é entregue por link copiado pelo admin. Enquanto não houver SMTP, "Confirm email" fica desligado e a posse do link é a prova. Reavaliar ao ligar SMTP.
+- **Baixa, token de convite na URL** (`/convite/<token>`): aparece em histórico do navegador e logs de acesso da Vercel. Mitigação: 256 bits, uso único, 7 dias, `Referrer-Policy: no-referrer` nessa rota e página sem recursos de terceiros.
+
+## Verificado na fatia 2 (banco)
+
+- Gatilho em `auth.users` barra cadastro sem convite válido (token errado, e-mail diferente, expirado, revogado, já usado, sem consentimento); token nunca fica gravado em `auth.users`; só o hash fica em `convite`.
+- RLS: anônimo não lê nada além de `documento_legal`; membro não toca em `convite`, não escreve em `perfil` nem em `log_auditoria`; suspenso some do diretório e perde acesso; admin sem `aal2` não executa funções de admin nem lê auditoria.
+- `log_auditoria` imutável (update, delete e truncate bloqueados) e sem dados pessoais.
+- Bug achado pelos testes e corrigido: comparação de e-mail no gatilho era sensível a maiúsculas (efeito do `search_path` vazio com `citext`). Regra: em funções com `search_path = ''`, normalizar com `lower()` em vez de confiar em operadores de `citext`.
+- Testes: `supabase/tests/acesso.test.sql` (rodado no dev em transação revertida: TESTES_OK). Ainda não roda na CI (precisa de banco; ver ticket 02).
+
 ## Verificado na fatia 1
 
 - Sem `service_role`, senhas ou tokens no repositório; `.env.example` só com URL e chave publicável.
