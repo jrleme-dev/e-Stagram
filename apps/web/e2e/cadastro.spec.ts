@@ -1,4 +1,9 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
+import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
+import sharp from "sharp";
+
+const axePath = createRequire(pathToFileURL(process.cwd() + "/").href).resolve("axe-core/axe.min.js");
 
 // Fluxo de convite e cadastro. Precisa de um convite de teste (uso único) criado no banco dev:
 //   E2E_TOKEN = token em texto, E2E_EMAIL = e-mail do convite, E2E_USUARIO = @usuario reservado no convite.
@@ -141,4 +146,102 @@ test("feed: abre em Geral, pagina, lembra a aba e mostra vazio em Seguindo", asy
   expect(violacoes).toEqual([]);
   await page.getByRole("button", { name: "Sair" }).click();
   await expect(page).toHaveURL(/\/entrar/);
+});
+
+async function entrar(page: Page) {
+  await page.goto("/entrar");
+  await page.getByLabel("E-mail").fill(EMAIL);
+  await page.getByLabel("Senha", { exact: true }).fill(SENHA);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page).toHaveURL(/\/feed/);
+}
+
+// Publicar (fatia 3c): texto, contador por pontos de código, até 4 imagens, alt, EXIF removido, imagem servida por URL assinada.
+test("publicar: contador, limites, imagem com alt e EXIF removido", async ({ page }) => {
+  const violacoes: string[] = [];
+  page.on("console", (m) => { if (/Content Security Policy/i.test(m.text())) violacoes.push(m.text()); });
+  await entrar(page);
+  await page.getByRole("link", { name: "Novo post" }).click();
+  await expect(page).toHaveURL(/\/publicar/);
+
+  const texto = page.getByLabel("O que você quer compartilhar?");
+  const publicar = page.getByRole("button", { name: "Publicar" });
+  await expect(publicar).toBeDisabled();
+
+  await texto.fill("😀".repeat(280));
+  await expect(page.getByText("280/280")).toBeVisible();
+  await expect(publicar).toBeEnabled();
+  await texto.fill("a".repeat(281));
+  await expect(page.getByText(/acima do limite/)).toBeVisible();
+  await expect(publicar).toBeDisabled();
+
+  // arquivo que diz ser PNG mas não é imagem: recusado no navegador, sem travar a tela
+  await page.locator("#publicar-imagens").setInputFiles({ name: "falso.png", mimeType: "image/png", buffer: Buffer.from("não sou imagem") });
+  await expect(page.getByRole("alert").filter({ hasText: /Não foi possível ler/ })).toBeVisible();
+
+  // imagem real, grande, com EXIF (inclui direitos autorais) e orientação
+  const foto = await sharp({ create: { width: 3000, height: 2000, channels: 3, background: { r: 30, g: 120, b: 200 } } })
+    .withMetadata({ exif: { IFD0: { Copyright: "segredo-exif-e2e" } } })
+    .jpeg()
+    .toBuffer();
+  await page.locator("#publicar-imagens").setInputFiles({ name: "foto.jpg", mimeType: "image/jpeg", buffer: foto });
+  await expect(page.getByRole("img", { name: "Prévia da imagem 1" })).toBeVisible();
+  await page.getByLabel(/Texto alternativo da imagem 1/).fill("Retângulo azul de teste");
+
+  // no máximo 4
+  const outras = [1, 2, 3, 4].map((i) => ({ name: `f${i}.jpg`, mimeType: "image/jpeg", buffer: foto }));
+  await page.locator("#publicar-imagens").setInputFiles(outras);
+  await expect(page.getByText("No máximo 4 imagens por publicação.")).toBeVisible();
+  await expect(page.getByRole("list", { name: "Imagens do post" }).getByRole("listitem")).toHaveCount(4);
+  await page.getByRole("button", { name: "Remover imagem 4" }).click();
+  await page.getByRole("button", { name: "Remover imagem 3" }).click();
+  await page.getByRole("button", { name: "Remover imagem 2" }).click();
+  await expect(page.getByRole("list", { name: "Imagens do post" }).getByRole("listitem")).toHaveCount(1);
+
+  await texto.fill("Meu primeiro post com imagem 📷");
+  await publicar.click();
+  await expect(page).toHaveURL(/\/feed/);
+
+  const post = page.getByRole("article").first();
+  await expect(post).toContainText("Meu primeiro post com imagem 📷");
+  const img = post.getByRole("img", { name: "Retângulo azul de teste" });
+  await expect(img).toBeVisible();
+  await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+
+  // o arquivo guardado: WebP, até 1600 px, sem EXIF
+  const src = await img.getAttribute("src");
+  expect(src).toContain("/storage/v1/object/sign/posts/");
+  const bytes = Buffer.from(await (await page.request.get(src!)).body());
+  const meta = await sharp(bytes).metadata();
+  expect(meta.format).toBe("webp");
+  expect(Math.max(meta.width ?? 0, meta.height ?? 0)).toBeLessThanOrEqual(1600);
+  expect(meta.exif).toBeUndefined();
+  expect(bytes.includes(Buffer.from("segredo-exif-e2e"))).toBe(false);
+
+  expect(violacoes).toEqual([]);
+  await page.getByRole("button", { name: "Sair" }).click();
+});
+
+// Acessibilidade (WCAG 2.2 AA) das telas reais, em celular e desktop. bypassCSP só aqui, para injetar o axe.
+test.describe("acessibilidade das telas autenticadas", () => {
+  test.use({ bypassCSP: true });
+  for (const [nome, largura, altura] of [["celular", 390, 844], ["desktop", 1280, 800]] as const) {
+    test(`axe: feed e publicar (${nome})`, async ({ page }) => {
+      await page.setViewportSize({ width: largura, height: altura });
+      await entrar(page);
+      for (const rota of ["/feed", "/publicar"]) {
+        await page.goto(rota);
+        await expect(page.getByRole("main")).toBeVisible();
+        await page.addScriptTag({ path: axePath });
+        const resultado = await page.evaluate(async () => {
+          // @ts-expect-error axe é injetado na página
+          const r = await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] } });
+          return r.violations.map((v: { id: string; nodes: Array<{ target: unknown }> }) => `${v.id}: ${v.nodes.map((n) => JSON.stringify(n.target)).join(" | ")}`);
+        });
+        expect(resultado, `${rota} (${nome})`).toEqual([]);
+        if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/${rota.slice(1)}-${nome}.png`, fullPage: true });
+      }
+      await page.getByRole("button", { name: "Sair" }).click();
+    });
+  }
 });

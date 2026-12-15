@@ -81,3 +81,18 @@ Checklist: 1, 2 (sessão), 3, 4 (leitura de mídia), 5, 6.
 - Entrada inválida em `?tab=` cai na aba lembrada (testado com `'<script>`).
 - E2E (6/6) contra o Supabase dev: Geral por padrão, 20 por página, "Ver mais", ordem, Seguindo vazio, aba lembrada por cookie HttpOnly, 0 violações de CSP.
 - Pendência baixa: as Server Actions de leitura/polling não têm limite de taxa próprio (custo limitado a 1 consulta por minuto por aba aberta e consultas paginadas com teto 50 e índice). Reavaliar com o uso real.
+
+## Verificado na fatia 3c (publicar com imagens)
+
+Checklist: 1, 3, 4, 5, 6, 7.
+
+- Imagem: o navegador só reduz (economia de banda, Vercel ~4,5 MB). O servidor **não confia nele**: `processarImagem` (sharp/libvips) decide o formato pelo conteúdo, aceita só JPEG/PNG/WebP estáticos, recusa SVG, GIF, TIFF, HEIC, animados, arquivo truncado e disfarçado, limita a 2 MB de entrada e 40 Mpx (bomba de descompressão), aplica a rotação, redimensiona para no máximo 1600 px e reencoda em WebP, **descartando todos os metadados (EXIF/GPS)**. 5 testes unitários, mais E2E que baixa o arquivo guardado e confirma WebP, ≤1600 px e sem a marca de EXIF injetada.
+- Nome de arquivo no Storage gerado no servidor (`<uid>/<post_id>/<n>.webp`); o nome enviado pelo cliente nunca é usado (sem path traversal). O banco ainda confere o caminho, o tamanho e o dono.
+- Texto e alt: validados no servidor (280 e 200 pontos de código, sem caracteres de controle, no máximo 4 imagens) e de novo no banco, que é a barreira final. Renderizados como texto.
+- Falha no meio do caminho: arquivos já enviados são removidos; reenvio do mesmo formulário (id) não duplica o post; após erro o próximo envio usa outro id.
+- Mensagens de erro amigáveis sem detalhe interno (SQL, caminho, stack).
+- Server Actions: `bodySizeLimit` global de 4 MB (`experimental.serverActions`), abaixo do teto da Vercel. Efeito colateral: ações sem sessão (ex.: login) também aceitam corpo até 4 MB. Risco baixo (a Vercel já limita), registrado.
+- Dependências: `sharp` (e `axe-core` só em dev) adicionados; `npm audit` 0 vulnerabilidades.
+- Acessibilidade (axe, WCAG 2.2 AA, celular e desktop) agora faz parte do E2E para `/feed` e `/publicar`. Achou e corrigi um campo de arquivo sem rótulo.
+- E2E: 9/9 no Supabase dev (cadastro, sessão, feed, publicar, axe). Dados de teste removidos do DEV.
+- Limitação conhecida: remover objetos de teste por SQL apaga só o registro em `storage.objects`; o arquivo físico no bucket de DEV pode ficar (poucos KB). Em produção a limpeza deve usar a API do Storage.

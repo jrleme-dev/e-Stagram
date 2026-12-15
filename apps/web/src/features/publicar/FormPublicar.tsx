@@ -1,0 +1,168 @@
+"use client";
+
+import { useActionState, useEffect, useRef, useState, startTransition } from "react";
+import { Avatar, Button, IconImage, Input } from "@/components/ui";
+import { publicar } from "./acoes";
+import type { EstadoPublicar } from "./estado";
+import { reduzirImagem, tipoAceito, type Reduzida } from "./reduzir";
+import s from "./publicar.module.css";
+
+const LIMITE = 280;
+const MAX_IMAGENS = 4;
+// Conta por pontos de código Unicode (um emoji conta 1), igual ao banco.
+const contar = (t: string) => Array.from(t).length;
+
+type Anexo = Reduzida & { chave: string; alt: string };
+
+export function FormPublicar({ nome }: { nome: string }) {
+  const [estado, acao, pendente] = useActionState<EstadoPublicar, FormData>(publicar, {});
+  const [texto, setTexto] = useState("");
+  const [anexos, setAnexos] = useState<Anexo[]>([]);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [lendo, setLendo] = useState(false);
+  const idEnvio = useRef<string | null>(null);
+  const urlsAtivas = useRef<Set<string>>(new Set());
+  const seletor = useRef<HTMLInputElement>(null);
+
+  // O texto e as imagens ficam no estado do cliente, então um erro do servidor não perde nada.
+  // Depois de um erro, a próxima tentativa usa um novo id (o anterior pode ter deixado rastro).
+  useEffect(() => {
+    if (estado.erro) idEnvio.current = null;
+  }, [estado]);
+
+  useEffect(() => {
+    const urls = urlsAtivas.current;
+    return () => urls.forEach((u) => URL.revokeObjectURL(u));
+  }, []);
+
+  const n = contar(texto);
+  const passou = n > LIMITE;
+  const perto = n >= LIMITE - 20;
+  const vazio = texto.trim().length === 0 && anexos.length === 0;
+
+  async function escolher(arquivos: FileList | null) {
+    if (!arquivos || arquivos.length === 0) return;
+    setAviso(null);
+    setLendo(true);
+    const vagas = MAX_IMAGENS - anexos.length;
+    const lista = Array.from(arquivos);
+    const novos: Anexo[] = [];
+    let problema: string | null = lista.length > vagas ? `No máximo ${MAX_IMAGENS} imagens por publicação.` : null;
+    for (const arquivo of lista.slice(0, vagas)) {
+      if (!tipoAceito(arquivo)) {
+        problema = "Use imagens JPEG, PNG ou WebP.";
+        continue;
+      }
+      const r = await reduzirImagem(arquivo);
+      if (!r) {
+        problema = "Não foi possível ler uma das imagens. Tente outra.";
+        continue;
+      }
+      urlsAtivas.current.add(r.url);
+      novos.push({ ...r, chave: crypto.randomUUID(), alt: "" });
+    }
+    setAnexos((atual) => [...atual, ...novos]);
+    setAviso(problema);
+    setLendo(false);
+    if (seletor.current) seletor.current.value = "";
+  }
+
+  function remover(chave: string) {
+    setAnexos((atual) => {
+      const alvo = atual.find((a) => a.chave === chave);
+      if (alvo) {
+        URL.revokeObjectURL(alvo.url);
+        urlsAtivas.current.delete(alvo.url);
+      }
+      return atual.filter((a) => a.chave !== chave);
+    });
+    setAviso(null);
+  }
+
+  function enviar(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (pendente || lendo || passou || vazio) return;
+    idEnvio.current ??= crypto.randomUUID();
+    const fd = new FormData();
+    fd.set("id", idEnvio.current);
+    fd.set("texto", texto);
+    anexos.forEach((a, i) => {
+      fd.set(`imagem_${i}`, a.blob, `imagem_${i}.jpg`);
+      fd.set(`alt_${i}`, a.alt);
+    });
+    startTransition(() => acao(fd));
+  }
+
+  return (
+    <form className={s.form} onSubmit={enviar} noValidate>
+      <Avatar nome={nome} size={40} />
+      <div className={s.main}>
+        <label htmlFor="publicar-texto" className="sr-only">O que você quer compartilhar?</label>
+        <textarea
+          id="publicar-texto"
+          className={s.texto}
+          placeholder="O que você quer compartilhar?"
+          rows={4}
+          value={texto}
+          onChange={(e) => setTexto(e.target.value)}
+          aria-describedby="publicar-contador"
+          aria-invalid={passou || undefined}
+          disabled={pendente}
+        />
+
+        {anexos.length > 0 ? (
+          <ul className={s.anexos} aria-label="Imagens do post">
+            {anexos.map((a, i) => (
+              <li key={a.chave} className={s.anexo}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- prévia local (blob:), não passa pelo otimizador */}
+                <img src={a.url} alt={`Prévia da imagem ${i + 1}`} className={s.miniatura} />
+                <div className={s.anexoCampos}>
+                  <Input
+                    label={`Texto alternativo da imagem ${i + 1} (opcional)`}
+                    hint="Descreva a imagem para quem não consegue vê-la."
+                    maxLength={200}
+                    value={a.alt}
+                    disabled={pendente}
+                    onChange={(e) => setAnexos((atual) => atual.map((x) => (x.chave === a.chave ? { ...x, alt: e.target.value } : x)))}
+                  />
+                  <Button variant="ghost" onClick={() => remover(a.chave)} disabled={pendente} aria-label={`Remover imagem ${i + 1}`}>
+                    Remover
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+
+        {aviso ? <p className={s.erro} role="alert">{aviso}</p> : null}
+        {estado.erro ? <p className={s.erro} role="alert">{estado.erro}</p> : null}
+
+        <div className={s.barra}>
+          <input
+            ref={seletor}
+            id="publicar-imagens"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            multiple
+            hidden
+            onChange={(e) => void escolher(e.target.files)}
+            disabled={pendente || anexos.length >= MAX_IMAGENS}
+          />
+          <button
+            type="button"
+            className={s.anexar}
+            onClick={() => seletor.current?.click()}
+            disabled={pendente || lendo || anexos.length >= MAX_IMAGENS}
+          >
+            <IconImage size={20} /> <span>{lendo ? "Preparando imagens…" : `Adicionar imagens (${anexos.length}/${MAX_IMAGENS})`}</span>
+          </button>
+          <span id="publicar-contador" className={s.contador} data-alerta={perto || undefined} aria-live="off">
+            {n}/{LIMITE}
+            {passou ? <span> · acima do limite</span> : perto ? <span className="sr-only"> · perto do limite</span> : null}
+          </span>
+          <Button type="submit" loading={pendente} disabled={vazio || passou || lendo}>Publicar</Button>
+        </div>
+      </div>
+    </form>
+  );
+}

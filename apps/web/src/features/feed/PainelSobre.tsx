@@ -10,7 +10,8 @@ export function PainelSobre() {
         Rede social interna, independente e voluntária. Os perfis são visíveis aos membros do grupo. O e-mail de cada pessoa fica visível só ao administrador.
       </p>
       <p className={s.legal}>
-        <Link href="/termos">Termo de uso</Link> · <Link href="/privacidade">Aviso de privacidade</Link>
+        <Link href="/termos">Termo de uso</Link>
+        <Link href="/privacidade">Aviso de privacidade</Link>
       </p>
     </Card>
   );
