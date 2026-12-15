@@ -17,5 +17,8 @@ jobs:
       - run: npm ci
       - run: npm audit --omit=dev --audit-level=high
       - run: npm run lint
+      - run: npm test
       - run: npm run typecheck
       - run: npm run build
+        env:
+          PREVIEW_UI: "1"  # compila e prerenderiza as rotas de prévia

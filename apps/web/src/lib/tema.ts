@@ -1,0 +1,32 @@
+// Preferência de tema guardada só no aparelho. Valores aceitos: "claro" | "escuro" | "sistema".
+export const CHAVE_TEMA = "estagram-tema";
+export type PreferenciaTema = "claro" | "escuro" | "sistema";
+
+export function lerPreferencia(): PreferenciaTema {
+  try {
+    const v = localStorage.getItem(CHAVE_TEMA);
+    return v === "claro" || v === "escuro" ? v : "sistema";
+  } catch {
+    return "sistema";
+  }
+}
+
+export function aplicarTema(pref: PreferenciaTema) {
+  const raiz = document.documentElement;
+  if (pref === "claro") raiz.dataset.theme = "light";
+  else if (pref === "escuro") raiz.dataset.theme = "dark";
+  else delete raiz.dataset.theme;
+}
+
+export function salvarPreferencia(pref: PreferenciaTema) {
+  try {
+    if (pref === "sistema") localStorage.removeItem(CHAVE_TEMA);
+    else localStorage.setItem(CHAVE_TEMA, pref);
+  } catch {
+    /* armazenamento indisponível: vale só nesta sessão */
+  }
+  aplicarTema(pref);
+}
+
+// Script constante (sem dado do usuário) executado antes da primeira pintura para evitar flash de tema.
+export const SCRIPT_TEMA = `try{var t=localStorage.getItem("${CHAVE_TEMA}");if(t==="claro")document.documentElement.dataset.theme="light";else if(t==="escuro")document.documentElement.dataset.theme="dark";}catch(e){}`;

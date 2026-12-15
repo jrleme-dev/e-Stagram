@@ -1,0 +1,57 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { Avatar, CountBadge, IconBell, IconPlus, IconSearch, Logo } from "@/components/ui";
+import { NavLinks } from "./NavLinks";
+import s from "./shell.module.css";
+
+type Props = { children: ReactNode; painel?: ReactNode; usuario: { nome: string }; naoLidas?: number };
+
+// Composição muda por largura; o modelo mental e a ordem do conteúdo não mudam (spec §4).
+export function AppShell({ children, painel, usuario, naoLidas = 0 }: Props) {
+  return (
+    <div className={s.root}>
+      <header className={s.top}>
+        <Link href="/feed" className={s.brand} aria-label="e-Stagram, ir para o início">
+          <Logo size={32} />
+        </Link>
+        <form role="search" action="/pessoas" className={s.search}>
+          <label htmlFor="busca-pessoas" className="sr-only">Buscar por nome ou @usuário</label>
+          <IconSearch size={20} />
+          <input id="busca-pessoas" name="q" type="search" placeholder="Buscar por nome ou @usuário" autoComplete="off" maxLength={40} />
+        </form>
+        <div className={s.topActions}>
+          <Link href="/notificacoes" className={s.bell}>
+            <IconBell size={24} />
+            <span className="sr-only">Notificações</span>
+            <span className={s.bellBadge}><CountBadge n={naoLidas} rotulo="notificações não lidas" /></span>
+          </Link>
+          <Link href="/configuracoes" className={s.avatarLink}>
+            <Avatar nome={usuario.nome} size={40} />
+            <span className="sr-only">Preferências da conta</span>
+          </Link>
+        </div>
+      </header>
+
+      <div className={s.body}>
+        <nav className={s.side} aria-label="Principal">
+          <NavLinks variante="lateral" naoLidas={naoLidas} />
+          <Link href="/publicar" className={s.newPost}>
+            <IconPlus size={20} />
+            <span>Novo post</span>
+          </Link>
+          <Link href="/configuracoes" className={s.sideLink}>Preferências</Link>
+        </nav>
+
+        <main id="conteudo" className={s.main} tabIndex={-1}>
+          {children}
+        </main>
+
+        {painel ? <aside className={s.panel} aria-label="Contexto">{painel}</aside> : null}
+      </div>
+
+      <nav className={s.bottom} aria-label="Principal (mobile)">
+        <NavLinks variante="inferior" naoLidas={naoLidas} />
+      </nav>
+    </div>
+  );
+}

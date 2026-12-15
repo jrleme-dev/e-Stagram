@@ -3,7 +3,8 @@
 Rede social fechada (só por convite), estilo Instagram/X. Especificação completa em `docs/ESPECIFICACAO.md`; ela prevalece sobre qualquer suposição. Idioma de código, comentários e commits: português (nomes de tabelas e colunas em português, como no restante do ecossistema do autor).
 
 ## Estrutura
-- `apps/web`: Next.js (App Router) + TypeScript. **Esta versão do Next tem mudanças incompatíveis; leia `node_modules/next/dist/docs/` antes de escrever código de Next.** Veja também `apps/web/AGENTS.md`.
+- `packages/design-tokens`: fonte canônica dos tokens (`tokens.json`). Gera `dist/tokens.css` e `dist/Tokens.kt`; testes de contraste em `scripts/`. **Nunca edite os arquivos gerados nem use cor literal nos componentes**: só tokens semânticos (`var(--bg-surface)` etc.).
+- `apps/web`: Next.js (App Router) + TypeScript, código em `src/` (`app/`, `components/ui` e `components/social` e `components/shell`, `features/`, `lib/`). Rotas de prévia com dados fictícios ficam em `src/app/(preview)/` e só existem em `next dev` ou com `PREVIEW_UI=1`; nunca habilitar em produção. **Esta versão do Next tem mudanças incompatíveis; leia `node_modules/next/dist/docs/` antes de escrever código de Next.** Veja também `apps/web/AGENTS.md`.
 - `supabase/migrations`: migrations SQL versionadas. `supabase/tests`: testes SQL de RLS e funções.
 - `.scratch/e-stagram/issues`: tickets por fatia (00 a 06). Um commit por ticket, mensagem citando o número.
 - `apps/android`: só na fase 2.
@@ -14,7 +15,8 @@ Rede social fechada (só por convite), estilo Instagram/X. Especificação compl
 - Segredos: nunca no repositório nem no chat. `service_role`, senhas e tokens ficam só em segredos de servidor (Vercel e Supabase). A chave publicável pode ir no cliente.
 - O projeto Supabase `fcobditnjyivfesshxio` é o **dev**. Não aplique nada em produção; ela ainda não existe.
 - Fora da v1 (não implementar sem pedir): DM, repost, hashtags, menções, busca de posts, vídeo/GIF/áudio, perfil privado, algoritmo, push, login corporativo, moderador, comentário encadeado, curtida em comentário.
-- Antes de concluir um ticket: `npm run lint`, `npm run typecheck`, `npm run build`. Sem force push nem reescrita de histórico.
+- Referência de UI/UX: `docs/design/UI-UX-v1.0.md` (e o `.docx` original, mais a `prancha-conceitual.png`). A especificação funcional prevalece sobre detalhes ilustrativos da prancha; itens marcados como "proposta" não viram regra sem o dono aprovar.
+- Antes de concluir um ticket: `npm run lint`, `npm test`, `npm run typecheck`, `npm run build`. Sem force push nem reescrita de histórico.
 
 ## Papel: especialista em segurança (cyber)
 Além de desenvolver, o Claude atua neste projeto como especialista em cibersegurança. A cada implementação (ticket, migration, rota, função, componente com entrada do usuário), antes de dar como pronta, ele **procura ativamente vulnerabilidades** e corrige ou registra o que achar. Brecha conhecida não fica para depois: ou é corrigida no mesmo ticket, ou vira um item em `.scratch/e-stagram/seguranca.md` com severidade, impacto e o que falta, e o dono é avisado na entrega.

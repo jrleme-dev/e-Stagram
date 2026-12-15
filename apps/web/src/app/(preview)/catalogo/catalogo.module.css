@@ -1,0 +1,11 @@
+.pagina { max-width: 960px; margin: 0 auto; padding: var(--space-6) var(--space-4) var(--space-8); display: grid; gap: var(--space-8); outline: none; }
+.cabeca { display: grid; gap: var(--space-3); justify-items: start; }
+.h1 { font-size: var(--text-heading-lg-size); line-height: var(--text-heading-lg-line); font-weight: 700; }
+.h2 { font-size: var(--text-heading-md-size); line-height: var(--text-heading-md-line); font-weight: 600; }
+.texto { color: var(--text-secondary); }
+.secao { display: grid; gap: var(--space-4); }
+.linha { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.colunas { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.cores { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.cor { display: grid; gap: var(--space-2); font-size: var(--text-caption-size); }
+.amostra { display: block; height: 48px; border-radius: var(--radius-md); border: 1px solid var(--border-control); }

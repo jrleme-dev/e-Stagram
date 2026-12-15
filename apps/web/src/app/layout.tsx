@@ -1,0 +1,35 @@
+import type { Metadata, Viewport } from "next";
+import "@fontsource-variable/inter";
+import "./globals.css";
+import { SCRIPT_TEMA } from "@/lib/tema";
+
+export const metadata: Metadata = {
+  title: { default: "e-Stagram", template: "%s · e-Stagram" },
+  description: "Rede social fechada, só por convite.",
+  robots: { index: false, follow: false },
+};
+
+export const viewport: Viewport = {
+  colorScheme: "light dark",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F5F6FA" },
+    { media: "(prefers-color-scheme: dark)", color: "#0D101C" },
+  ],
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang="pt-BR" suppressHydrationWarning>
+      <head>
+        {/* Constante estática, sem dado do usuário. Será coberta por nonce quando a CSP for ativada (ver seguranca.md). */}
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} />
+      </head>
+      <body>
+        <a className="skip-link" href="#conteudo">
+          Pular para o conteúdo
+        </a>
+        {children}
+      </body>
+    </html>
+  );
+}

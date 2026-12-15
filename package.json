@@ -1,11 +1,16 @@
 {
   "name": "e-stagram",
   "private": true,
-  "workspaces": ["apps/*"],
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
-    "dev": "npm run dev -w @e-stagram/web",
-    "build": "npm run build -w @e-stagram/web",
+    "tokens": "npm run build -w @e-stagram/design-tokens",
+    "dev": "npm run tokens && npm run dev -w @e-stagram/web",
+    "build": "npm run tokens && npm run build -w @e-stagram/web",
     "lint": "npm run lint -w @e-stagram/web",
-    "typecheck": "npm run typecheck -w @e-stagram/web"
+    "typecheck": "npm run tokens && npm run typecheck -w @e-stagram/web",
+    "test": "npm run test -w @e-stagram/design-tokens && npm run test -w @e-stagram/web --if-present"
   }
 }
