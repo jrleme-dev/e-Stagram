@@ -47,10 +47,22 @@ for (const tema of ["light", "dark"]) {
   }
 }
 
+// Texto escrito direto sobre o fundo (cabeçalhos, navegação) pode cair sobre os brilhos dos cantos.
+for (const tema of ["light", "dark"]) {
+  for (const [pos, cor] of t.backdrop[tema]) {
+    for (const fg of ["text.primary", "text.secondary", "action.link"]) {
+      test(`${tema}: ${fg} sobre brilho ${pos} (${cor}) >= 4.5:1`, () => {
+        const r = contraste(t.color[fg][tema], cor);
+        assert.ok(r >= 4.5, `${r.toFixed(2)}:1`);
+      });
+    }
+  }
+}
+
 test("valores citados na especificação (cores sólidas)", () => {
   const r1 = contraste("#FFFFFF", "#7C3AED");
   const r2 = contraste("#475569", "#F5F6FA");
-  const r3 = contraste("#C4B5FD", "#22283B");
+  const r3 = contraste("#C4B5FD", "#22283B"); // par histórico da spec (não é mais o raised do tema escuro)
   assert.ok(Math.abs(r1 - 5.7) < 0.05, `branco/#7C3AED = ${r1.toFixed(2)}`);
   assert.ok(Math.abs(r2 - 7.02) < 0.05, `#475569/#F5F6FA = ${r2.toFixed(2)}`);
   assert.ok(Math.abs(r3 - 7.93) < 0.05, `#C4B5FD/#22283B = ${r3.toFixed(2)}`);

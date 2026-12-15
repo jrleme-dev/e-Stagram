@@ -18,6 +18,8 @@ function bloco(tema) {
   for (const [nome, v] of Object.entries(t.elevation)) {
     linhas.push(`  --elevation-${nome}: ${v[tema]};`);
   }
+  const brilhos = t.backdrop[tema].map(([pos, cor]) => `radial-gradient(ellipse 65% 60% at ${pos}, ${cor} 0%, transparent 100%)`);
+  linhas.push(`  --bg-backdrop: ${brilhos.join(", ")};`);
   linhas.push(`  color-scheme: ${tema};`);
   return linhas.join("\n");
 }

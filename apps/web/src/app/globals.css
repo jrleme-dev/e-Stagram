@@ -11,9 +11,17 @@ html {
   text-size-adjust: 100%;
 }
 
+html {
+  background: var(--bg-canvas);
+}
+
 body {
   margin: 0;
-  background: var(--bg-canvas);
+  /* Fundo de página: base bg.canvas + brilhos nos cantos (token --bg-backdrop). Superfícies continuam opacas. */
+  background-color: var(--bg-canvas);
+  background-image: var(--bg-backdrop);
+  background-attachment: fixed;
+  background-repeat: no-repeat;
   color: var(--text-primary);
   font-family: var(--font-family);
   font-size: var(--text-body-size);

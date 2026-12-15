@@ -23,3 +23,6 @@ Logo definitivo; recuperação de senha e método alternativo de 2FA; categorias
 - Código em `apps/web/src/` como a spec pede (o scaffold inicial estava sem `src`).
 - Contraste de `action.primary` sobre `bg.surface` no escuro é 2,99:1; o botão é identificado pelo rótulo (5,70:1), então não é exigido (WCAG 1.4.11). O Button usa contorno de foco no escuro por segurança.
 - Prévia de feed usa blocos de gradiente no lugar de fotos (sem imagens externas).
+
+## Atualização 15/12/2026 (tema escuro)
+- Fundo de página no tema escuro segue a imagem de referência do dono (`Logo_e-Stagram_em_Gradiente_Neon`): base `bg.canvas` índigo (#070739) com brilhos violeta (canto superior esquerdo) e azul (inferior direito) via token `--bg-backdrop`. Superfícies e bordas do escuro passaram de cinza-azulado para índigo (#10124A, #1A1D5E, #2F3485). Todos os pares de contraste e o texto sobre os brilhos testados em `contraste.test.mjs` (74 testes).
