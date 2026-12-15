@@ -12,7 +12,7 @@ Implementado na `main`:
 
 ## Falta para fechar o ticket
 - **Menu** (PostMenu/contextual) e Dialog com retorno de foco testado por E2E: ficam para a fatia 3, quando houver uso real.
-- Variantes monocromáticas do logo e SVG final (depende da marca definitiva).
+- Logo: conceito recebido em `docs/design/logo-conceito.png` e redesenhado em SVG (`Logo.tsx`). Faltam o arquivo de marca final e as variantes monocromáticas, após aprovação do dono.
 - Capturas versionadas (AC-01) e auditoria manual de teclado e zoom 200%.
 - Gerar e consumir `Tokens.kt` só na fase 2 (o gerador já existe).
 

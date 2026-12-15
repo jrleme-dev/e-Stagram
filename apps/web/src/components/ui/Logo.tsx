@@ -1,5 +1,6 @@
-// Logotipo provisório em vetor (spec §3): "e" branco em quadrado arredondado com gradiente ciano-violeta-magenta.
-// Nome de trabalho; a marca definitiva ainda será decidida.
+// Logotipo em vetor, redesenhado a partir de docs/design/logo-conceito.png: balão de conversa com moldura em
+// gradiente ciano-violeta-magenta, grupo de pessoas e ponto de notificação. A versão final do arquivo de marca
+// (e variantes monocromáticas) ainda depende da aprovação do dono.
 import { useId } from "react";
 
 export function LogoMarca({ size = 32 }: { size?: number }) {
@@ -13,24 +14,37 @@ export function LogoMarca({ size = 32 }: { size?: number }) {
           <stop offset="1" stopColor="#D946EF" />
         </linearGradient>
       </defs>
-      <rect width="64" height="64" rx="16" fill={`url(#${g})`} />
+      {/* moldura do balão com cauda */}
       <path
-        d="M44 36H22.5c.4 5.5 4.5 9 10.2 9 3.6 0 6.6-1.3 9.1-3.8M22.5 28c1.2-5 5.2-8.5 10.2-8.5C38.5 19.5 43 23.8 43 30c0 2-.4 3.6-1 5.2"
+        d="M22 6h20a16 16 0 0 1 16 16v14a16 16 0 0 1-16 16H34l-6 7-4-7h-2A16 16 0 0 1 6 36V22A16 16 0 0 1 22 6Z"
         fill="none"
-        stroke="#FFFFFF"
-        strokeWidth="5"
-        strokeLinecap="round"
+        stroke={`url(#${g})`}
+        strokeWidth="6"
         strokeLinejoin="round"
       />
+      {/* pessoas: laterais em lilás, central em destaque */}
+      <g style={{ color: "var(--text-primary)" }}>
+        <circle cx="21" cy="24" r="4" fill="#8B8CF0" />
+        <circle cx="43" cy="24" r="4" fill="#8B8CF0" />
+        <path d="M14 38a7 7 0 0 1 7-7 7 7 0 0 1 3 .7v6.3h-10Z" fill="#8B8CF0" />
+        <path d="M50 38a7 7 0 0 0-7-7 7 7 0 0 0-3 .7v6.3h10Z" fill="#8B8CF0" />
+        <circle cx="32" cy="21" r="5" fill="currentColor" />
+        <path d="M23 39a9 9 0 0 1 18 0v1H23v-1Z" fill="currentColor" />
+      </g>
+      {/* ponto de notificação com recorte */}
+      <circle cx="50" cy="12" r="8" fill="var(--bg-surface)" />
+      <circle cx="50" cy="12" r="5.5" fill="#D946EF" />
     </svg>
   );
 }
 
 export function Logo({ size = 32 }: { size?: number }) {
   return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 10, fontWeight: 700, fontSize: size * 0.75 }}>
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 10, fontWeight: 800, fontSize: size * 0.7, letterSpacing: "-0.01em" }}>
       <LogoMarca size={size} />
-      <span>e-Stagram</span>
+      <span>
+        <span style={{ color: "var(--action-link)" }}>e</span>-Stagram
+      </span>
     </span>
   );
 }

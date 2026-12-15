@@ -3,10 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node ../../packages/design-tokens/scripts/build.mjs",
     "dev": "next dev",
+    "prebuild": "node ../../packages/design-tokens/scripts/build.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "pretypecheck": "node ../../packages/design-tokens/scripts/build.mjs",
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
