@@ -8,3 +8,7 @@ Roda contra um servidor local já em execução e o **Supabase dev real**. Não 
 4. Limpe: apague o usuário em `auth.users` e a linha em `convite`. (`log_auditoria` é imutável e guarda só ids e ações, sem dado pessoal.)
 
 O teste não usa o admin nem o 2FA (validados à mão). Nunca use o token do primeiro admin aqui.
+
+## Dados de teste do feed (fatia 3)
+
+O teste do feed espera 25 posts de outra pessoa com texto `E2E seed 01` a `E2E seed 25` (criados direto no SQL do banco dev, com `criado_em` crescente). Depois do teste, apague: `delete from public.post where texto like 'E2E seed %'`.

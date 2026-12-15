@@ -1,0 +1,22 @@
+import type { Metadata } from "next";
+import { cookies } from "next/headers";
+import { buscarPagina } from "@/features/feed/dados";
+import { FeedLista } from "@/features/feed/FeedLista";
+import { abaValida, COOKIE_ABA, type AbaFeed } from "@/features/feed/tipos";
+import { ErrorState } from "@/components/ui";
+
+export const metadata: Metadata = { title: "Início" };
+
+// Aba: ?tab= manda; senão a última usada neste aparelho (cookie); senão "geral" (primeiro acesso).
+export default async function FeedPage({ searchParams }: PageProps<"/feed">) {
+  const sp = await searchParams;
+  const daUrl = Array.isArray(sp.tab) ? sp.tab[0] : sp.tab;
+  const lembrada = (await cookies()).get(COOKIE_ABA)?.value;
+  const aba: AbaFeed = abaValida(daUrl) ? daUrl : abaValida(lembrada) ? lembrada : "geral";
+
+  // Instante lido ANTES da consulta: um post publicado durante a leitura vira "novo", nunca se perde.
+  const desde = new Date().toISOString();
+  const pagina = await buscarPagina({ aba }).catch(() => null);
+  if (!pagina) return <ErrorState titulo="Não foi possível carregar o feed" texto="Atualize a página em instantes." />;
+  return <FeedLista key={`${aba}-${desde}`} aba={aba} iniciais={pagina.posts} proximo={pagina.proximo} desde={desde} />;
+}

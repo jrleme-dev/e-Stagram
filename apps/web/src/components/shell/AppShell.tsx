@@ -1,13 +1,14 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { sair } from "@/features/acesso/acoes";
 import { Avatar, CountBadge, IconBell, IconPlus, IconSearch, Logo } from "@/components/ui";
 import { NavLinks } from "./NavLinks";
 import s from "./shell.module.css";
 
-type Props = { children: ReactNode; painel?: ReactNode; usuario: { nome: string }; naoLidas?: number };
+type Props = { children: ReactNode; painel?: ReactNode; usuario: { nome: string }; naoLidas?: number; admin?: boolean };
 
 // Composição muda por largura; o modelo mental e a ordem do conteúdo não mudam (spec §4).
-export function AppShell({ children, painel, usuario, naoLidas = 0 }: Props) {
+export function AppShell({ children, painel, usuario, naoLidas = 0, admin = false }: Props) {
   return (
     <div className={s.root}>
       <header className={s.top}>
@@ -29,6 +30,9 @@ export function AppShell({ children, painel, usuario, naoLidas = 0 }: Props) {
             <Avatar nome={usuario.nome} size={40} />
             <span className="sr-only">Preferências da conta</span>
           </Link>
+          <form action={sair}>
+            <button type="submit" className={s.sair}>Sair</button>
+          </form>
         </div>
       </header>
 
@@ -40,6 +44,7 @@ export function AppShell({ children, painel, usuario, naoLidas = 0 }: Props) {
             <span>Novo post</span>
           </Link>
           <Link href="/configuracoes" className={s.sideLink}>Preferências</Link>
+          {admin ? <Link href="/admin/convites" className={s.sideLink}>Convites</Link> : null}
         </nav>
 
         <main id="conteudo" className={s.main} tabIndex={-1}>

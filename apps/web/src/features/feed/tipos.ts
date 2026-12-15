@@ -1,0 +1,27 @@
+// Modelo de exibição de um post. Serve ao feed real e à prévia (dados fictícios): o que não existe ainda
+// (curtidas, comentários) fica opcional e some da tela quando ausente.
+export type MidiaView = { alt?: string; url?: string; largura?: number; altura?: number };
+
+export type PostView = {
+  id: string;
+  autor: { id?: string; nome: string; usuario: string; cargo?: string };
+  texto: string;
+  quando: string;
+  quandoAbsoluto: string;
+  editado?: boolean;
+  midias: MidiaView[];
+  curtidas?: number;
+  comentarios?: number;
+  curtido?: boolean;
+  meu?: boolean;
+};
+
+export type AbaFeed = "seguindo" | "geral";
+export const ABAS_FEED: readonly AbaFeed[] = ["seguindo", "geral"];
+export function abaValida(v: unknown): v is AbaFeed {
+  return v === "seguindo" || v === "geral";
+}
+
+export type PaginaFeed = { posts: PostView[]; proximo: string | null };
+
+export const COOKIE_ABA = "aba_feed";

@@ -125,3 +125,15 @@
   .sideLink:hover { background: var(--bg-raised); }
   .panel { display: grid; align-content: start; gap: var(--space-4); position: sticky; top: 88px; height: max-content; }
 }
+
+.sair {
+  min-height: var(--target-size);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-full);
+  color: var(--text-secondary);
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+.sair:hover { background: var(--bg-raised); color: var(--text-primary); }
+.sair:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }

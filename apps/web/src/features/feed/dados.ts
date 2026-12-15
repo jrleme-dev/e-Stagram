@@ -1,0 +1,71 @@
+import "server-only";
+import { criarClienteServidor } from "@/lib/supabase/servidor";
+import { codificarCursor, type Cursor } from "./cursor";
+import { quandoAbsoluto, quandoRelativo } from "./tempo";
+import type { PaginaFeed, PostView } from "./tipos";
+
+export const TAMANHO_PAGINA = 20;
+const TTL_URL_ASSINADA_S = 3600;
+
+type Consulta =
+  | { aba: "seguindo" | "geral"; cursor?: Cursor | null }
+  | { aba: "perfil"; autor: string; cursor?: Cursor | null }
+  | { aba: "detalhe"; postId: string };
+
+type LinhaFeed = {
+  id: string;
+  texto: string;
+  criado_em: string;
+  editado_em: string | null;
+  autor_id: string;
+  autor_usuario: string;
+  autor_nome: string;
+  autor_cargo: string | null;
+  autor_setor: string | null;
+  imagens: Array<{ path: string; largura: number; altura: number; alt: string | null }>;
+  eh_meu: boolean;
+};
+
+// Busca uma página do feed. A RLS e a função do banco decidem o que a pessoa pode ver; aqui só montamos a tela.
+// Pede uma linha a mais que a página para saber se há próxima, sem contar o total.
+export async function buscarPagina(consulta: Consulta): Promise<PaginaFeed> {
+  const supabase = await criarClienteServidor();
+  const cursor = "cursor" in consulta ? consulta.cursor : null;
+  const { data, error } = await supabase.rpc("feed_posts", {
+    p_aba: consulta.aba,
+    p_autor: "autor" in consulta ? consulta.autor : undefined,
+    p_post_id: "postId" in consulta ? consulta.postId : undefined,
+    p_cursor_em: cursor?.criadoEm,
+    p_cursor_id: cursor?.id,
+    p_limite: TAMANHO_PAGINA + 1,
+  });
+  if (error) throw new Error("falha_ao_carregar_feed");
+
+  const linhas = (data ?? []) as unknown as LinhaFeed[];
+  const pagina = linhas.slice(0, TAMANHO_PAGINA);
+  const temMais = linhas.length > TAMANHO_PAGINA;
+
+  // URLs assinadas em lote (uma ida ao Storage por página), curtas, só para imagens de posts visíveis.
+  const caminhos = pagina.flatMap((l) => l.imagens.map((i) => i.path));
+  const urls = new Map<string, string>();
+  if (caminhos.length > 0) {
+    const { data: assinadas } = await supabase.storage.from("posts").createSignedUrls(caminhos, TTL_URL_ASSINADA_S);
+    for (const a of assinadas ?? []) if (a.path && a.signedUrl) urls.set(a.path, a.signedUrl);
+  }
+
+  const agora = new Date();
+  const posts: PostView[] = pagina.map((l) => ({
+    id: l.id,
+    autor: { id: l.autor_id, nome: l.autor_nome, usuario: l.autor_usuario, cargo: l.autor_cargo ?? undefined },
+    texto: l.texto,
+    quando: quandoRelativo(l.criado_em, agora),
+    quandoAbsoluto: quandoAbsoluto(l.criado_em),
+    editado: l.editado_em !== null,
+    midias: l.imagens.map((i) => ({ url: urls.get(i.path), alt: i.alt ?? undefined, largura: i.largura, altura: i.altura })),
+    meu: l.eh_meu,
+  }));
+
+  const ultimo = pagina[pagina.length - 1];
+  const proximo = temMais && ultimo ? codificarCursor({ criadoEm: ultimo.criado_em, id: ultimo.id }) : null;
+  return { posts, proximo };
+}

@@ -68,3 +68,16 @@ Checklist: 1 (RLS/funções), 3 (entrada), 4 (mídia), 5 (abuso), 8 (LGPD, parci
 - **Baixa, limite de seguir/deixar de seguir**: sem teto de operações por hora (idempotente, sem custo relevante); avaliar na fatia 4 junto com curtidas.
 - **LGPD**: ao excluir/anonimizar conta, apagar também os objetos do Storage (fatia 5).
 - **Aplicação**: falta validar a assinatura real (magic bytes), remover EXIF e reencodar com `sharp` na Server Action do composer (fatia 3c). Até lá nenhuma imagem é aceita pela interface.
+
+## Verificado na fatia 3b (feed autenticado)
+
+Checklist: 1, 2 (sessão), 3, 4 (leitura de mídia), 5, 6.
+
+- Área `(membro)`: `exigirMembro()` confirma perfil ativo e MFA no banco a cada requisição; `/` e `/feed` sem sessão vão para `/entrar`. Prévia deixou de cobrir `/feed` (rota real).
+- Server Actions do feed (`carregarMais`, `contarNovos`, `lembrarAba`) são endpoints públicos: validam aba (lista fechada) e cursor (base64url, tamanho, formato de timestamp e UUID; testado contra JSON malformado e injeção) e deixam a RLS decidir; erro devolve só `{erro:true}`, sem detalhe interno.
+- Cursor mantém o timestamp textual do banco (sem perder microssegundos: evita repetir ou pular post).
+- Imagens: URLs assinadas geradas em lote com a sessão da própria pessoa (a política de leitura do Storage vale), TTL 1 h, `referrerPolicy=no-referrer`, `alt` e texto renderizados como texto (React escapa), CSP já permite só a origem do Supabase em `img-src`.
+- Cookie `aba_feed`: `HttpOnly`, `SameSite=Lax`, `Secure` em produção, só aceita os dois valores.
+- Entrada inválida em `?tab=` cai na aba lembrada (testado com `'<script>`).
+- E2E (6/6) contra o Supabase dev: Geral por padrão, 20 por página, "Ver mais", ordem, Seguindo vazio, aba lembrada por cookie HttpOnly, 0 violações de CSP.
+- Pendência baixa: as Server Actions de leitura/polling não têm limite de taxa próprio (custo limitado a 1 consulta por minuto por aba aberta e consultas paginadas com teto 50 e índice). Reavaliar com o uso real.
