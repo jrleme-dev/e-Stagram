@@ -1,0 +1,29 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { Banner } from "@/components/ui";
+import { FormEntrar } from "@/features/acesso/FormEntrar";
+import s from "@/features/acesso/acesso.module.css";
+import { criarClienteServidor } from "@/lib/supabase/servidor";
+import { destinoSeguro } from "@/lib/rotas";
+
+export const metadata: Metadata = { title: "Entrar" };
+
+export default async function Entrar({ searchParams }: PageProps<"/entrar">) {
+  const sp = await searchParams;
+  const um = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
+  const supabase = await criarClienteServidor();
+  const { data } = await supabase.auth.getClaims();
+  if (data?.claims?.sub && !um(sp.motivo)) redirect("/");
+
+  return (
+    <>
+      <h1 className={s.titulo}>Entrar</h1>
+      {um(sp.criada) ? <Banner>Conta criada. Entre com seu e-mail e senha.</Banner> : null}
+      {um(sp.motivo) === "indisponivel" ? (
+        <Banner tom="warning">Esta conta não está disponível. Fale com o operador do e-Stagram.</Banner>
+      ) : null}
+      <p className={s.texto}>O e-Stagram é uma rede fechada, só por convite.</p>
+      <FormEntrar proxima={um(sp.proxima) ? destinoSeguro(um(sp.proxima)) : undefined} />
+    </>
+  );
+}

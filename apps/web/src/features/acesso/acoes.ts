@@ -1,0 +1,176 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { criarClienteServidor } from "@/lib/supabase/servidor";
+import { exigirMembro } from "@/lib/sessao";
+import { destinoSeguro } from "@/lib/rotas";
+import {
+  VERSAO_DOCUMENTOS, codigoTotpValido, emailValido, nomeValido, normalizarEmail, normalizarUsuario,
+  senhaValida, textoCampo, usuarioValido,
+} from "@/lib/validacao";
+import type { EstadoForm } from "./estado";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function entrar(_: EstadoForm, fd: FormData): Promise<EstadoForm> {
+  const email = normalizarEmail(fd.get("email"));
+  const senha = textoCampo(fd, "senha", 200);
+  const proxima = destinoSeguro(textoCampo(fd, "proxima", 200));
+  // Mesma mensagem para qualquer falha: não revela se o e-mail existe.
+  const generico = { erro: "E-mail ou senha incorretos.", campos: { email } };
+  if (!emailValido(email) || !senha) return generico;
+
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
+  if (error) return generico;
+  redirect(proxima);
+}
+
+export async function sair() {
+  const supabase = await criarClienteServidor();
+  // scope local: encerra só esta sessão, não as de outros aparelhos.
+  await supabase.auth.signOut({ scope: "local" });
+  redirect("/entrar");
+}
+
+export async function cadastrar(_: EstadoForm, fd: FormData): Promise<EstadoForm> {
+  const token = textoCampo(fd, "token", 120);
+  const nome = textoCampo(fd, "nome", 200).trim();
+  const usuario = normalizarUsuario(fd.get("usuario"));
+  const senha = textoCampo(fd, "senha", 200);
+  const confirmacao = textoCampo(fd, "confirmacao", 200);
+  const aceite = fd.get("aceite") === "on";
+  const campos = { nome, usuario };
+
+  if (!nomeValido(nome)) return { erro: "Informe seu nome (até 60 caracteres).", campos };
+  if (!usuarioValido(usuario)) {
+    return { erro: "O @usuario deve ter de 3 a 30 caracteres: letras minúsculas, números, _ e ponto (sem ponto no início, no fim ou repetido).", campos };
+  }
+  if (!senhaValida(senha)) return { erro: "A senha deve ter pelo menos 8 caracteres.", campos };
+  if (senha !== confirmacao) return { erro: "A confirmação da senha não confere.", campos };
+  if (!aceite) return { erro: "Para criar a conta, aceite o termo de uso e o aviso de privacidade.", campos };
+
+  const supabase = await criarClienteServidor();
+  const { data: pre } = await supabase.rpc("pre_cadastro", { p_token: token, p_usuario: usuario });
+  if (!pre?.valido) return { erro: "Este convite não é válido. Peça um novo ao operador.", campos };
+  if (pre.usuario_motivo) return { erro: "Esse @usuario não está disponível. Escolha outro.", campos };
+
+  // O e-mail vem do convite (não do formulário). O gatilho do banco revalida tudo e é a barreira final.
+  const { data, error } = await supabase.auth.signUp({
+    email: pre.email,
+    password: senha,
+    options: {
+      data: { convite: token, usuario, nome, termo_uso: VERSAO_DOCUMENTOS, aviso_privacidade: VERSAO_DOCUMENTOS },
+    },
+  });
+  if (error) {
+    if (error.code === "weak_password") return { erro: "Senha fraca demais. Use uma senha mais longa e menos comum.", campos };
+    return { erro: "Não foi possível criar a conta. Confira os dados ou peça um novo convite.", campos };
+  }
+  if (!data.session) redirect("/entrar?criada=1");
+  redirect("/");
+}
+
+// --- 2FA (TOTP) ---
+
+export async function iniciarMfa(): Promise<EstadoForm> {
+  const supabase = await criarClienteServidor();
+  const { data: claims } = await supabase.auth.getClaims();
+  if (!claims?.claims?.sub) redirect("/entrar");
+
+  const { data: fatores } = await supabase.auth.mfa.listFactors();
+  if (fatores?.totp?.length) redirect("/"); // já tem fator verificado
+  // Limpa tentativas anteriores não concluídas.
+  for (const f of fatores?.all ?? []) {
+    if (f.factor_type === "totp" && f.status === "unverified") await supabase.auth.mfa.unenroll({ factorId: f.id });
+  }
+  const { data, error } = await supabase.auth.mfa.enroll({ factorType: "totp", friendlyName: "e-Stagram" });
+  if (error || !data) return { erro: "Não foi possível iniciar a ativação. Tente novamente." };
+  return { fatorId: data.id, qr: data.totp.qr_code, segredo: data.totp.secret };
+}
+
+export async function confirmarMfa(estado: EstadoForm, fd: FormData): Promise<EstadoForm> {
+  const fatorId = textoCampo(fd, "fatorId", 64);
+  const codigo = textoCampo(fd, "codigo", 12).replace(/\s/g, "");
+  const manter = { fatorId: estado.fatorId, qr: estado.qr, segredo: estado.segredo };
+  if (!UUID.test(fatorId) || fatorId !== estado.fatorId) return { erro: "Sessão de ativação expirada. Recomece.", ...manter };
+  if (!codigoTotpValido(codigo)) return { erro: "Digite os 6 dígitos do aplicativo.", ...manter };
+
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: fatorId, code: codigo });
+  if (error) return { erro: "Código inválido ou expirado. Confira o relógio do aparelho e tente de novo.", ...manter };
+  redirect("/");
+}
+
+export async function verificarMfa(_: EstadoForm, fd: FormData): Promise<EstadoForm> {
+  const codigo = textoCampo(fd, "codigo", 12).replace(/\s/g, "");
+  const proxima = destinoSeguro(textoCampo(fd, "proxima", 200));
+  if (!codigoTotpValido(codigo)) return { erro: "Digite os 6 dígitos do aplicativo." };
+
+  const supabase = await criarClienteServidor();
+  const { data: fatores } = await supabase.auth.mfa.listFactors();
+  const fator = fatores?.totp?.[0];
+  if (!fator) redirect("/");
+  const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: fator.id, code: codigo });
+  if (error) return { erro: "Código inválido ou expirado." };
+  redirect(proxima);
+}
+
+// --- Convites (admin) ---
+
+const ERROS_CONVITE: Record<string, string> = {
+  email_invalido: "E-mail inválido.",
+  convite_aberto: "Já existe um convite aberto para esse e-mail. Revogue ou reemita o existente.",
+  ja_cadastrado: "Esse e-mail já tem conta.",
+  usuario_indisponivel: "Esse @usuario reservado não está disponível.",
+  usuario_formato: "@usuario reservado em formato inválido.",
+  usuario_reservado: "Esse @usuario é reservado pelo sistema.",
+  limite_convites: "Limite diário de convites atingido. Tente amanhã.",
+  sem_permissao: "Sem permissão.",
+};
+
+function mensagemConvite(mensagem: string | undefined): string {
+  const chave = Object.keys(ERROS_CONVITE).find((k) => mensagem?.includes(k));
+  return chave ? ERROS_CONVITE[chave] : "Não foi possível concluir. Tente novamente.";
+}
+
+export async function criarConvite(_: EstadoForm, fd: FormData): Promise<EstadoForm> {
+  await exigirMembro({ admin: true, proxima: "/admin/convites" });
+  const email = normalizarEmail(fd.get("email"));
+  const cargo = textoCampo(fd, "cargo", 80).trim();
+  const setor = textoCampo(fd, "setor", 80).trim();
+  const reservado = normalizarUsuario(fd.get("usuario"));
+  const campos = { email, cargo, setor, usuario: reservado };
+  if (!emailValido(email)) return { erro: "E-mail inválido.", campos };
+  if (cargo.length > 60 || setor.length > 60) return { erro: "Cargo e setor aceitam até 60 caracteres.", campos };
+  if (reservado && !usuarioValido(reservado)) return { erro: "@usuario reservado em formato inválido.", campos };
+
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.rpc("criar_convite", {
+    p_email: email, p_cargo: cargo || null, p_setor: setor || null, p_usuario_reservado: reservado || null,
+  });
+  if (error) return { erro: mensagemConvite(error.message), campos };
+  revalidatePath("/admin/convites");
+  return { caminhoConvite: `/convite/${data.token}`, emailConvite: email };
+}
+
+export async function reemitirConvite(_: EstadoForm, fd: FormData): Promise<EstadoForm> {
+  await exigirMembro({ admin: true, proxima: "/admin/convites" });
+  const id = textoCampo(fd, "id", 64);
+  if (!UUID.test(id)) return { erro: "Convite inválido." };
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.rpc("reemitir_convite", { p_id: id });
+  if (error) return { erro: mensagemConvite(error.message) };
+  revalidatePath("/admin/convites");
+  return { caminhoConvite: `/convite/${data.token}` };
+}
+
+export async function revogarConvite(fd: FormData): Promise<void> {
+  await exigirMembro({ admin: true, proxima: "/admin/convites" });
+  const id = textoCampo(fd, "id", 64);
+  if (!UUID.test(id)) return;
+  const supabase = await criarClienteServidor();
+  await supabase.rpc("revogar_convite", { p_id: id, p_motivo: null });
+  revalidatePath("/admin/convites");
+}

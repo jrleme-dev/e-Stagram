@@ -1,0 +1,24 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { emailValido, usuarioValido, senhaValida, codigoTotpValido, normalizarUsuario, nomeValido } from "./validacao.ts";
+
+test("usuario", () => {
+  for (const ok of ["junior.leme", "ab_", "a_b", "bob.silva_1", "a".repeat(30)]) assert.ok(usuarioValido(ok), ok);
+  for (const ruim of ["ab", ".bob", "bob.", "a..b", "Bob", "bob silva", "a".repeat(31), "bob@x", ""]) assert.ok(!usuarioValido(ruim), ruim);
+  assert.equal(normalizarUsuario("  @Junior.Leme "), "junior.leme");
+});
+
+test("email", () => {
+  assert.ok(emailValido("a@b.co"));
+  for (const ruim of ["", "a@b", "a b@c.com", "@c.com", "a@@c.com"]) assert.ok(!emailValido(ruim), ruim);
+});
+
+test("senha e totp e nome", () => {
+  assert.ok(senhaValida("12345678"));
+  assert.ok(!senhaValida("1234567"));
+  assert.ok(!senhaValida("a".repeat(73)));
+  assert.ok(!senhaValida(undefined));
+  assert.ok(codigoTotpValido("012345"));
+  for (const ruim of ["12345", "1234567", "12345a", " 12345", undefined]) assert.ok(!codigoTotpValido(ruim), String(ruim));
+  assert.ok(nomeValido("Ana") && !nomeValido("   ") && !nomeValido("a".repeat(61)));
+});
