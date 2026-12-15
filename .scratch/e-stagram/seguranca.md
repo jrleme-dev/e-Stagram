@@ -4,7 +4,7 @@ Itens conhecidos e pendentes. Formato: severidade, onde, impacto, o que falta, t
 
 ## Abertos
 
-- **Média, CSP ausente** (`apps/web/next.config.ts`). Sem Content-Security-Policy, uma falha de XSS futura teria impacto maior. Hoje não há HTML de usuário (React escapa texto) e o único `dangerouslySetInnerHTML` injeta uma constante estática (`SCRIPT_TEMA`, sem dado do usuário). Falta: CSP com nonce por requisição (proxy/middleware, renderização dinâmica) e `frame-ancestors`; depois trocar o script de tema para usar o nonce. Ticket 02.
+- ~~**Média, CSP ausente**~~ **Resolvido no ticket 02** (CSP com nonce no proxy; ver "Verificado na fatia 2 (web)").
 - **Baixa, `Strict-Transport-Security` com `includeSubDomains`** antes de existir domínio próprio. Revisar quando o domínio for definido; não usar `preload` sem decisão do dono. Ticket 06.
 - **Baixa, busca de pessoas via `GET ?q=`** (`AppShell`, placeholder). O termo de busca vai na URL (logs, histórico, `Referer` atenuado por `strict-origin-when-cross-origin`). Decidir na fatia 4 entre busca só no cliente/POST ou aceitar. Ticket 04.
 - **Informativa, rotas de prévia** (`src/app/(preview)`). Só existem em `next dev` ou com `PREVIEW_UI=1`. Garantir que a Vercel (Production e Preview) **não** defina `PREVIEW_UI`. Ticket 02 (remover as rotas quando o fluxo real existir).
@@ -14,6 +14,16 @@ Itens conhecidos e pendentes. Formato: severidade, onde, impacto, o que falta, t
 - **Informativa, advisors do Supabase (WARN) para funções RPC** (`pre_cadastro`, `criar_convite`, `revogar_convite`, `reemitir_convite`, `listar_convites`, `atualizar_perfil`, `aceitar_documento`). São `security definer` de propósito (as tabelas não têm grant para anon/authenticated). Mitigação: cada função valida o chamador por dentro (`eh_admin()` com `aal2` ou `membro_ativo()`), `pre_cadastro` só revela algo a quem tem token válido, e os testes cobrem anônimo, membro, suspenso e admin com e sem 2FA.
 - **Média, e-mail do convite sem SMTP**: o convite é entregue por link copiado pelo admin. Enquanto não houver SMTP, "Confirm email" fica desligado e a posse do link é a prova. Reavaliar ao ligar SMTP.
 - **Baixa, token de convite na URL** (`/convite/<token>`): aparece em histórico do navegador e logs de acesso da Vercel. Mitigação: 256 bits, uso único, 7 dias, `Referrer-Policy: no-referrer` nessa rota e página sem recursos de terceiros.
+
+## Verificado na fatia 2 (web: proxy e CSP)
+
+- CSP com nonce por requisição e `strict-dynamic` (sem `unsafe-inline` em script), montada em `src/lib/csp.ts` e aplicada no `src/proxy.ts`. Medido no Chrome: 0 violações em 6 rotas, hidratação e navegação ok.
+- Decisão: **removido `cacheComponents`/`partialPrefetching`** do app. O guia do Next diz que nonce é incompatível com PPR/shell estático, e como todo o app é autenticado nada se perde de relevante. Todas as rotas são dinâmicas. SRI + hash foi testado e descartado: os scripts inline do fluxo RSC do Next são bloqueados sem `unsafe-inline`.
+- `style-src-attr 'unsafe-inline'` (atributo `style` do React em avatar/skeleton): risco baixo, não executa script.
+- Sessão: só cliente de servidor (`@supabase/ssr`), cookies `HttpOnly`, `Secure` em produção, `SameSite=Lax`. Não há cliente do Supabase no navegador, então o JS da página nunca lê o token. O proxy valida o JWT por `getClaims()` e falha fechado.
+- Guarda otimista no proxy (sem sessão -> `/entrar`); a barreira real continua sendo RLS. `destinoSeguro()` contra open redirect, com testes.
+- `Cache-Control: private, no-store` nas respostas do proxy; `Referrer-Policy: no-referrer` em `/convite/*`.
+- Rotas de prévia só com `PREVIEW_UI=1` (confirmado: sem a variável, `/feed` e `/catalogo` redirecionam para `/entrar`). **Conferir na Vercel que `PREVIEW_UI` não existe.**
 
 ## Verificado na fatia 2 (banco)
 

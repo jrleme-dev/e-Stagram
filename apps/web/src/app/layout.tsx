@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { headers } from "next/headers";
 import "@fontsource-variable/inter";
 import "./globals.css";
 import { SCRIPT_TEMA } from "@/lib/tema";
@@ -17,12 +18,14 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // Lê o nonce da CSP definido no proxy; isso também torna todas as páginas dinâmicas (necessário para o nonce).
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
     <html lang="pt-BR" suppressHydrationWarning>
       <head>
-        {/* Constante estática, sem dado do usuário. Será coberta por nonce quando a CSP for ativada (ver seguranca.md). */}
-        <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} />
+        {/* Constante estática, sem dado do usuário; coberta pelo nonce da CSP. */}
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} />
       </head>
       <body>
         <a className="skip-link" href="#conteudo">

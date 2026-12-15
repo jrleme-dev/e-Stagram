@@ -1,7 +1,6 @@
 import type { NextConfig } from "next";
 
-// Cabeçalhos de segurança aplicados a todas as rotas. A CSP com nonce entra na fatia 2 (precisa de proxy/middleware
-// e renderização dinâmica); está registrada em .scratch/e-stagram/seguranca.md.
+// A CSP (com nonce) é montada por requisição em src/proxy.ts. Aqui ficam os demais cabeçalhos de segurança.
 const cabecalhosSeguranca = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
@@ -12,11 +11,13 @@ const cabecalhosSeguranca = [
 ];
 
 const nextConfig: NextConfig = {
-  cacheComponents: true,
-  partialPrefetching: true,
   poweredByHeader: false,
   async headers() {
-    return [{ source: "/:path*", headers: cabecalhosSeguranca }];
+    return [
+      { source: "/:path*", headers: cabecalhosSeguranca },
+      // O token do convite vai na URL: nada de Referer para terceiros nessa rota.
+      { source: "/convite/:path*", headers: [{ key: "Referrer-Policy", value: "no-referrer" }] },
+    ];
   },
 };
 
