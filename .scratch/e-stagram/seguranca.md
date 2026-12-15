@@ -46,3 +46,25 @@ Itens conhecidos e pendentes. Formato: severidade, onde, impacto, o que falta, t
 - Fonte Inter servida localmente (sem requisição a terceiros).
 - `npm audit --omit=dev`: 0 vulnerabilidades. Workflow com permissões mínimas (`contents: read`). Dependência interna resolvida por workspace (symlink), não pelo registro.
 - Conteúdo de usuário renderizado como texto; links longos com quebra; nenhum HTML de usuário.
+
+## Verificado na fatia 3 (banco: posts, imagens, seguidores, Storage)
+
+Checklist: 1 (RLS/funções), 3 (entrada), 4 (mídia), 5 (abuso), 8 (LGPD, parcial), 9 (não se aplica nesta etapa).
+
+- Tabelas `post`, `post_imagem`, `seguidor` com RLS; só `select` para o membro ativo, nenhuma escrita direta (insert/update/delete dão `permission denied`). Escrita só por RPC `security definer` (`publicar_post`, `editar_post`, `remover_post`, `seguir`, `deixar_de_seguir`), todas com `search_path = ''`, `execute` revogado de public/anon e validando o chamador dentro.
+- IDOR: editar ou remover post alheio devolve o mesmo erro de post inexistente (`post_nao_encontrado`); seguir perfil suspenso/inexistente também não distingue.
+- Suspenso: não lê posts, não publica, não segue; posts de autor suspenso somem do feed. Removido (exclusão lógica) some para todos, linha preservada para auditoria.
+- Entrada validada no banco: texto até 280 pontos de código Unicode (emoji conta 1), sem caracteres de controle, normalização de quebra de linha; alt até 200; no máximo 4 imagens; dimensões 1–1600.
+- Mídia: bucket `posts` privado, 5 MB, só `image/webp` e `image/jpeg`; caminho `<uid>/<post_id>/<n>.(webp|jpg)` exigido e conferido contra o objeto existente (tamanho 1–5 MB); anexar arquivo de outro membro é recusado. Leitura de Storage só de imagem de post visível, ou do próprio arquivo ainda sem post (necessário para o autor limpar um envio que falhou). Apagar só o próprio arquivo ainda sem post.
+- Abuso: 30 posts/hora por autor (trava consultiva por autor, sem corrida); 120 envios/hora por membro no Storage; feed paginado por cursor com limite máximo de 50 e índices; `posts_novos` limitado a 99.
+- Bug achado pelos testes e corrigido: a política de insert em `storage.objects` consultava a própria tabela (recursão infinita de RLS). Agora usa `private.cota_envio_posts_ok()` (`security definer`). Depois, o teste de limpeza mostrou que DELETE exige também a política de SELECT (migration `posts_storage_select_dono`).
+- Testes: `supabase/tests/posts.test.sql` no dev em transação revertida: TESTES_OK. DEV ficou limpo (0 posts, 0 objetos, 1 usuário).
+- Advisors (segurança): só os já conhecidos e intencionais (RPCs `security definer` executáveis por quem deve; cada uma valida o chamador) e proteção de senha vazada (recurso Pro). Performance: só índices ainda sem uso (tabelas vazias).
+
+### Pendências desta fatia (a tratar nas próximas)
+
+- **Média, arquivos órfãos no Storage**: envio que falha entre o upload e `publicar_post` deixa arquivo sem post (a aplicação tenta apagar, mas se o processo cair fica). Falta job de limpeza de objetos sem `post_imagem` com mais de 24 h. Impacto: custo de armazenamento, limitado pela cota de 120 envios/hora.
+- **Baixa, URL assinada após remoção**: URL assinada já emitida continua válida até expirar (~1 h) mesmo se o post for removido. Manter TTL curto.
+- **Baixa, limite de seguir/deixar de seguir**: sem teto de operações por hora (idempotente, sem custo relevante); avaliar na fatia 4 junto com curtidas.
+- **LGPD**: ao excluir/anonimizar conta, apagar também os objetos do Storage (fatia 5).
+- **Aplicação**: falta validar a assinatura real (magic bytes), remover EXIF e reencodar com `sharp` na Server Action do composer (fatia 3c). Até lá nenhuma imagem é aceita pela interface.
