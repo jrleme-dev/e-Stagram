@@ -33,7 +33,7 @@ class SupabaseApi(
     private val armazem: ArmazemSessao,
     private val agoraS: () -> Long = { System.currentTimeMillis() / 1000 },
     permitirHttpEmTeste: Boolean = false,
-) : FonteFeed, FontePosts, FontePublicar, FontePessoas {
+) : FonteFeed, FontePosts, FontePublicar, FontePessoas, FonteNotificacoes {
     private val base: HttpUrl = baseUrl.toHttpUrl().also {
         require(it.isHttps || permitirHttpEmTeste) { "A URL do Supabase precisa ser https." }
     }
@@ -131,10 +131,14 @@ class SupabaseApi(
     override suspend fun feedDoAutor(autorId: String, cursor: CursorFeed?, tamanho: Int): PaginaFeed =
         paginaDeFeed("p_aba" to "perfil", idValido(autorId), cursor, tamanho)
 
-    private suspend fun paginaDeFeed(aba: Pair<String, String>, autor: String?, cursor: CursorFeed?, tamanho: Int): PaginaFeed {
+    override suspend fun postPorId(id: String): PostFeed? =
+        paginaDeFeed("p_aba" to "geral", null, null, 1, idValido(id)).posts.firstOrNull { it.id.equals(id, ignoreCase = true) }
+
+    private suspend fun paginaDeFeed(aba: Pair<String, String>, autor: String?, cursor: CursorFeed?, tamanho: Int, postId: String? = null): PaginaFeed {
         val corpo: JsonObject = buildJsonObject {
             put(aba.first, aba.second)
             if (autor != null) put("p_autor", autor)
+            if (postId != null) put("p_post_id", postId)
             if (cursor != null) {
                 put("p_cursor_em", JsonPrimitive(cursor.criadoEm))
                 put("p_cursor_id", JsonPrimitive(cursor.id))
@@ -209,6 +213,23 @@ class SupabaseApi(
             if (!detalhe.isNullOrBlank()) put("p_detalhe", detalhe)
         })
     }
+
+    // --- Notificações ---
+
+    override suspend fun listarNotificacoes(cursor: CursorFeed?, tamanho: Int): PaginaNotificacoes {
+        val corpo = buildJsonObject {
+            if (cursor != null) { put("p_cursor_em", cursor.criadoEm); put("p_cursor_id", idValido(cursor.id)) }
+            put("p_limite", tamanho + 1)
+        }
+        val linhas = decodificar(ListSerializer(NotificacaoApp.serializer()), rpc("listar_notificacoes", corpo))
+        val pagina = linhas.take(tamanho)
+        val ultimo = pagina.lastOrNull()
+        return PaginaNotificacoes(pagina, if (linhas.size > tamanho && ultimo != null) CursorFeed(ultimo.criadoEm, ultimo.id) else null)
+    }
+
+    override suspend fun naoLidas(): Int = contagem(rpc("notificacoes_nao_lidas", buildJsonObject { }))
+
+    override suspend fun marcarTodasLidas() { rpc("marcar_notificacoes_lidas", buildJsonObject { }) }
 
     // --- Pessoas e perfis ---
 

@@ -172,9 +172,35 @@ interface FontePessoas {
     suspend fun deixarDeSeguir(id: String)
 }
 
+@Serializable
+data class NotificacaoApp(
+    val id: String,
+    val tipo: String,
+    val qtd: Int = 1,
+    @SerialName("criado_em") val criadoEm: String,
+    val lida: Boolean = false,
+    @SerialName("ator_usuario") val atorUsuario: String? = null,
+    @SerialName("ator_nome") val atorNome: String? = null,
+    @SerialName("post_id") val postId: String? = null,
+    @SerialName("post_trecho") val postTrecho: String? = null,
+    @SerialName("comentario_trecho") val comentarioTrecho: String? = null,
+    val texto: String? = null,
+)
+
+data class PaginaNotificacoes(val itens: List<NotificacaoApp>, val proximo: CursorFeed?)
+
+interface FonteNotificacoes {
+    suspend fun listarNotificacoes(cursor: CursorFeed?, tamanho: Int = TAMANHO_PAGINA_FEED): PaginaNotificacoes
+    suspend fun naoLidas(): Int
+    suspend fun marcarTodasLidas()
+}
+
 /** O que o feed precisa da rede. Interface para testar o ViewModel sem servidor. */
 interface FonteFeed {
     suspend fun feed(aba: AbaFeed, cursor: CursorFeed?, tamanho: Int = TAMANHO_PAGINA_FEED): PaginaFeed
+
+    /** Um post pelo id (abrir a partir de uma notificação). Nulo se não existe ou a pessoa não pode ver. */
+    suspend fun postPorId(id: String): PostFeed? = null
 
     /** Posts de uma pessoa (perfil). */
     suspend fun feedDoAutor(autorId: String, cursor: CursorFeed?, tamanho: Int = TAMANHO_PAGINA_FEED): PaginaFeed = PaginaFeed(emptyList(), null)

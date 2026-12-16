@@ -143,7 +143,7 @@ enum class Destino(val rotulo: String, val icone: ImageVector) {
 
 /** Barra inferior com os cinco destinos (docs/design/UI-UX-v1.0.md): Publicar é o botão de ação em destaque. */
 @Composable
-fun BarraInferior(atual: Destino, aoEscolher: (Destino) -> Unit) {
+fun BarraInferior(atual: Destino, naoLidas: Int = 0, aoEscolher: (Destino) -> Unit) {
     val c = LocalCores.current
     Column(Modifier.fillMaxWidth().background(c.bgSurface)) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(c.borderSubtle))
@@ -152,7 +152,12 @@ fun BarraInferior(atual: Destino, aoEscolher: (Destino) -> Unit) {
                 val ativo = d == atual
                 Column(
                     Modifier.weight(1f).fillMaxSize()
-                        .selectable(selected = ativo, role = Role.Tab, onClick = { aoEscolher(d) }),
+                        .selectable(selected = ativo, role = Role.Tab, onClick = { aoEscolher(d) })
+                        .then(
+                            if (d == Destino.NOTIFICACOES && naoLidas > 0) {
+                                Modifier.semantics { contentDescription = "${d.rotulo}, $naoLidas ${if (naoLidas == 1) "não lida" else "não lidas"}" }
+                            } else Modifier,
+                        ),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
@@ -164,7 +169,14 @@ fun BarraInferior(atual: Destino, aoEscolher: (Destino) -> Unit) {
                         ) { Icon(d.icone, null, tint = c.actionOnPrimary, modifier = Modifier.size(24.dp)) }
                     } else {
                         val cor = if (ativo) c.actionLink else c.textSecondary
-                        Icon(d.icone, null, tint = cor, modifier = Modifier.size(24.dp))
+                        Box {
+                            Icon(d.icone, null, tint = cor, modifier = Modifier.size(24.dp))
+                            if (d == Destino.NOTIFICACOES && naoLidas > 0) {
+                                Box(
+                                    Modifier.align(Alignment.TopEnd).size(10.dp).background(c.actionPrimary, androidx.compose.foundation.shape.CircleShape),
+                                )
+                            }
+                        }
                         Text(d.rotulo, color = cor, fontSize = 11.sp, fontWeight = if (ativo) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
                     }
                 }

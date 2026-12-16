@@ -29,6 +29,8 @@ import br.com.jrlemedev.estagram.pessoas.ListaPessoasViewModel
 import br.com.jrlemedev.estagram.pessoas.OrigemPessoas
 import br.com.jrlemedev.estagram.pessoas.PerfilViewModel
 import br.com.jrlemedev.estagram.post.PostViewModel
+import br.com.jrlemedev.estagram.notificacoes.DestinoNotificacao
+import br.com.jrlemedev.estagram.notificacoes.NotificacoesViewModel
 import androidx.compose.runtime.mutableIntStateOf
 import br.com.jrlemedev.estagram.publicar.PublicarViewModel
 import androidx.compose.runtime.Composable
@@ -60,6 +62,7 @@ class FabricaModelos(
     val publicar: @Composable () -> PublicarViewModel,
     val lista: @Composable (OrigemPessoas, Int) -> ListaPessoasViewModel,
     val perfil: @Composable (String, Int) -> PerfilViewModel,
+    val notificacoes: NotificacoesViewModel,
 )
 
 @Composable
@@ -77,17 +80,21 @@ fun TelaPrincipal(
     val estadoFeed by feed.estado.collectAsState()
     val snack = remember { SnackbarHostState() }
     LaunchedEffect(estadoFeed.aviso) { estadoFeed.aviso?.let { snack.showSnackbar(it); feed.limparAviso() } }
+    val notif = modelos.notificacoes
+    val estadoNotif by notif.estado.collectAsState()
+    // Selo da barra: consulta o número a cada 60 s, só com o app visível.
+    EnquantoVisivel { while (true) { notif.atualizarContador(); kotlinx.coroutines.delay(60_000) } }
     fun abrirPerfil(usuario: String) { aberturas++; listaAberta = null; perfilAberto = usuario }
     val (acoes, janelas) = rememberAcoesDoPost(feed, aoAbrir = { postAberto = it.id }, aoAbrirAutor = { abrirPerfil(it.autorUsuario) })
     // Tela do post: se o post sumiu da lista (excluído), volta para onde estava.
     val aberto = postAberto?.let { id ->
-        (estadoFeed.abas.values.map { it.posts } + listOf(estadoFeed.autor.posts)).firstNotNullOfOrNull { l -> l.firstOrNull { it.id == id } }
+        (estadoFeed.abas.values.map { it.posts } + listOf(estadoFeed.autor.posts, listOfNotNull(estadoFeed.avulso))).firstNotNullOfOrNull { l -> l.firstOrNull { it.id == id } }
     }
     LaunchedEffect(postAberto, aberto == null) { if (postAberto != null && aberto == null) postAberto = null }
     if (aberto != null) {
         Box(Modifier.fillMaxSize().background(c.bgCanvas).safeDrawingPadding()) {
             val modelo = modelos.post(aberto.id)
-            TelaPost(aberto, feed, modelo, imagens) { postAberto = null }
+            TelaPost(aberto, feed, modelo, imagens) { postAberto = null; feed.limparAvulso() }
         }
         janelas()
         return
@@ -130,11 +137,17 @@ fun TelaPrincipal(
                 Destino.PUBLICAR -> TelaPublicar(modelos.publicar()) {
                     feed.atualizar(); feed.avisar("Publicado!"); destino = Destino.INICIO
                 }
-                Destino.NOTIFICACOES -> EmBreve("Notificações", "Em breve no app. Por enquanto, veja seus avisos na versão web.")
+                Destino.NOTIFICACOES -> TelaNotificacoes(notif) { d ->
+                    when (d) {
+                        is DestinoNotificacao.Perfil -> abrirPerfil(d.usuario)
+                        is DestinoNotificacao.Post -> feed.abrirPostPorId(d.postId) { postAberto = it }
+                        DestinoNotificacao.Nenhum -> Unit
+                    }
+                }
             }
         }
         SnackbarHost(snack)
-        BarraInferior(destino) { destino = it }
+        BarraInferior(destino, estadoNotif.naoLidas) { destino = it }
     }
     janelas()
 }

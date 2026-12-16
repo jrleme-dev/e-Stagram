@@ -43,6 +43,8 @@ data class EstadoFeed(
     /** Posts da pessoa cujo perfil está aberto (usa as mesmas ações de curtir, editar, excluir e denunciar do feed). */
     val autor: EstadoAba = EstadoAba(),
     val autorId: String? = null,
+    /** Post aberto a partir de uma notificação (pode não estar em nenhuma lista carregada). */
+    val avulso: PostFeed? = null,
 ) {
     val atual get() = abas[aba] ?: EstadoAba()
 }
@@ -107,6 +109,21 @@ class FeedViewModel(
         if (a.carregando) return
         buscarAutor(id, cursor, substituir = false)
     }
+
+    /** Abre um post pelo id (notificação): usa o que já está carregado ou busca no servidor. */
+    fun abrirPostPorId(id: String, aoPronto: (String) -> Unit) {
+        if (acharPost(id) != null) { aoPronto(id); return }
+        viewModelScope.launch {
+            try {
+                val p = fonte.postPorId(id)
+                if (p == null) { avisar("Este post não está mais disponível."); return@launch }
+                _estado.update { it.copy(avulso = p) }
+                aoPronto(p.id)
+            } catch (e: ErroApi) { falhou(e) }
+        }
+    }
+
+    fun limparAvulso() = _estado.update { if (it.avulso == null) it else it.copy(avulso = null) }
 
     fun fecharAutor() { jobAutor?.cancel(); _estado.update { it.copy(autorId = null, autor = EstadoAba()) } }
 
@@ -244,6 +261,7 @@ class FeedViewModel(
                     e.copy(
                         abas = e.abas.mapValues { (_, a) -> a.copy(posts = a.posts.filter { it.id != postId }) },
                         autor = e.autor.copy(posts = e.autor.posts.filter { it.id != postId }),
+                        avulso = e.avulso?.takeIf { it.id != postId },
                         aviso = "Post excluído.",
                     )
                 }
@@ -273,13 +291,15 @@ class FeedViewModel(
     }
 
     private fun acharPost(id: String): PostFeed? =
-        (_estado.value.abas.values.map { it.posts } + listOf(_estado.value.autor.posts)).firstNotNullOfOrNull { l -> l.firstOrNull { it.id == id } }
+        (_estado.value.abas.values.map { it.posts } + listOf(_estado.value.autor.posts, listOfNotNull(_estado.value.avulso)))
+            .firstNotNullOfOrNull { l -> l.firstOrNull { it.id == id } }
 
     private fun alterarPost(id: String, f: (PostFeed) -> PostFeed) {
         _estado.update { e ->
             e.copy(
                 abas = e.abas.mapValues { (_, a) -> a.copy(posts = a.posts.map { if (it.id == id) f(it) else it }) },
                 autor = e.autor.copy(posts = e.autor.posts.map { if (it.id == id) f(it) else it }),
+                avulso = e.avulso?.let { if (it.id == id) f(it) else it },
             )
         }
     }

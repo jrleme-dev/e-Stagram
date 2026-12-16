@@ -32,3 +32,14 @@ Como gerar o app (PowerShell, em `apps\android`, depois de `git pull` e `npm run
 - [ ] Aba Perfil mostra o meu perfil, sem botão Seguir, com Ajuda e Desconectar embaixo.
 - [ ] Botão Voltar do sistema: post → perfil → abas, sem fechar o app antes da hora.
 - [ ] Conta suspensa ou removida: o perfil aparece como "não está disponível" (precisa de um segundo usuário para suspender).
+
+## Ticket 20: notificações
+- [ ] Com outra conta: seguir você, curtir, comentar e marcar você num post. Cada uma gera um aviso na aba Notificações (pode levar até 1 minuto para o selo aparecer na barra).
+- [ ] O selo (bolinha) no ícone de Notificações aparece com avisos não lidos e some depois de "Marcar tudo como lido".
+- [ ] Avisos não lidos aparecem em negrito com bolinha; depois de marcar, ficam normais.
+- [ ] Várias curtidas no mesmo post viram um aviso só ("Ana e mais 2 pessoas curtiram seu post").
+- [ ] Tocar em "começou a seguir você" abre o perfil da pessoa; tocar em curtida/comentário/menção abre o post (mesmo um post antigo que não está no feed).
+- [ ] No post aberto por aqui, Voltar volta para a lista de notificações.
+- [ ] Post apagado depois do aviso: tocar mostra "Este post não está mais disponível".
+- [ ] Avisos de Instant e reação a Instant aparecem como texto (abrir fica para o ticket de Instants).
+- [ ] TalkBack lê "Nova. ..." nos não lidos e "Notificações, N não lidas" na barra.

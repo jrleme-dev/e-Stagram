@@ -336,3 +336,10 @@ Pendente (só pelo painel, dono): SMTP, modelo "Reset Password", Site URL, MFA T
 - **Erros (6)**: só códigos fixos (`seguir_si_mesmo`, `perfil_nao_encontrado`, `limite_acoes`) viram mensagem.
 - **LGPD (8)**: o app não guarda lista de pessoas em disco (só o feed fica no cache cifrado, apagado ao sair).
 - **Observação (informativa)**: os contadores do perfil vêm de contagem exata na tabela `seguidor` (legível a qualquer membro ativo, como na web). É a mesma exposição que a web já tem; com poucas centenas de membros o custo é pequeno. Se crescer, trocar por colunas de contador mantidas por gatilho.
+
+## Verificado no ticket 20 (Android: notificações)
+- **Controle de acesso (1)**: a lista é filtrada pelo banco por `destinatario_id = auth.uid()` (função `security invoker` com RLS); o app não envia id de usuário. Abrir post por id usa `feed_posts` (a RLS esconde post removido ou de conta inativa).
+- **Entrada e saída (3)**: a frase é montada no app com lista fixa por tipo; o código de reação só vira emoji se estiver na lista (testado com `<script>`); trechos de post e comentário e o texto do aviso entram como texto puro, com caracteres de controle trocados por espaço; o destino só existe se o `@usuario` e o id do post tiverem o formato esperado (testado com `../x`).
+- **Abuso (5)**: lista paginada (20, máx. 50 no banco); consulta do selo devolve só um número (teto 99) a cada 60 s e só com o app visível; "marcar tudo" é uma chamada só.
+- **Erros (6)**: só códigos fixos viram mensagem.
+- **LGPD (8)**: notificações não são salvas no aparelho (nem no cache do feed).
