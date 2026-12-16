@@ -417,3 +417,10 @@ Pendente (só pelo painel, dono): SMTP, modelo "Reset Password", Site URL, MFA T
 - Residual (baixo): quem foi marcado e depois suspenso some da lista de menções (comportamento igual ao de posts).
 - A migration recria `private.registrar_mencoes` (posts) só para ajustar o ON CONFLICT ao novo índice parcial e somar comentários no limite diário.
 - Tickets 30 e 32 aplicados em produção em 16/12/2026 por ordem do dono, com a manutenção ligada. Conferido: funções definer/search_path vazio/anon=false; comentario_mencao fechada (permission denied); Storage lê posts e avatares como membro; advisors sem novidade além de comentario_mencao (rls_enabled_no_policy, por desenho).
+
+## Ticket 33 — upload de figurinha (recursão na policy de INSERT)
+- Causa real (o ticket 30 não bastava): `figurinhas_storage_insert` contava os envios da última hora com SELECT em `storage.objects` dentro da própria policy → ERRO 42P17 "infinite recursion detected in policy for relation objects" (Storage devolve 400). Reproduzido em produção com INSERT simulado como membro dentro de bloco que termina em erro (nada gravado; confirmado 0 objetos e policy antiga intacta).
+- Correção: `20261216230000_figurinha_cota_recursao.sql`; cota em `private.cota_envio_figurinhas_ok` (definer, `search_path=''`, execute revogado de public/anon, liberado a `authenticated`), mesmo padrão de posts/avatares/instants. Mesma regra: 20 arquivos/hora por pessoa.
+- Validado na simulação revertida: INSERT como membro OK, leitura do próprio arquivo OK, posts/avatares seguem legíveis. Teste de regressão em `figurinhas.test.sql` (insere como membro, não como superusuário; não rodou, dev inacessível).
+- Lição: teste de policy de Storage precisa inserir COMO o papel `authenticated`; inserir como superusuário (como fiz no ticket 30) não passa pela RLS e esconde esse tipo de erro. Policy nunca consulta a própria tabela: usar função definer.
+- Status: migration NÃO aplicada em produção (aguarda ordem expressa do dono).

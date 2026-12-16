@@ -184,6 +184,19 @@ begin
   perform teste.como_anonimo();
   perform teste.ok(teste.contar('select 1 from storage.objects where bucket_id = ''figurinhas''') = 0, 'anônimo não lê figurinhas');
   perform teste.voltar();
+
+  -- Regressão (ticket 33): o INSERT feito COMO membro (não como superusuário) passava por "infinite recursion detected
+  -- in policy for relation objects" porque a cota era contada dentro da policy. Agora a cota é a função definer.
+  perform teste.como(v_ana);
+  insert into storage.objects (bucket_id, name, owner_id, metadata)
+    values ('figurinhas', repeat('f', 64) || '.webp', v_ana::text, '{"size": 1000}'::jsonb);
+  perform teste.erro(format($q$insert into storage.objects (bucket_id, name, owner_id) values ('figurinhas', %L, %L)$q$,
+    'nome-invalido.webp', v_ana::text), 'row-level security');
+  perform teste.voltar();
+  perform teste.como_anonimo();
+  perform teste.erro(format($q$insert into storage.objects (bucket_id, name, owner_id) values ('figurinhas', %L, null)$q$,
+    repeat('9', 64) || '.webp'), 'permission denied|row-level security');
+  perform teste.voltar();
 end
 $teste$;
 
