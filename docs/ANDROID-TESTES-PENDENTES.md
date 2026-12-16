@@ -84,3 +84,8 @@ Abra pelo avatar no topo > "Configurações" ou pela aba Perfil > "Configuraçõ
 - [ ] Obs.: a foto aparece só nas Configurações por enquanto; feed, perfil e comentários seguem com iniciais (ficam para um ticket próprio, pois o feed ainda não entrega a foto).
 - [ ] "Instants silenciados" lista quem você silenciou e "Deixar de silenciar" tira da lista.
 - [ ] Sem internet, a tela mostra erro com "Tentar de novo".
+
+## Ticket 26: duplo toque para curtir
+- [ ] Feed e tela do post: dois toques seguidos na imagem curtem o post e mostram um coração grande no meio; se já estava curtido, continua curtido (não descurte).
+- [ ] Um toque só na imagem continua ampliando (agora com uma pequena espera para saber se vem o segundo toque).
+- [ ] Na web, o mesmo: dois cliques na imagem curtem; um clique amplia.

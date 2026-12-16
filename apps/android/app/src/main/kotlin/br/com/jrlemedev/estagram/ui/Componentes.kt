@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -70,7 +71,7 @@ fun AvatarIniciais(nome: String, tamanho: Dp = 40.dp) {
  * Sem a imagem carregada (ou sem rede), mostra um bloco neutro do degradê da marca.
  */
 @Composable
-fun GradeImagens(imagens: List<ImagemFeed>, bitmaps: List<ImageBitmap?>, aoAbrirImagem: ((Int) -> Unit)? = null) {
+fun GradeImagens(imagens: List<ImagemFeed>, bitmaps: List<ImageBitmap?>, aoAbrirImagem: ((Int) -> Unit)? = null, aoDuploToque: (() -> Unit)? = null) {
     val n = imagens.size.coerceAtMost(4)
     if (n == 0) return
     val c = LocalCores.current
@@ -80,7 +81,12 @@ fun GradeImagens(imagens: List<ImagemFeed>, bitmaps: List<ImageBitmap?>, aoAbrir
         val rotulo = imagens[i].alt ?: "Imagem ${i + 1} de $n da publicação"
         val bmp = bitmaps.getOrNull(i)
         if (bmp != null) {
-            val toque = if (aoAbrirImagem != null) Modifier.clickable(role = Role.Button, onClickLabel = "Ampliar a imagem") { aoAbrirImagem(i) } else Modifier
+            val toque = if (aoAbrirImagem != null) {
+                Modifier.combinedClickable(
+                    role = Role.Button, onClickLabel = "Ampliar a imagem",
+                    onDoubleClick = aoDuploToque, onClick = { aoAbrirImagem(i) },
+                )
+            } else Modifier
             Image(bmp, rotulo, modifier.background(c.bgRaised).then(toque), contentScale = ContentScale.Crop)
         } else {
             Box(modifier.background(Brush.linearGradient(c.marca)).alpha(0.35f).semantics { contentDescription = rotulo })

@@ -376,3 +376,6 @@ Pendente (só pelo painel, dono): SMTP, modelo "Reset Password", Site URL, MFA T
 - 4 Mídia: foto reprocessada (tipo real, rotação, 512 px, WebP sem EXIF, ≤150 KB); nome `<uid>/<uuid>.webp` gerado no app; bucket privado, leitura por URL assinada de 60 s com caminho e balde conferidos; se o banco recusar, o arquivo enviado é apagado; a foto antiga é apagada ao trocar.
 - 6/8 Privacidade: a foto vai só para a memória (sem cache em disco); nada novo em logs.
 - Residual: a foto de perfil só é mostrada nas Configurações (as outras telas usam iniciais). 2FA e exclusão de conta continuam só na web.
+
+## Verificado no ticket 26 (duplo toque para curtir, web e Android)
+- 1 O duplo toque chama a mesma ação `curtir` (RPC com permissão, limite e contador no banco); só curte (nunca descurte); trava de reentrada (`ocupado`) evita rajada de pedidos por toques repetidos; falha reverte o estado e mostra mensagem fixa.

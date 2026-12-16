@@ -4,6 +4,7 @@ import { BotaoDenunciar } from "@/features/governanca/BotaoDenunciar";
 import { TextoComMencoes } from "@/features/mencoes/TextoComMencoes";
 import { MenuPost } from "@/features/posts/MenuPost";
 import type { PostView } from "@/features/feed/tipos";
+import { CurtidaProvider } from "./CurtidaContexto";
 import { LikeButton } from "./LikeButton";
 import { MediaGrid } from "./MediaGrid";
 import s from "./social.module.css";
@@ -13,7 +14,7 @@ export function PostCard({ post, detalhe = false }: { post: PostView; detalhe?: 
   // Posts reais têm id de autor; os da prévia (dados fictícios) não viram link.
   const real = autor.id !== undefined;
   const comInteracoes = post.curtidas !== undefined && post.comentarios !== undefined;
-  return (
+  const conteudo = (
     <Card>
       <article aria-label={`Publicação de @${autor.usuario}`} className={s.post}>
         <header className={s.postHead}>
@@ -62,4 +63,8 @@ export function PostCard({ post, detalhe = false }: { post: PostView; detalhe?: 
       </article>
     </Card>
   );
+  // O provider une o botão e o duplo toque na imagem (curtir sem descurtir).
+  return comInteracoes ? (
+    <CurtidaProvider postId={real ? post.id : undefined} inicial={post.curtido ?? false} total={post.curtidas ?? 0}>{conteudo}</CurtidaProvider>
+  ) : conteudo;
 }

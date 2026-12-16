@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useCurtida } from "./CurtidaContexto";
 import type { MidiaView } from "@/features/feed/tipos";
-import { IconButton, IconX } from "@/components/ui";
+import { IconButton, IconHeartFill, IconX } from "@/components/ui";
 import s from "./social.module.css";
 
 // Com `url` mostra a imagem (URL assinada, de curta duração); sem `url` (prévia) mostra um bloco neutro.
@@ -11,6 +12,23 @@ import s from "./social.module.css";
 export function MediaGrid({ midias }: { midias: MidiaView[] }) {
   const n = midias.length;
   const [aberta, setAberta] = useState<number | null>(null);
+  const curtida = useCurtida();
+  const [coracao, setCoracao] = useState(0);
+  const espera = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (espera.current) clearTimeout(espera.current); }, []);
+
+  // Um clique abre a imagem; dois cliques seguidos (até 280 ms) curtem o post e não abrem nada.
+  function aoClicar(i: number) {
+    if (!curtida) { setAberta(i); return; }
+    if (espera.current) {
+      clearTimeout(espera.current);
+      espera.current = null;
+      void curtida.curtirSe();
+      setCoracao((v) => v + 1);
+      return;
+    }
+    espera.current = setTimeout(() => { espera.current = null; setAberta(i); }, 280);
+  }
   const rotuloDe = (m: MidiaView, i: number) => m.alt ?? `Imagem ${i + 1} de ${n} da publicação`;
   return (
     <>
@@ -18,7 +36,7 @@ export function MediaGrid({ midias }: { midias: MidiaView[] }) {
         {midias.map((m, i) => {
           const rotulo = rotuloDe(m, i);
           return m.url ? (
-            <button key={i} type="button" className={s.tileBtn} onClick={() => setAberta(i)} aria-label={`Ampliar: ${rotulo}`} aria-haspopup="dialog">
+            <button key={i} type="button" className={s.tileBtn} onClick={() => aoClicar(i)} aria-label={`Ampliar: ${rotulo}`} aria-haspopup="dialog">
               {/* eslint-disable-next-line @next/next/no-img-element -- URL assinada do Storage, já redimensionada no envio */}
               <img className={s.tileImg} src={m.url} alt="" width={m.largura} height={m.altura} loading="lazy" decoding="async" referrerPolicy="no-referrer" />
             </button>
@@ -26,6 +44,9 @@ export function MediaGrid({ midias }: { midias: MidiaView[] }) {
             <div key={i} className={s.tile} role="img" aria-label={rotulo} />
           );
         })}
+        {coracao > 0 ? (
+          <span key={coracao} className={s.coracaoToque} aria-hidden="true"><IconHeartFill size={24} /></span>
+        ) : null}
       </div>
       {aberta !== null ? <Visualizador midias={midias} inicial={aberta} aoFechar={() => setAberta(null)} /> : null}
     </>

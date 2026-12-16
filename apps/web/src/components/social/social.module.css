@@ -31,7 +31,7 @@
   .postBody::before { display: none; }
 }
 
-.grid { display: grid; gap: 4px; border-radius: var(--radius-md); overflow: hidden; aspect-ratio: 16 / 10; max-height: 480px; }
+.grid { position: relative; display: grid; gap: 4px; border-radius: var(--radius-md); overflow: hidden; aspect-ratio: 16 / 10; max-height: 480px; }
 .grid[data-n="1"] { grid-template-columns: 1fr; }
 .grid[data-n="2"] { grid-template-columns: 1fr 1fr; }
 .grid[data-n="3"] { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
@@ -107,3 +107,9 @@ a.action:focus-visible, button.action:focus-visible { outline: 2px solid var(--f
 .visualizadorNav { display: flex; justify-content: center; gap: var(--space-3); padding: var(--space-3); }
 .visualizadorBotao { min-height: var(--target-size); padding: 0 var(--space-4); background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-full); color: var(--text-primary); cursor: pointer; }
 .visualizadorBotao:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+/* Coração que aparece no meio das imagens ao dar dois cliques/toques (curtir). */
+.coracaoToque svg { width: 72px; height: 72px; }
+.coracaoToque { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; color: var(--social-like); animation: coracaoToque 0.8s ease-out forwards; }
+@keyframes coracaoToque { 0% { opacity: 0; transform: scale(0.4); } 25% { opacity: 1; transform: scale(1.15); } 70% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .coracaoToque { animation: coracaoToqueSimples 0.8s linear forwards; } @keyframes coracaoToqueSimples { 0%, 70% { opacity: 1; } 100% { opacity: 0; } } }

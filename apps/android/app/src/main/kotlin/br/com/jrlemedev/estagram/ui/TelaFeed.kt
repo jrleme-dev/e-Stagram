@@ -1,6 +1,8 @@
 package br.com.jrlemedev.estagram.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.DropdownMenu
@@ -193,7 +195,15 @@ fun CartaoPost(p: PostFeed, agora: Instant, imagens: CarregadorImagens, acoes: A
         }
         // Texto do post é sempre exibido como texto puro (Compose não interpreta HTML nem links).
         if (p.texto.isNotBlank()) Text(p.texto, color = c.textPrimary, style = MaterialTheme.typography.bodyLarge)
-        GradeImagens(p.imagens, bitmaps, aoAbrirImagem = { ampliada = it })
+        var coracao by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+        Box {
+            // Duplo toque na imagem curte (nunca descurte); toque simples amplia.
+            GradeImagens(
+                p.imagens, bitmaps, aoAbrirImagem = { ampliada = it },
+                aoDuploToque = { if (!p.euCurti) acoes.aoCurtir(p); coracao++ },
+            )
+            if (coracao > 0) CoracaoDoToque(coracao, Modifier.align(Alignment.Center))
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s3.dp), verticalAlignment = Alignment.CenterVertically) {
             BotaoContagem(
                 if (p.euCurti) Icones.CoracaoCheio else Icones.Coracao, p.curtidas, if (p.euCurti) c.socialLike else c.textSecondary,
@@ -249,4 +259,21 @@ private fun BotaoContagem(
         Spacer(Modifier.width(EstagramSpacing.s2.dp))
         Text("$n", color = LocalCores.current.textSecondary, style = MaterialTheme.typography.bodyMedium)
     }
+}
+
+/** Coração que cresce e some no meio da imagem ao curtir com duplo toque. */
+@Composable
+private fun CoracaoDoToque(disparo: Int, modifier: Modifier) {
+    val alfa = androidx.compose.runtime.remember(disparo) { androidx.compose.animation.core.Animatable(0f) }
+    val escala = androidx.compose.runtime.remember(disparo) { androidx.compose.animation.core.Animatable(0.4f) }
+    androidx.compose.runtime.LaunchedEffect(disparo) {
+        kotlinx.coroutines.coroutineScope {
+            launch { escala.animateTo(1.1f, androidx.compose.animation.core.tween(220)); escala.animateTo(1f, androidx.compose.animation.core.tween(120)) }
+            launch { alfa.animateTo(1f, androidx.compose.animation.core.tween(120)); kotlinx.coroutines.delay(380); alfa.animateTo(0f, androidx.compose.animation.core.tween(260)) }
+        }
+    }
+    Icon(
+        Icones.CoracaoCheio, null, tint = LocalCores.current.socialLike,
+        modifier = modifier.size(88.dp).graphicsLayer { this.alpha = alfa.value; scaleX = escala.value; scaleY = escala.value },
+    )
 }
