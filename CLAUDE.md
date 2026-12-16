@@ -13,7 +13,7 @@ Rede social fechada (só por convite), estilo Instagram/X. Especificação compl
 - Toda tabela tem RLS e testes de RLS no mesmo ticket que a cria. Sem teste de RLS, o ticket não está pronto.
 - O cliente nunca decide permissão, limite ou contador: isso é do banco (funções `security definer` com `set search_path = ''`, triggers).
 - Segredos: nunca no repositório nem no chat. `service_role`, senhas e tokens ficam só em segredos de servidor (Vercel e Supabase). A chave publicável pode ir no cliente.
-- O projeto Supabase `fcobditnjyivfesshxio` é o **dev**. Não aplique nada em produção; ela ainda não existe.
+- Projetos Supabase: `fcobditnjyivfesshxio` é o **dev** (testes, E2E, desenvolvimento). `nmgeoffslepvnayrqypt` (São Paulo, `sa-east-1`) é a **produção**: só recebe migrations, funções e segredos quando o dono pedir expressamente, nunca por iniciativa própria; testes, E2E e dados fictícios ficam sempre no dev. Toda migration nova vai primeiro ao dev e, com aprovação, à produção com os advisors em seguida.
 - Instants (visualização única) foi aprovado pelo dono e entra como **fatia 7**, depois da 6; desenho e limites em `.scratch/e-stagram/issues/07-instants.md`. Não implementar antes.
 - Fora da v1 (não implementar sem pedir): DM, repost, hashtags, busca de posts, vídeo/GIF/áudio, perfil privado, algoritmo, push, login corporativo, moderador, comentário encadeado, curtida em comentário.
 - Referência de UI/UX: `docs/design/UI-UX-v1.0.md` (e o `.docx` original, mais a `prancha-conceitual.png`). A especificação funcional prevalece sobre detalhes ilustrativos da prancha; itens marcados como "proposta" não viram regra sem o dono aprovar.

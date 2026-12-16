@@ -301,3 +301,8 @@ Checklist: (1) acesso, (2) autenticação, (3) entrada/saída, (4) mídia, (5) a
 - **Dependências (7)**: `bundleRelease` passa com a verificação de hashes existente, sem componente novo.
 - **LGPD (8)**: ficha da loja e Data safety descrevem só o que o app coleta (e-mail, nome, @usuário, conteúdo); exclusão de conta pela web informada no formulário do Google.
 - **Residuais**: (a) o primeiro release real depende de o dono criar o projeto de produção; (b) a chave de upload perdida exige reset junto ao Google; (c) o app de release ainda não foi executado em aparelho; (d) capturas de tela da loja dependem de um celular.
+
+## Produção no Supabase (São Paulo), 16/12/2026
+Projeto `nmgeoffslepvnayrqypt` criado em `sa-east-1` (o primeiro, em us-east-2, foi descartado: região não muda).
+Verificado: 25 migrations aplicadas na ordem do repositório; advisors de segurança só com o esperado (RLS sem política em tabelas acessadas só por função, `pre_cadastro` aberta ao anônimo de propósito, funções `security definer` liberadas só a `authenticated` com validação interna); advisors de performance só com índices ainda sem uso (banco vazio); baldes `posts`, `instants` e `avatares` privados com limites de tamanho; nenhuma tabela pública sem RLS; Edge Functions com Verify JWT desligado e autenticação pelo token do Vault; tokens, VAPID e URLs só no Vault; cron ativo.
+Pendente (só pelo painel, dono): SMTP, modelo "Reset Password", Site URL, MFA TOTP, cadastro público desligado, proteção contra senha vazada (plano Pro), variáveis da Vercel, primeiro admin com 2FA.

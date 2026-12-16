@@ -4,10 +4,10 @@ Roteiro do **dono**. Os passos de produção do Supabase e da Vercel estão deta
 
 ## 1. Criar o projeto Supabase de produção (resumo; detalhes em PRODUCAO.md §1 e §2)
 
-1. Painel do Supabase → **New project** (projeto novo, nunca o DEV `fcobditnjyivfesshxio`). Região mais próxima (São Paulo), senha forte do banco guardada em gerenciador de senhas.
+1. **Já feito**: projeto `nmgeoffslepvnayrqypt` (São Paulo, `https://nmgeoffslepvnayrqypt.supabase.co`), nunca o DEV `fcobditnjyivfesshxio`. Guarde a senha do banco em gerenciador de senhas (nunca me envie).
    - O plano **Pro** é recomendado (backups diários, projeto não pausa, proteção contra senha vazada). Sem Pro: o projeto pausa após 7 dias sem uso e não há backup diário; use só para um teste pequeno e ligue o backup semanal do repositório (`docs/BACKUP.md`).
-2. **Migrations**: aplicar as 25 de `supabase/migrations` na ordem (SQL Editor, uma por vez). Se preferir, me diga "aplique as migrations no projeto de produção `<ref>`" e eu aplico pelo conector, com os advisors depois.
-3. Baldes `posts`, `instants`, `avatares` privados; Edge Functions `limpar-instants` e `enviar-push` (Verify JWT desligado) e os segredos do Vault, como em PRODUCAO.md.
+2. **Migrations**: as 25 já foram aplicadas na ordem e os advisors conferidos.
+3. **Já feito**: baldes `posts`, `instants`, `avatares` privados; Edge Functions `limpar-instants` e `enviar-push` (Verify JWT desligado); segredos e URLs no Vault; chaves VAPID geradas; cron ativo.
 4. **Authentication**: e-mail/senha ligado, MFA TOTP ligado, cadastro público desligado, **Site URL** = domínio da Vercel de produção, modelo de e-mail "Reset Password" e **SMTP próprio** (sem SMTP o link de "Esqueceu a senha?" não chega aos membros).
 5. Criar o primeiro admin pelo convite inicial (PRODUCAO.md, seção do primeiro admin) e ativar o 2FA dele.
 6. **Vercel (web)**: variáveis de Production com a URL e a chave **publicável** do projeto novo; domínio final no ar com `/privacidade`, `/termos` e `/convite/...` funcionando.

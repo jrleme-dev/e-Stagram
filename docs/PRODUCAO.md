@@ -1,6 +1,6 @@
 # Checklist de produção (antes do primeiro convite real)
 
-Este roteiro é do **dono**: assinatura, cobrança e criação do projeto de produção são ações que só você faz. O desenvolvimento nunca aplica nada em produção; o projeto `fcobditnjyivfesshxio` é **dev** e continua só para teste.
+Este roteiro é do **dono**: assinatura, cobrança e criação do projeto de produção são ações que só você faz. O desenvolvimento só aplica algo em produção quando você pede. O projeto `fcobditnjyivfesshxio` é **dev** e continua só para teste. A **produção** é `nmgeoffslepvnayrqypt` (São Paulo): em 16/12/2026 recebeu as 25 migrations, os advisors foram conferidos, os baldes `posts`, `instants` e `avatares` (privados), as Edge Functions `limpar-instants` e `enviar-push` (Verify JWT desligado), as URLs e tokens no Vault, as chaves VAPID e o cron `limpar-instants` (a cada 15 min). Falta, só pelo painel: SMTP, modelo de e-mail, Site URL, MFA, cadastro público desligado, variáveis da Vercel e o primeiro admin.
 
 Marque cada item. Se algo falhar, não convide ninguém até resolver.
 
