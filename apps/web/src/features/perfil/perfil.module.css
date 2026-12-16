@@ -1,6 +1,8 @@
 .cabeca { display: grid; gap: var(--space-3); padding: var(--space-4); background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); }
-.topo { display: flex; gap: var(--space-4); align-items: center; }
-.quem { min-width: 0; flex: 1; }
+.topo { display: flex; gap: var(--space-4); align-items: flex-start; }
+.acoes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.quem { min-width: 0; flex: 1; display: grid; gap: var(--space-1); align-content: start; }
+.quem > * { margin: 0; }
 .nome { font-size: var(--text-heading-lg-size); line-height: var(--text-heading-lg-line); overflow-wrap: anywhere; }
 .usuario { color: var(--text-secondary); overflow-wrap: anywhere; }
 .cargo { color: var(--text-secondary); font-size: var(--text-body-sm-size); overflow-wrap: anywhere; }

@@ -35,13 +35,13 @@ export default async function PerfilPage({ params }: PageProps<"/u/[usuario]">) 
             <p className={s.usuario}>@{perfil.usuario}</p>
             {cargo ? <p className={s.cargo}>{cargo}</p> : null}
           </div>
-          {!perfil.ehEu ? (
-            <>
-              <BotaoSeguir id={perfil.id} nome={perfil.nome} inicial={perfil.euSigo} />
-              <BotaoDenunciar tipo="perfil" alvo={perfil.id} nome={perfil.nome} />
-            </>
-          ) : null}
         </div>
+        {!perfil.ehEu ? (
+          <div className={s.acoes}>
+            <BotaoSeguir id={perfil.id} nome={perfil.nome} inicial={perfil.euSigo} />
+            <BotaoDenunciar tipo="perfil" alvo={perfil.id} nome={perfil.nome} />
+          </div>
+        ) : null}
         {perfil.bio ? <p className={s.bio}>{perfil.bio}</p> : null}
         <p className={s.contagens}>
           <Link href={`/u/${perfil.usuario}/seguidores`} className={s.contagem}><strong>{perfil.seguidores}</strong> {perfil.seguidores === 1 ? "seguidor" : "seguidores"}</Link>
