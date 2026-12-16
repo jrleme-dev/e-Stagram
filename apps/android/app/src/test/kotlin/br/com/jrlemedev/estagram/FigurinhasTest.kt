@@ -64,6 +64,36 @@ class FigurinhasTest {
         assertTrue(reg.body.readUtf8().contains("\"p_animada\":false"))
     }
 
+    @Test fun `figurinha com som sobe imagem e som, e registra com o hash e a extensao do som`() = runBlocking {
+        val imagem = ByteArray(2000) { (it % 251).toByte() }
+        val som = ByteArray(9000) { (it % 97).toByte() }
+        val hI = sha(imagem); val hS = sha(som)
+        servidor.enqueue(MockResponse().setBody("null"))
+        servidor.enqueue(MockResponse().setBody("{}")); servidor.enqueue(MockResponse().setBody("{}"))
+        servidor.enqueue(MockResponse().setBody("\"$fig\""))
+        val f = api().criarFigurinha(imagem, som)
+        assertEquals("som/$hS.m4a", f.somPath)
+        assertTrue(servidor.takeRequest().body.readUtf8().contains("\"p_som_hash\":\"$hS\""))
+        assertEquals("/storage/v1/object/figurinhas/$hI.webp", servidor.takeRequest().path)
+        val envioSom = servidor.takeRequest()
+        assertEquals("/storage/v1/object/figurinhas/som/$hS.m4a", envioSom.path)
+        assertEquals("audio/mp4", envioSom.getHeader("Content-Type"))
+        val reg = servidor.takeRequest().body.readUtf8()
+        assertTrue(reg.contains("\"p_som_ext\":\"m4a\"") && reg.contains("\"p_som_hash\":\"$hS\""))
+    }
+
+    @Test fun `som acima de 40 KB ou minusculo nem sai do aparelho`() {
+        for (tam in listOf(40_961, 3)) {
+            try { runBlocking { api().criarFigurinha(ByteArray(500), ByteArray(tam)) }; fail() } catch (_: IllegalArgumentException) {}
+        }
+        assertEquals(0, servidor.requestCount)
+    }
+
+    @Test fun `baixar aceita o caminho do som e recusa extensao estranha`() = runBlocking {
+        try { api().baixarFigurinha("som/" + "a".repeat(64) + ".exe"); fail() } catch (e: ErroApi) { assertEquals(ErroApi.Tipo.RESPOSTA_INVALIDA, e.tipo) }
+        assertEquals(0, servidor.requestCount)
+    }
+
     @Test fun `figurinha que ja existe e reaproveitada sem enviar arquivo`() = runBlocking {
         servidor.enqueue(MockResponse().setBody("\"$fig\""))
         val f = api().criarFigurinha(ByteArray(500) { 7 })

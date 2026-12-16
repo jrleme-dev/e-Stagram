@@ -244,7 +244,7 @@ class SupabaseApi(
             put("p_limite", tamanho + 1)
         }
         val linhas = decodificar(ListSerializer(FigurinhaApp.serializer()), rpc("listar_figurinhas", corpo))
-            .filter { UUID.matches(it.id) && CAMINHO_FIGURINHA.matches(it.path) }
+            .filter { UUID.matches(it.id) && CAMINHO_FIGURINHA.matches(it.path) && (it.somPath == null || CAMINHO_FIGURINHA.matches(it.somPath)) }
         val pagina = linhas.take(tamanho)
         val ultimo = pagina.lastOrNull()
         return PaginaFigurinhas(pagina, if (linhas.size > tamanho && ultimo != null) CursorFeed(ultimo.criadoEm, ultimo.id) else null)
@@ -255,24 +255,39 @@ class SupabaseApi(
      * nada é enviado; senão sobe o arquivo (se outra pessoa subiu o mesmo um instante antes, o erro de duplicado é ignorado)
      * e o banco confere o objeto (tamanho, balde) antes de registrar.
      */
-    override suspend fun criarFigurinha(webp: ByteArray): FigurinhaApp {
+    override suspend fun criarFigurinha(webp: ByteArray, som: ByteArray?): FigurinhaApp {
         require(webp.size in 1..TAMANHO_MAX_FIGURINHA_ESTATICA)
-        val hash = java.security.MessageDigest.getInstance("SHA-256").digest(webp).joinToString("") { "%02x".format(it) }
+        require(som == null || som.size in 16..TAMANHO_MAX_SOM)
+        val hash = sha256(webp)
+        val somHash = som?.let { sha256(it) }
         val caminho = "$hash.webp"
-        var id = rpc("figurinha_por_hash", buildJsonObject { put("p_hash", hash) }).trim().trim('"').takeIf { UUID.matches(it) }
+        val caminhoSom = somHash?.let { "som/$it.m4a" }
+        var id = rpc("figurinha_por_hash", buildJsonObject { put("p_hash", hash); if (somHash != null) put("p_som_hash", somHash) })
+            .trim().trim('"').takeIf { UUID.matches(it) }
         if (id == null) {
-            try {
-                autenticado { acesso ->
-                    requisicao("storage/v1/object/figurinhas/$caminho").bearer(acesso).header("x-upsert", "false")
-                        .post(webp.toRequestBody("image/webp".toMediaType())).build()
-                }
-            } catch (e: ErroApi) {
-                if (e.tipo == ErroApi.Tipo.SEM_REDE || e.tipo == ErroApi.Tipo.SESSAO_EXPIRADA) throw e
-            }
-            id = rpc("registrar_figurinha", buildJsonObject { put("p_hash", hash); put("p_animada", false) }).trim().trim('"')
+            enviarParaFigurinhas(caminho, webp, "image/webp")
+            if (som != null && caminhoSom != null) enviarParaFigurinhas(caminhoSom, som, "audio/mp4")
+            id = rpc("registrar_figurinha", buildJsonObject {
+                put("p_hash", hash); put("p_animada", false)
+                if (somHash != null) { put("p_som_hash", somHash); put("p_som_ext", "m4a") }
+            }).trim().trim('"')
             if (!UUID.matches(id)) throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA)
         }
-        return FigurinhaApp(id, caminho, animada = false, minha = true)
+        return FigurinhaApp(id, caminho, animada = false, minha = true, somPath = caminhoSom)
+    }
+
+    private fun sha256(b: ByteArray) = java.security.MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
+
+    /** Envia um arquivo ao balde "figurinhas". Duplicado (outra pessoa subiu o mesmo antes) não é erro: o conteúdo é o mesmo. */
+    private suspend fun enviarParaFigurinhas(caminho: String, dados: ByteArray, tipo: String) {
+        try {
+            autenticado { acesso ->
+                requisicao("storage/v1/object/figurinhas/$caminho").bearer(acesso).header("x-upsert", "false")
+                    .post(dados.toRequestBody(tipo.toMediaType())).build()
+            }
+        } catch (e: ErroApi) {
+            if (e.tipo == ErroApi.Tipo.SEM_REDE || e.tipo == ErroApi.Tipo.SESSAO_EXPIRADA) throw e
+        }
     }
 
     /** URL assinada (curta) de uma figurinha; só aceita o formato `<hash>.webp` e só devolve URL do próprio balde. */
@@ -719,8 +734,9 @@ class SupabaseApi(
         )
         private val CAMINHO_INSTANT = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\.jpg$")
         private val CAMINHO_AVATAR = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\.webp$")
-        private val CAMINHO_FIGURINHA = Regex("^[0-9a-f]{64}\\.webp$")
+        private val CAMINHO_FIGURINHA = Regex("^(som/)?[0-9a-f]{64}\\.(webp|m4a|ogg|webm|mp3)$")
         const val TAMANHO_MAX_FIGURINHA_ESTATICA = 102_400
+        const val TAMANHO_MAX_SOM = 40_960
         val REACOES_INSTANT = setOf("coracao", "riso", "surpresa", "triste", "joia", "fogo")
         private val USUARIO = Regex("^[a-z0-9_.]{3,30}$")
         private val CONSULTA_MENCAO = Regex("^[a-z0-9_.]{0,30}$")

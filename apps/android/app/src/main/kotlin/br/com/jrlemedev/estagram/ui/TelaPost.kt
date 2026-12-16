@@ -183,7 +183,7 @@ private fun LinhaComentario(
             // Texto de comentário é sempre texto puro.
             if (cm.texto.isNotEmpty()) Text(cm.texto, color = c.textPrimary, style = MaterialTheme.typography.bodyMedium)
             if (cm.figurinhaId != null) {
-                if (cm.figurinhaPath != null) ImagemFigurinha(cm.figurinhaPath, cm.figurinhaAnimada == true, imagens, 128.dp)
+                if (cm.figurinhaPath != null) ImagemFigurinha(cm.figurinhaPath, cm.figurinhaAnimada == true, imagens, 128.dp, somPath = cm.figurinhaSomPath)
                 else Text("Figurinha removida", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -220,7 +220,7 @@ private fun CaixaComentar(
         }
         if (figurinha != null) {
             Row(Modifier.fillMaxWidth().padding(start = EstagramSpacing.s3.dp), verticalAlignment = Alignment.CenterVertically) {
-                ImagemFigurinha(figurinha.path, figurinha.animada, imagens, 72.dp)
+                ImagemFigurinha(figurinha.path, figurinha.animada, imagens, 72.dp, somPath = figurinha.somPath)
                 TextButton(onClick = aoRemoverFigurinha, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp)) { Text("Remover figurinha") }
             }
         }

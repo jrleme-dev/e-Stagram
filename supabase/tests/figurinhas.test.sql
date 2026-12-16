@@ -144,10 +144,27 @@ begin
   perform teste.voltar();
   perform teste.ok(exists (select 1 from public.log_auditoria where acao = 'figurinha_removida_admin' and alvo_id = v_f1::text), 'auditado');
 
+  -- Som da figurinha (ticket 29): identidade = imagem + som; mesma imagem muda e com som coexistem.
+  insert into storage.objects (bucket_id, name, owner_id, metadata) values
+    ('figurinhas', 'som/' || repeat('1', 64) || '.m4a', v_ana::text, '{"size": 9000}'),
+    ('figurinhas', 'som/' || repeat('2', 64) || '.ogg', v_ana::text, '{"size": 50000}');
+  perform teste.como(v_ana);
+  v_f3 := public.registrar_figurinha(v_h3, true, repeat('1', 64), 'm4a');
+  perform teste.ok(v_f3 is not null and v_f3 <> v_f1 and v_f3 <> v_f2, 'figurinha com som é outra identidade');
+  perform teste.ok(public.registrar_figurinha(v_h3, true, repeat('1', 64), 'm4a') = v_f3, 'mesmo par imagem+som reaproveita');
+  perform teste.ok(public.figurinha_por_hash(v_h3, repeat('1', 64)) = v_f3, 'achou por imagem+som');
+  perform teste.ok(public.figurinha_por_hash(v_h3) is null, 'a versão muda da mesma imagem ainda não existe');
+  perform teste.ok((select som_path = 'som/' || repeat('1', 64) || '.m4a' from public.listar_figurinhas() where id = v_f3), 'lista traz o som');
+  perform teste.erro(format($q$select public.registrar_figurinha(%L, true, %L, 'ogg')$q$, v_h3, repeat('2', 64)), 'figurinha_invalida');  -- 50 KB: grande demais
+  perform teste.erro(format($q$select public.registrar_figurinha(%L, true, %L, null)$q$, v_h3, repeat('1', 64)), 'figurinha_invalida');  -- hash sem extensão
+  perform teste.erro(format($q$select public.registrar_figurinha(%L, true, %L, 'exe')$q$, v_h3, repeat('1', 64)), 'figurinha_invalida');
+  perform teste.erro(format($q$select public.registrar_figurinha(%L, true, %L, 'm4a')$q$, v_h3, repeat('9', 64)), 'figurinha_invalida');  -- som não enviado
+  perform teste.voltar();
+
   -- Membro suspenso não usa a biblioteca.
   update public.perfil set status = 'suspenso' where id = v_bob;
   perform teste.como(v_bob);
-  perform teste.erro(format($q$select public.registrar_figurinha(%L, false)$q$, v_h3), 'sem_permissao');
+  perform teste.erro(format($q$select public.registrar_figurinha(%L, false)$q$, v_h2), 'sem_permissao');
   perform teste.ok(not exists (select 1 from public.listar_figurinhas()), 'suspenso não vê a biblioteca');
   perform teste.voltar();
 end

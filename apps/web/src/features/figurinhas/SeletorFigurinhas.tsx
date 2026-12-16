@@ -5,6 +5,7 @@ import { Button, Dialog, EmptyState, ErrorState, Spinner } from "@/components/ui
 import { criarFigurinha, listarFigurinhas } from "./acoes";
 import { FigurinhaImg } from "./FigurinhaImg";
 import type { FigurinhaView, PaginaFigurinhas } from "./tipos";
+import { gravacaoDisponivel, gravarSom, tocarSom } from "./som";
 import s from "./figurinhas.module.css";
 
 type Aba = "todas" | "minhas";
@@ -27,6 +28,9 @@ export function SeletorFigurinhas({ onFechar, onEscolher }: Props) {
   const [criando, setCriando] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
   const arquivo = useRef<HTMLInputElement>(null);
+  const [pendente, setPendente] = useState<File | null>(null);
+  const [som, setSom] = useState<File | null>(null);
+  const [gravando, setGravando] = useState(false);
 
   function aplicar(r: PaginaFigurinhas | { erro: true }, anexar: boolean) {
     if ("erro" in r) setFalhou(true);
@@ -62,18 +66,37 @@ export function SeletorFigurinhas({ onFechar, onEscolher }: Props) {
     void listarFigurinhas(aba === "minhas", cursor).catch(() => ({ erro: true as const })).then((r) => aplicar(r, true));
   }
 
-  async function aoEscolherArquivo(e: React.ChangeEvent<HTMLInputElement>) {
+  function aoEscolherArquivo(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];
     e.target.value = "";
     if (!f) return;
+    setPendente(f);
+    setSom(null);
+    setAviso(null);
+  }
+
+  async function gravar() {
+    setGravando(true);
+    setAviso(null);
+    const r = await gravarSom();
+    setGravando(false);
+    if (r.ok) setSom(r.arquivo);
+    else setAviso(r.motivo === "permissao" ? "Sem acesso ao microfone. Libere nas permissões do navegador." : "Não foi possível gravar neste navegador.");
+  }
+
+  async function criar() {
+    if (!pendente) return;
     setCriando(true);
     setAviso(null);
     const dados = new FormData();
-    dados.set("arquivo", f);
+    dados.set("arquivo", pendente);
+    if (som) dados.set("som", som);
     const r = await criarFigurinha(dados).catch(() => ({ ok: false as const, motivo: "indisponivel" as const }));
     setCriando(false);
     if (!r.ok) { setAviso(MSG[r.motivo]); return; }
     setAviso(r.reaproveitada ? "Essa figurinha já existia na biblioteca; usamos a mesma." : null);
+    setPendente(null);
+    setSom(null);
     onEscolher(r.figurinha);
   }
 
@@ -85,9 +108,27 @@ export function SeletorFigurinhas({ onFechar, onEscolher }: Props) {
             {a === "todas" ? "Todas" : "Minhas"}
           </Button>
         ))}
-        <Button variant="secondary" loading={criando} onClick={() => arquivo.current?.click()}>Criar figurinha</Button>
-        <input ref={arquivo} type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden onChange={(e) => void aoEscolherArquivo(e)} />
+        <Button variant="secondary" disabled={criando || gravando} onClick={() => arquivo.current?.click()}>Criar figurinha</Button>
+        <input ref={arquivo} type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden onChange={aoEscolherArquivo} />
       </div>
+      {pendente ? (
+        <div className={s.novo} role="group" aria-label="Nova figurinha">
+          <p>Imagem: <strong>{pendente.name.slice(0, 40)}</strong></p>
+          <div className={s.novoAcoes}>
+            {gravacaoDisponivel() ? (
+              <Button variant="secondary" loading={gravando} onClick={() => void gravar()} disabled={criando}>
+                {gravando ? "Gravando (3 s)…" : som ? "Regravar som" : "Gravar som (até 3 s)"}
+              </Button>
+            ) : null}
+            {som ? <Button variant="ghost" onClick={() => { const u = URL.createObjectURL(som); tocarSom(u); }} disabled={criando}>Ouvir</Button> : null}
+            {som ? <Button variant="ghost" onClick={() => setSom(null)} disabled={criando}>Remover som</Button> : null}
+          </div>
+          <div className={s.novoAcoes}>
+            <Button loading={criando} onClick={() => void criar()}>Criar e usar</Button>
+            <Button variant="ghost" onClick={() => { setPendente(null); setSom(null); }} disabled={criando}>Cancelar</Button>
+          </div>
+        </div>
+      ) : null}
       <p role="status" className={aviso ? s.aviso : "sr-only"}>{aviso}</p>
       {itens.length === 0 && !carregando && !falhou ? (
         <EmptyState titulo="Nenhuma figurinha aqui" texto="Crie a primeira a partir de uma imagem sua." />

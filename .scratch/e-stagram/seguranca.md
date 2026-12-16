@@ -395,3 +395,9 @@ Pendente (só pelo painel, dono): SMTP, modelo "Reset Password", Site URL, MFA T
 - Dedupe por hash: **risco residual (baixo)**: no Android o hash é calculado pelo aparelho. Um cliente adulterado poderia registrar uma figurinha cujo arquivo não corresponde ao hash e "envenenar" um hash popular antes de alguém usá-lo. O banco confere só existência e tamanho do objeto. Mitigação: contas nomeadas e convidadas, limite de criações, remoção administrativa. Correção completa (futura): Edge Function que baixa o objeto, confere assinatura WebP e SHA-256 antes de registrar.
 - Residual: a UI administrativa para remover figurinha ainda não existe (a função existe; por ora pelo SQL do painel Supabase ou removendo o comentário). O arquivo de figurinha removida permanece no balde (inacessível por política).
 - LGPD: figurinha é conteúdo escolhido pela pessoa; se a conta é apagada, `criador_id` vira nulo e a figurinha segue na biblioteca comum (dado não identifica a pessoa). Se for preciso apagar, o admin remove.
+
+## Ticket 29 — som nas figurinhas
+- Verificado: assinatura do áudio checada no servidor web (OggS/EBML/ftyp/ID3-MP3); limite 40 KB no cliente, na função e no bucket (mime restrito); nomes gerados por hash (sem path traversal; regex nos dois clientes); bucket privado com URL assinada; função `security definer`, `search_path=''`, execute só `authenticated`; CSP `media-src` restrito; microfone liberado só em `/post/:id`.
+- Residual (baixo): a duração de 3 s é imposta só pelo gravador do cliente; o teto de 40 KB limita o abuso. Android pode enviar áudio qualquer dentro do teto (sem validação de assinatura no servidor) — fechar com Edge Function de verificação.
+- Residual (baixo): hash-poisoning no Android (hash declarado pelo cliente), igual ao T28.
+- LGPD: voz é dado pessoal; o som é gravado só por ação explícita, fica em figurinha de biblioteca comum e é removível por `admin_remover_figurinha`.

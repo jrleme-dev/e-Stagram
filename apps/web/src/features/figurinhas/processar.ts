@@ -45,3 +45,20 @@ export async function processarFigurinha(entrada: Buffer): Promise<FigurinhaProc
     return null;
   }
 }
+
+// Som da figurinha: clipe curto gravado pela própria pessoa. O tipo vem da ASSINATURA do arquivo (nunca do Content-Type
+// nem do nome). A duração (3 s) é imposta pelo gravador dos clientes; aqui o teto de 40 KB limita o abuso.
+export const BYTES_SOM_MAX = 40 * 1024;
+export type SomProcessado = { dados: Buffer; ext: "ogg" | "webm" | "m4a" | "mp3"; tipo: string; hash: string };
+
+export function processarSom(entrada: Buffer): SomProcessado | null {
+  if (entrada.length < 16 || entrada.length > BYTES_SOM_MAX) return null;
+  let ext: SomProcessado["ext"] | null = null;
+  let tipo = "";
+  if (entrada.subarray(0, 4).toString("latin1") === "OggS") { ext = "ogg"; tipo = "audio/ogg"; }
+  else if (entrada[0] === 0x1a && entrada[1] === 0x45 && entrada[2] === 0xdf && entrada[3] === 0xa3) { ext = "webm"; tipo = "audio/webm"; }
+  else if (entrada.subarray(4, 8).toString("latin1") === "ftyp") { ext = "m4a"; tipo = "audio/mp4"; }
+  else if (entrada.subarray(0, 3).toString("latin1") === "ID3" || (entrada[0] === 0xff && (entrada[1] & 0xe0) === 0xe0)) { ext = "mp3"; tipo = "audio/mpeg"; }
+  if (!ext) return null;
+  return { dados: entrada, ext, tipo, hash: createHash("sha256").update(entrada).digest("hex") };
+}

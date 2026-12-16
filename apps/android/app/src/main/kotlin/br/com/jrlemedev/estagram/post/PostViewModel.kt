@@ -117,6 +117,7 @@ class PostViewModel(
                 val novo = ComentarioApp(
                     id, texto, agoraIso(), eu.id, eu.usuario, eu.nome, ehMeu = true,
                     figurinhaId = figurinha?.id, figurinhaPath = figurinha?.path, figurinhaAnimada = figurinha?.animada,
+                    figurinhaSomPath = figurinha?.somPath,
                 )
                 if (respondendo == null) {
                     if (figurinha == null) fonte.comentar(id, postId, texto) else fonte.comentarComFigurinha(id, postId, texto, null, figurinha.id)
@@ -221,7 +222,7 @@ class PostViewModel(
     }
 
     /** Cria a figurinha a partir da imagem escolhida (WebP até 100 KB com transparência) ou reaproveita a que já existe. */
-    fun criarFigurinha(origem: String, aoCriada: (FigurinhaApp) -> Unit) {
+    fun criarFigurinha(origem: String, som: ByteArray?, aoCriada: (FigurinhaApp) -> Unit) {
         val proc = processador ?: return
         if (_figurinhas.value.criando) return
         _figurinhas.update { it.copy(criando = true, erro = null) }
@@ -232,7 +233,7 @@ class PostViewModel(
                     _figurinhas.update { it.copy(criando = false, erro = "Não foi possível usar essa imagem. Use PNG, JPEG ou WebP.") }
                     return@launch
                 }
-                val f = fonte.criarFigurinha(img.bytes)
+                val f = fonte.criarFigurinha(img.bytes, som)
                 _figurinhas.update { it.copy(criando = false) }
                 aoCriada(f)
             } catch (e: ErroApi) {

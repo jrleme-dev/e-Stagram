@@ -141,6 +141,7 @@ data class ComentarioApp(
     @SerialName("figurinha_id") val figurinhaId: String? = null,
     @SerialName("figurinha_path") val figurinhaPath: String? = null,
     @SerialName("figurinha_animada") val figurinhaAnimada: Boolean? = null,
+    @SerialName("figurinha_som_path") val figurinhaSomPath: String? = null,
 ) {
     val resumo: ResumoReacoes get() = ResumoReacoes(reacoes, minhaReacao)
 }
@@ -153,6 +154,8 @@ data class FigurinhaApp(
     val animada: Boolean = false,
     val minha: Boolean = false,
     @SerialName("criado_em") val criadoEm: String = "",
+    /** Som de até 3 s (toca só ao toque), se a figurinha tiver. */
+    @SerialName("som_path") val somPath: String? = null,
 )
 
 data class PaginaFigurinhas(val itens: List<FigurinhaApp>, val proximo: CursorFeed?)
@@ -175,8 +178,8 @@ interface FontePosts {
     suspend fun comentarComFigurinha(id: String, postId: String, texto: String, respostaA: String?, figurinhaId: String) { throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA) }
     /** Biblioteca comum (ou só as minhas), mais novas primeiro. */
     suspend fun listarFigurinhas(minhas: Boolean, cursor: CursorFeed?, tamanho: Int = 30): PaginaFigurinhas = PaginaFigurinhas(emptyList(), null)
-    /** Cria (ou reaproveita, se o conteúdo já existe) uma figurinha estática a partir de um WebP já processado. */
-    suspend fun criarFigurinha(webp: ByteArray): FigurinhaApp { throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA) }
+    /** Cria (ou reaproveita, se o conteúdo já existe) uma figurinha estática a partir de um WebP já processado e, opcionalmente, um som gravado (m4a/AAC, até 40 KB). */
+    suspend fun criarFigurinha(webp: ByteArray, som: ByteArray? = null): FigurinhaApp { throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA) }
     /** Reage ao post (ou troca a reação); devolve o total de reações do post. */
     suspend fun reagir(postId: String, reacao: Reacao): Int { throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA) }
     suspend fun reagirComentario(id: String, reacao: Reacao) { throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA) }

@@ -190,7 +190,7 @@ export function Comentarios({ postId, iniciais, proximo, eu }: Props) {
         />
         {figurinha ? (
           <p className={fs.previa}>
-            {figurinha.url ? <FigurinhaImg url={figurinha.url} alt="Figurinha escolhida" /> : null}
+            {figurinha.url ? <FigurinhaImg url={figurinha.url} alt="Figurinha escolhida" somUrl={figurinha.somUrl} /> : null}
             <Button variant="ghost" onClick={() => setFigurinha(null)} disabled={enviando}>Remover figurinha</Button>
           </p>
         ) : null}
@@ -281,7 +281,7 @@ function ItemComentario({ c, aoResponder, aoExcluir }: { c: ComentarioView; aoRe
         {c.texto ? <p className={s.texto2}>{c.texto}</p> : null}
         {c.figurinha ? (
           c.figurinha.url
-            ? <FigurinhaImg url={c.figurinha.url} alt="Figurinha" />
+            ? <FigurinhaImg url={c.figurinha.url} alt="Figurinha" somUrl={c.figurinha.somUrl} />
             : <p className={fs.removida}>Figurinha removida</p>
         ) : null}
         <div className={s.acoesComentario}>

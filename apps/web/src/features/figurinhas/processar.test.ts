@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import sharp from "sharp";
-import { processarFigurinha } from "./processar.ts";
+import { processarFigurinha, processarSom } from "./processar.ts";
 
 const base = (w: number, h: number) => sharp({ create: { width: w, height: h, channels: 4, background: { r: 200, g: 40, b: 90, alpha: 0.6 } } });
 
@@ -38,4 +38,17 @@ test("metadados (EXIF) não sobrevivem", async () => {
   const r = await processarFigurinha(comExif);
   assert.ok(r);
   assert.ok(!r.dados.includes(Buffer.from("segredo-exif")));
+});
+
+test("som: tipo pela assinatura, hash estável; texto, vazio e grande demais são recusados", () => {
+  const ogg = Buffer.concat([Buffer.from("OggS"), Buffer.alloc(100, 1)]);
+  const m4a = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypM4A "), Buffer.alloc(100, 2)]);
+  const webm = Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(100, 3)]);
+  assert.equal(processarSom(ogg)?.ext, "ogg");
+  assert.equal(processarSom(m4a)?.ext, "m4a");
+  assert.equal(processarSom(webm)?.ext, "webm");
+  assert.equal(processarSom(ogg)?.hash, processarSom(ogg)?.hash);
+  assert.equal(processarSom(Buffer.from("<script>alert(1)</script>")), null);
+  assert.equal(processarSom(Buffer.alloc(0)), null);
+  assert.equal(processarSom(Buffer.concat([Buffer.from("OggS"), Buffer.alloc(41 * 1024)])), null);
 });

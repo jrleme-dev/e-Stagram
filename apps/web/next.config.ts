@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 // A CSP (com nonce) é montada por requisição em src/proxy.ts. Aqui ficam os demais cabeçalhos de segurança.
 const POLITICA_PADRAO = "camera=(), microphone=(), geolocation=(), payment=(), usb=()";
 // A câmera só é liberada para a própria origem na tela de captura do Instant; em todas as outras fica desligada.
+// O microfone só é liberado (para a própria origem) na tela do post, onde se grava o som da figurinha.
+const POLITICA_MICROFONE = "camera=(), microphone=(self), geolocation=(), payment=(), usb=()";
 const POLITICA_CAMERA = "camera=(self), microphone=(), geolocation=(), payment=(), usb=()";
 
 const cabecalhosBase = [
@@ -20,8 +22,9 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       // Duas regras que não se sobrepõem (a primeira exclui /instants/novo), para nunca haver dois valores do mesmo cabeçalho.
-      { source: "/((?!instants/novo$).*)", headers: [...cabecalhosBase, { key: "Permissions-Policy", value: POLITICA_PADRAO }] },
+      { source: "/((?!instants/novo$|post/[^/]+$).*)", headers: [...cabecalhosBase, { key: "Permissions-Policy", value: POLITICA_PADRAO }] },
       { source: "/instants/novo", headers: [...cabecalhosBase, { key: "Permissions-Policy", value: POLITICA_CAMERA }] },
+      { source: "/post/:id", headers: [...cabecalhosBase, { key: "Permissions-Policy", value: POLITICA_MICROFONE }] },
       // O token do convite vai na URL: nada de Referer para terceiros nessa rota.
       { source: "/convite/:path*", headers: [{ key: "Referrer-Policy", value: "no-referrer" }] },
     ];

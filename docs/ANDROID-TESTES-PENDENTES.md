@@ -106,3 +106,10 @@ Abra pelo avatar no topo > "Configurações" ou pela aba Perfil > "Configuraçõ
 - [ ] Limites: depois de 20 usos na hora ou 30 criadas, aparece a mensagem de limite.
 - [ ] Figurinha removida pela administração aparece como "Figurinha removida" no comentário.
 - [ ] Na web: botão "Figurinha" ao lado de "Comentar"; criar a partir de PNG, JPEG, WebP ou GIF (inclusive animado).
+
+## Ticket 29 — som nas figurinhas (testar após aplicar a migration na produção)
+- [ ] Criar figurinha: escolher imagem, tocar "Gravar som", aceitar a permissão do microfone; grava 3 s.
+- [ ] "Ouvir" toca a gravação; "Regravar" e "Remover som" funcionam; negar a permissão mostra o aviso.
+- [ ] "Criar e usar" insere a figurinha no comentário com o selo 🔊.
+- [ ] O som só toca ao tocar na figurinha (nunca sozinho) e um som interrompe o anterior.
+- [ ] Web: em `/post/:id` o navegador pede o microfone; som toca só ao clique.

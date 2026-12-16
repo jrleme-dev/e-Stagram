@@ -29,7 +29,7 @@ export function montarCsp(nonce: string, ehDev: boolean): string {
     `img-src 'self' data: blob:${supabase ? ` ${supabase}` : ""}`,
     "font-src 'self'",
     `connect-src 'self'${supabase ? ` ${supabase}` : ""}${ehDev ? " ws://localhost:* http://localhost:*" : ""}`,
-    "media-src 'none'",
+    `media-src 'self' blob:${supabase ? ` ${supabase}` : ""}`,
     "object-src 'none'",
     "worker-src 'self'",
     "manifest-src 'self'",
