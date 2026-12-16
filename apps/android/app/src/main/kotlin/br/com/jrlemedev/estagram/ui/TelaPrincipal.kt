@@ -20,7 +20,12 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import br.com.jrlemedev.estagram.post.PostViewModel
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,23 +52,41 @@ import br.com.jrlemedev.estagram.rede.PerfilApp
 @Composable
 fun TelaPrincipal(
     perfil: PerfilApp, feed: FeedViewModel, imagens: CarregadorImagens,
+    modeloDoPost: @Composable (String) -> PostViewModel,
     aoSair: () -> Unit, aoVerBoasVindas: () -> Unit,
 ) {
     val c = LocalCores.current
     var destino by rememberSaveable { mutableStateOf(Destino.INICIO) }
+    var postAberto by rememberSaveable { mutableStateOf<String?>(null) }
+    val estadoFeed by feed.estado.collectAsState()
+    val snack = remember { SnackbarHostState() }
+    LaunchedEffect(estadoFeed.aviso) { estadoFeed.aviso?.let { snack.showSnackbar(it); feed.limparAviso() } }
+    val (acoes, janelas) = rememberAcoesDoPost(feed, aoAbrir = { postAberto = it.id })
+    // Tela do post: se o post sumiu da lista (excluído), volta ao feed.
+    val aberto = postAberto?.let { id -> estadoFeed.abas.values.firstNotNullOfOrNull { a -> a.posts.firstOrNull { it.id == id } } }
+    LaunchedEffect(postAberto, aberto == null) { if (postAberto != null && aberto == null) postAberto = null }
+    if (aberto != null) {
+        Box(Modifier.fillMaxSize().background(c.bgCanvas).safeDrawingPadding()) {
+            val modelo = modeloDoPost(aberto.id)
+            TelaPost(aberto, feed, modelo, imagens) { postAberto = null }
+        }
+        return
+    }
     Column(Modifier.fillMaxSize().background(c.bgCanvas).safeDrawingPadding()) {
         TopoApp(perfil, aoVerBoasVindas, aoSair)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (destino) {
-                Destino.INICIO -> TelaFeed(feed, perfil.nome, imagens) { destino = Destino.PUBLICAR }
+                Destino.INICIO -> TelaFeed(feed, perfil.nome, imagens, acoes) { destino = Destino.PUBLICAR }
                 Destino.PERFIL -> TelaPerfilResumo(perfil, aoVerBoasVindas, aoSair)
                 Destino.PESSOAS -> EmBreve("Pessoas", "Em breve no app. Por enquanto, descubra e siga pessoas na versão web.")
                 Destino.PUBLICAR -> EmBreve("Publicar", "Em breve no app. Por enquanto, publique textos e imagens na versão web.")
                 Destino.NOTIFICACOES -> EmBreve("Notificações", "Em breve no app. Por enquanto, veja seus avisos na versão web.")
             }
         }
+        SnackbarHost(snack)
         BarraInferior(destino) { destino = it }
     }
+    janelas()
 }
 
 @Composable

@@ -7,6 +7,10 @@ import br.com.jrlemedev.estagram.rede.AbaFeed
 import br.com.jrlemedev.estagram.rede.CursorFeed
 import br.com.jrlemedev.estagram.rede.ErroApi
 import br.com.jrlemedev.estagram.rede.FonteFeed
+import br.com.jrlemedev.estagram.rede.FontePosts
+import br.com.jrlemedev.estagram.rede.MotivoDenuncia
+import br.com.jrlemedev.estagram.sessao.dePost
+import br.com.jrlemedev.estagram.sessao.Validacao
 import br.com.jrlemedev.estagram.rede.PostFeed
 import br.com.jrlemedev.estagram.sessao.Mensagens
 import kotlinx.coroutines.CoroutineDispatcher
@@ -31,7 +35,12 @@ data class EstadoAba(
     val salvoEmMs: Long? = null,
 )
 
-data class EstadoFeed(val aba: AbaFeed = AbaFeed.SEGUINDO, val abas: Map<AbaFeed, EstadoAba> = emptyMap()) {
+data class EstadoFeed(
+    val aba: AbaFeed = AbaFeed.SEGUINDO,
+    val abas: Map<AbaFeed, EstadoAba> = emptyMap(),
+    /** Aviso curto de uma ação (curtir, excluir, denunciar...). A tela mostra uma vez e chama [FeedViewModel.limparAviso]. */
+    val aviso: String? = null,
+) {
     val atual get() = abas[aba] ?: EstadoAba()
 }
 
@@ -49,6 +58,7 @@ class FeedViewModel(
     conectado: Flow<Boolean> = emptyFlow(),
     private val agoraMs: () -> Long = System::currentTimeMillis,
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val acoes: FontePosts? = null,
 ) : ViewModel() {
     private val _estado = MutableStateFlow(EstadoFeed())
     val estado: StateFlow<EstadoFeed> = _estado.asStateFlow()
@@ -134,6 +144,88 @@ class FeedViewModel(
         val c = cache ?: return
         if (usuarioId.isEmpty()) return
         withContext(io) { c.gravarFeed(usuarioId, aba, posts, agoraMs()) }
+    }
+
+    // --- Ações sobre posts ---
+
+    fun limparAviso() = _estado.update { it.copy(aviso = null) }
+
+    private val curtindo = HashSet<String>()
+
+    /** Curtir/descurtir com resposta imediata na tela; o número final vem do servidor, e a falha desfaz. */
+    fun alternarCurtida(postId: String) {
+        val fonte = acoes ?: return
+        val post = acharPost(postId) ?: return
+        if (!curtindo.add(postId)) return
+        val queria = !post.euCurti
+        alterarPost(postId) { it.copy(euCurti = queria, curtidas = (it.curtidas + if (queria) 1 else -1).coerceAtLeast(0)) }
+        viewModelScope.launch {
+            try {
+                val total = if (queria) fonte.curtir(postId) else fonte.descurtir(postId)
+                alterarPost(postId) { it.copy(euCurti = queria, curtidas = total) }
+            } catch (e: ErroApi) {
+                alterarPost(postId) { it.copy(euCurti = !queria, curtidas = (it.curtidas + if (queria) -1 else 1).coerceAtLeast(0)) }
+                falhou(e)
+            } finally {
+                curtindo.remove(postId)
+            }
+        }
+    }
+
+    /** Chamado pela tela do post quando comentários foram criados (+1) ou apagados (-1). */
+    fun ajustarComentarios(postId: String, delta: Int) =
+        alterarPost(postId) { it.copy(comentarios = (it.comentarios + delta).coerceAtLeast(0)) }
+
+    fun editarPost(postId: String, textoBruto: String, aoConcluir: () -> Unit) {
+        val fonte = acoes ?: return
+        val texto = textoBruto.trim()
+        if (!Validacao.textoPost(texto)) { avisar("Texto inválido: no máximo 280 caracteres e sem caracteres de controle."); return }
+        val post = acharPost(postId) ?: return
+        if (texto.isEmpty() && post.imagens.isEmpty()) { avisar("Um post sem imagem precisa de texto."); return }
+        viewModelScope.launch {
+            try {
+                fonte.editarPost(postId, texto)
+                alterarPost(postId) { it.copy(texto = texto, editadoEm = if (texto == it.texto) it.editadoEm else java.time.Instant.ofEpochMilli(agoraMs()).toString()) }
+                aoConcluir()
+            } catch (e: ErroApi) { falhou(e) }
+        }
+    }
+
+    fun excluirPost(postId: String, aoConcluir: () -> Unit) {
+        val fonte = acoes ?: return
+        viewModelScope.launch {
+            try {
+                fonte.removerPost(postId)
+                _estado.update { e -> e.copy(abas = e.abas.mapValues { (_, a) -> a.copy(posts = a.posts.filter { it.id != postId }) }, aviso = "Post excluído.") }
+                aoConcluir()
+            } catch (e: ErroApi) { falhou(e) }
+        }
+    }
+
+    fun denunciar(tipo: String, alvoId: String, motivo: MotivoDenuncia, detalhe: String?, aoConcluir: () -> Unit) {
+        val fonte = acoes ?: return
+        val det = detalhe?.trim()?.takeIf { it.isNotEmpty() }
+        if (det != null && (Validacao.pontos(det) > 300 || !Validacao.textoPost(det))) { avisar("Detalhe inválido: no máximo 300 caracteres."); return }
+        viewModelScope.launch {
+            try {
+                fonte.denunciar(tipo, alvoId, motivo, det)
+                avisar("Denúncia enviada. A administração vai analisar.")
+                aoConcluir()
+            } catch (e: ErroApi) { falhou(e) }
+        }
+    }
+
+    fun avisar(texto: String) = _estado.update { it.copy(aviso = texto) }
+
+    private fun falhou(e: ErroApi) {
+        if (e.tipo == ErroApi.Tipo.SESSAO_EXPIRADA) aoSessaoExpirar()
+        avisar(Mensagens.dePost(e))
+    }
+
+    private fun acharPost(id: String): PostFeed? = _estado.value.abas.values.firstNotNullOfOrNull { a -> a.posts.firstOrNull { it.id == id } }
+
+    private fun alterarPost(id: String, f: (PostFeed) -> PostFeed) {
+        _estado.update { e -> e.copy(abas = e.abas.mapValues { (_, a) -> a.copy(posts = a.posts.map { if (it.id == id) f(it) else it }) }) }
     }
 
     private fun mudar(aba: AbaFeed, f: (EstadoAba) -> EstadoAba) {

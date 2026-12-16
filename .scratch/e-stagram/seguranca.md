@@ -306,3 +306,12 @@ Checklist: (1) acesso, (2) autenticação, (3) entrada/saída, (4) mídia, (5) a
 Projeto `nmgeoffslepvnayrqypt` criado em `sa-east-1` (o primeiro, em us-east-2, foi descartado: região não muda).
 Verificado: 25 migrations aplicadas na ordem do repositório; advisors de segurança só com o esperado (RLS sem política em tabelas acessadas só por função, `pre_cadastro` aberta ao anônimo de propósito, funções `security definer` liberadas só a `authenticated` com validação interna); advisors de performance só com índices ainda sem uso (banco vazio); baldes `posts`, `instants` e `avatares` privados com limites de tamanho; nenhuma tabela pública sem RLS; Edge Functions com Verify JWT desligado e autenticação pelo token do Vault; tokens, VAPID e URLs só no Vault; cron ativo.
 Pendente (só pelo painel, dono): SMTP, modelo "Reset Password", Site URL, MFA TOTP, proteção contra senha vazada (plano Pro), variáveis da Vercel, primeiro admin com 2FA.
+
+## Verificado no ticket 17 (Android: curtir, comentar, menu do post)
+
+- **Controle de acesso (1)**: nenhuma regra no cliente; permissão, limites, janela de 30 min e contadores seguem nas funções do banco (já testadas no RLS da web). O app só esconde botões (Editar/Excluir só no que é do usuário), e isso não é barreira.
+- **Entrada e saída (3)**: ids viram UUID validado antes de ir à rede (teste: `../x` não gera requisição); nome da RPC por lista de caracteres; `tipo` de denúncia só `post`/`comentario`; texto validado (tamanho em pontos de código, sem caracteres de controle, incluindo NUL) e revalidado no banco; comentários e posts renderizados como texto puro (Compose não interpreta HTML).
+- **Vazamento de erro (6)**: do corpo de erro do PostgREST só passa um código da lista fixa; qualquer outro texto vira mensagem genérica (teste com mensagem interna simulada).
+- **Abuso (5)**: botões travados durante o envio (sem duplo toque); comentários paginados; limites de ações no banco (`limite_acoes`, `limite_comentarios`, `limite_denuncias`) com mensagem própria.
+- **Acessibilidade**: alvos de toque ≥ 48dp, rótulos semânticos, diálogos com botão de cancelar.
+- **Residuais**: layout e gestos ainda não vistos em aparelho (sem emulador aqui); a lista de comentários não é salva para o modo offline (só o feed).

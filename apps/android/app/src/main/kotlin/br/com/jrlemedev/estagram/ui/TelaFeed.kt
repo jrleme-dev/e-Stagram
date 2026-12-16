@@ -1,6 +1,13 @@
 package br.com.jrlemedev.estagram.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import br.com.jrlemedev.estagram.design.EstagramBrand
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,7 +41,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -52,7 +58,7 @@ import java.time.format.DateTimeFormatter
 
 /** Aba Início: abas Seguindo/Geral, caixa de publicar e a lista de posts (puxe para atualizar). */
 @Composable
-fun TelaFeed(modelo: FeedViewModel, nome: String, imagens: CarregadorImagens, aoPublicar: () -> Unit) {
+fun TelaFeed(modelo: FeedViewModel, nome: String, imagens: CarregadorImagens, acoes: AcoesCartao, aoPublicar: () -> Unit) {
     val c = LocalCores.current
     val estado by modelo.estado.collectAsState()
     val aba = estado.atual
@@ -79,7 +85,7 @@ fun TelaFeed(modelo: FeedViewModel, nome: String, imagens: CarregadorImagens, ao
                     "Atualizar", modelo::atualizar,
                 )
                 else -> PullToRefreshBox(isRefreshing = puxando && aba.carregando, onRefresh = { puxando = true; modelo.atualizar() }) {
-                    ListaPosts(nome, aba.posts, aba.proximo != null, aba.carregando, aba.erro, imagens, aoPublicar, modelo::carregarMais)
+                    ListaPosts(nome, aba.posts, aba.proximo != null, aba.carregando, aba.erro, imagens, acoes, aoPublicar, modelo::carregarMais)
                 }
             }
         }
@@ -121,7 +127,7 @@ private fun Estado(texto: String, acao: String, aoAcao: () -> Unit) {
 @Composable
 private fun ListaPosts(
     nome: String, posts: List<PostFeed>, temMais: Boolean, carregando: Boolean, erro: String?,
-    imagens: CarregadorImagens, aoPublicar: () -> Unit, aoMais: () -> Unit,
+    imagens: CarregadorImagens, acoes: AcoesCartao, aoPublicar: () -> Unit, aoMais: () -> Unit,
 ) {
     val agora = Instant.now()
     LazyColumn(
@@ -130,7 +136,7 @@ private fun ListaPosts(
         verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s3.dp),
     ) {
         item { CaixaCompartilhar(nome, aoPublicar) }
-        items(posts, key = { it.id }) { CartaoPost(it, agora, imagens) }
+        items(posts, key = { it.id }) { CartaoPost(it, agora, imagens, acoes) }
         item {
             when {
                 carregando -> Box(Modifier.fillMaxWidth().padding(EstagramSpacing.s4.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -141,16 +147,28 @@ private fun ListaPosts(
     }
 }
 
+/** O que o cartão de post pode pedir a quem o hospeda (feed ou tela do post). */
+class AcoesCartao(
+    val aoCurtir: (PostFeed) -> Unit,
+    val aoAbrir: (PostFeed) -> Unit,
+    val aoEditar: (PostFeed) -> Unit,
+    val aoExcluir: (PostFeed) -> Unit,
+    val aoDenunciar: (PostFeed) -> Unit,
+)
+
 @Composable
-private fun CartaoPost(p: PostFeed, agora: Instant, imagens: CarregadorImagens) {
+fun CartaoPost(p: PostFeed, agora: Instant, imagens: CarregadorImagens, acoes: AcoesCartao, abrirAoToque: Boolean = true) {
     val c = LocalCores.current
     val caminhos = p.imagens.take(4).map { it.path }
     // Carrega as imagens deste post quando o cartão aparece (a lista é preguiçosa, então só as visíveis são pedidas).
     val bitmaps by produceState<List<ImageBitmap?>>(List(caminhos.size) { null }, caminhos) {
         if (caminhos.isNotEmpty()) value = imagens.carregar(caminhos, larguraMaxPx = 1080)
     }
+    val forma = RoundedCornerShape(EstagramRadius.md.dp)
     Column(
-        Modifier.fillMaxWidth().background(c.bgSurface, RoundedCornerShape(EstagramRadius.md.dp)).padding(EstagramSpacing.s3.dp),
+        Modifier.fillMaxWidth().background(c.bgSurface, forma).clip(forma)
+            .then(if (abrirAoToque) Modifier.clickable(role = Role.Button, onClickLabel = "Abrir o post e os comentários") { acoes.aoAbrir(p) } else Modifier)
+            .padding(EstagramSpacing.s3.dp),
         verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s3.dp),
     ) {
         Row(verticalAlignment = Alignment.Top) {
@@ -165,24 +183,63 @@ private fun CartaoPost(p: PostFeed, agora: Instant, imagens: CarregadorImagens) 
                     style = MaterialTheme.typography.bodySmall, color = c.textSecondary,
                 )
             }
+            MenuPost(p, agora, acoes)
         }
         // Texto do post é sempre exibido como texto puro (Compose não interpreta HTML nem links).
         if (p.texto.isNotBlank()) Text(p.texto, color = c.textPrimary, style = MaterialTheme.typography.bodyLarge)
         GradeImagens(p.imagens, bitmaps)
-        Row(
-            Modifier.semantics(mergeDescendants = true) { contentDescription = "${p.curtidas} curtidas e ${p.comentarios} comentários" },
-            horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s5.dp), verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Contagem(if (p.euCurti) Icones.CoracaoCheio else Icones.Coracao, p.curtidas, if (p.euCurti) c.socialLike else c.textSecondary)
-            Contagem(Icones.Comentario, p.comentarios, c.textSecondary)
+        Row(horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s3.dp), verticalAlignment = Alignment.CenterVertically) {
+            BotaoContagem(
+                if (p.euCurti) Icones.CoracaoCheio else Icones.Coracao, p.curtidas, if (p.euCurti) c.socialLike else c.textSecondary,
+                rotulo = if (p.euCurti) "Descurtir" else "Curtir", descricao = "${p.curtidas} curtidas",
+            ) { acoes.aoCurtir(p) }
+            BotaoContagem(Icones.Comentario, p.comentarios, c.textSecondary, rotulo = "Ver comentários", descricao = "${p.comentarios} comentários") { acoes.aoAbrir(p) }
         }
     }
 }
 
+/** Menu "…": o autor edita (só na janela de 30 minutos, que o banco confere de novo) e exclui; os outros denunciam. */
 @Composable
-private fun Contagem(icone: androidx.compose.ui.graphics.vector.ImageVector, n: Int, cor: androidx.compose.ui.graphics.Color) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clearAndSetSemantics { }) {
-        Icon(icone, null, tint = cor, modifier = Modifier.size(20.dp))
+private fun MenuPost(p: PostFeed, agora: Instant, acoes: AcoesCartao) {
+    val c = LocalCores.current
+    var aberto by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    Box {
+        Box(
+            Modifier.size(EstagramBrand.targetDp.dp)
+                .clickable(role = Role.Button, onClickLabel = "Abrir as opções do post") { aberto = true },
+            contentAlignment = Alignment.Center,
+        ) { Icon(Icones.Opcoes, null, tint = c.textSecondary, modifier = Modifier.size(22.dp)) }
+        DropdownMenu(expanded = aberto, onDismissRequest = { aberto = false }, containerColor = c.bgSurface) {
+            if (p.ehMeu) {
+                if (podeEditar(p.criadoEm, agora)) {
+                    DropdownMenuItem(text = { Text("Editar", color = c.textPrimary) }, onClick = { aberto = false; acoes.aoEditar(p) })
+                }
+                DropdownMenuItem(text = { Text("Excluir", color = c.statusError) }, onClick = { aberto = false; acoes.aoExcluir(p) })
+            } else {
+                DropdownMenuItem(text = { Text("Denunciar", color = c.textPrimary) }, onClick = { aberto = false; acoes.aoDenunciar(p) })
+            }
+        }
+    }
+}
+
+/** Só uma dica da tela: o banco recusa a edição depois de 30 minutos, com ou sem este botão. */
+internal fun podeEditar(criadoEmIso: String, agora: Instant): Boolean = try {
+    java.time.Duration.between(java.time.OffsetDateTime.parse(criadoEmIso).toInstant(), agora).seconds in 0..30 * 60
+} catch (_: Exception) { false }
+
+@Composable
+private fun BotaoContagem(
+    icone: androidx.compose.ui.graphics.vector.ImageVector, n: Int, cor: androidx.compose.ui.graphics.Color,
+    rotulo: String, descricao: String, aoClicar: () -> Unit,
+) {
+    Row(
+        Modifier.heightIn(min = EstagramBrand.targetDp.dp).clip(RoundedCornerShape(EstagramRadius.sm.dp))
+            .clickable(role = Role.Button, onClickLabel = rotulo, onClick = aoClicar)
+            .padding(horizontal = EstagramSpacing.s2.dp)
+            .semantics(mergeDescendants = true) { contentDescription = descricao },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icone, null, tint = cor, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(EstagramSpacing.s2.dp))
         Text("$n", color = LocalCores.current.textSecondary, style = MaterialTheme.typography.bodyMedium)
     }

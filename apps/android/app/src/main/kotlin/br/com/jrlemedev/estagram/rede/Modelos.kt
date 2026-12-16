@@ -79,6 +79,39 @@ sealed interface ResultadoEntrada {
     ) : ResultadoEntrada
 }
 
+@Serializable
+data class ComentarioApp(
+    val id: String,
+    val texto: String,
+    @SerialName("criado_em") val criadoEm: String,
+    @SerialName("autor_id") val autorId: String,
+    @SerialName("autor_usuario") val autorUsuario: String,
+    @SerialName("autor_nome") val autorNome: String,
+    @SerialName("eh_meu") val ehMeu: Boolean = false,
+)
+
+data class PaginaComentarios(val comentarios: List<ComentarioApp>, val proximo: CursorFeed?)
+
+enum class MotivoDenuncia(val valorApi: String, val rotulo: String) {
+    SPAM("spam", "Spam"),
+    ASSEDIO("assedio", "Assédio ou ofensa"),
+    IMPROPRIO("conteudo_improprio", "Conteúdo impróprio"),
+    DADOS("dados_pessoais", "Dados pessoais expostos"),
+    OUTRO("outro", "Outro motivo"),
+}
+
+/** Ações sobre posts e comentários. Quem decide permissão, janela de edição e limites é o banco. */
+interface FontePosts {
+    suspend fun curtir(postId: String): Int
+    suspend fun descurtir(postId: String): Int
+    suspend fun comentarios(postId: String, cursor: CursorFeed?, tamanho: Int = TAMANHO_PAGINA_FEED): PaginaComentarios
+    suspend fun comentar(id: String, postId: String, texto: String)
+    suspend fun removerComentario(id: String)
+    suspend fun editarPost(id: String, texto: String)
+    suspend fun removerPost(id: String)
+    suspend fun denunciar(tipo: String, alvo: String, motivo: MotivoDenuncia, detalhe: String?)
+}
+
 /** O que o feed precisa da rede. Interface para testar o ViewModel sem servidor. */
 interface FonteFeed {
     suspend fun feed(aba: AbaFeed, cursor: CursorFeed?, tamanho: Int = TAMANHO_PAGINA_FEED): PaginaFeed

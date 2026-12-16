@@ -33,7 +33,7 @@ class SupabaseApi(
     private val armazem: ArmazemSessao,
     private val agoraS: () -> Long = { System.currentTimeMillis() / 1000 },
     permitirHttpEmTeste: Boolean = false,
-) : FonteFeed {
+) : FonteFeed, FontePosts {
     private val base: HttpUrl = baseUrl.toHttpUrl().also {
         require(it.isHttps || permitirHttpEmTeste) { "A URL do Supabase precisa ser https." }
     }
@@ -143,6 +143,65 @@ class SupabaseApi(
         val ultimo = pagina.lastOrNull()
         val proximo = if (linhas.size > tamanho && ultimo != null) CursorFeed(ultimo.criadoEm, ultimo.id) else null
         return PaginaFeed(pagina, proximo)
+    }
+
+    // --- Ações sobre posts e comentários (funções do banco) ---
+
+    private suspend fun rpc(nome: String, corpo: JsonObject): String {
+        require(NOME_RPC.matches(nome))
+        return autenticado { acesso ->
+            requisicao("rest/v1/rpc/$nome").bearer(acesso).post(corpo.toString().toRequestBody(tipoJson)).build()
+        }
+    }
+
+    override suspend fun curtir(postId: String): Int = contagem(rpc("curtir", buildJsonObject { put("p_post", idValido(postId)) }))
+
+    override suspend fun descurtir(postId: String): Int = contagem(rpc("descurtir", buildJsonObject { put("p_post", idValido(postId)) }))
+
+    private fun contagem(bruto: String): Int = bruto.trim().toIntOrNull()?.takeIf { it >= 0 } ?: throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA)
+
+    private fun idValido(id: String): String {
+        if (!UUID.matches(id)) throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA)
+        return id
+    }
+
+    override suspend fun comentarios(postId: String, cursor: CursorFeed?, tamanho: Int): PaginaComentarios {
+        val corpo = buildJsonObject {
+            put("p_post_id", idValido(postId))
+            if (cursor != null) {
+                put("p_cursor_em", JsonPrimitive(cursor.criadoEm))
+                put("p_cursor_id", JsonPrimitive(cursor.id))
+            }
+            put("p_limite", tamanho + 1)
+        }
+        val linhas = decodificar(ListSerializer(ComentarioApp.serializer()), rpc("listar_comentarios", corpo))
+        val pagina = linhas.take(tamanho)
+        val ultimo = pagina.lastOrNull()
+        return PaginaComentarios(pagina, if (linhas.size > tamanho && ultimo != null) CursorFeed(ultimo.criadoEm, ultimo.id) else null)
+    }
+
+    override suspend fun comentar(id: String, postId: String, texto: String) {
+        rpc("comentar", buildJsonObject { put("p_id", idValido(id)); put("p_post_id", idValido(postId)); put("p_texto", texto) })
+    }
+
+    override suspend fun removerComentario(id: String) {
+        rpc("remover_comentario", buildJsonObject { put("p_id", idValido(id)) })
+    }
+
+    override suspend fun editarPost(id: String, texto: String) {
+        rpc("editar_post", buildJsonObject { put("p_id", idValido(id)); put("p_texto", texto) })
+    }
+
+    override suspend fun removerPost(id: String) {
+        rpc("remover_post", buildJsonObject { put("p_id", idValido(id)) })
+    }
+
+    override suspend fun denunciar(tipo: String, alvo: String, motivo: MotivoDenuncia, detalhe: String?) {
+        require(tipo == "post" || tipo == "comentario")
+        rpc("denunciar", buildJsonObject {
+            put("p_tipo", tipo); put("p_alvo", idValido(alvo)); put("p_motivo", motivo.valorApi)
+            if (!detalhe.isNullOrBlank()) put("p_detalhe", detalhe)
+        })
     }
 
     // --- Imagens (Storage) ---
@@ -264,9 +323,16 @@ class SupabaseApi(
         resp.use {
             val texto = lerLimitado(it)
             if (it.isSuccessful) return@use texto
-            throw ErroApi(mapa(it.code) ?: if (it.code == 429) ErroApi.Tipo.LIMITE else ErroApi.Tipo.SERVIDOR)
+            val tipo = mapa(it.code) ?: if (it.code == 429) ErroApi.Tipo.LIMITE else ErroApi.Tipo.SERVIDOR
+            throw ErroApi(tipo, codigoDoBanco(texto))
         }
     }
+
+    /** O banco levanta erros com um código curto ("limite_acoes"); só os de uma lista fixa passam adiante. */
+    private fun codigoDoBanco(texto: String): String? = try {
+        (json.parseToJsonElement(texto) as? JsonObject)?.get("message")?.let { (it as? JsonPrimitive)?.content }
+            ?.takeIf { it in CODIGOS_DO_BANCO }
+    } catch (_: Exception) { null }
 
     // Teto de 2 MB por resposta: um servidor (ou intermediário) mal-intencionado não esgota a memória.
     private fun lerLimitado(resp: Response): String {
@@ -285,6 +351,11 @@ class SupabaseApi(
         private const val MAX_URLS_POR_PEDIDO = 8
         // Caminhos gerados pelo servidor: pastas e arquivo de letras, números, _ e -, com extensão de imagem.
         private val CAMINHO_POST = Regex("^[A-Za-z0-9_-]{1,64}(/[A-Za-z0-9_-]{1,64}){0,3}/[A-Za-z0-9_-]{1,64}\\.(jpg|jpeg|png|webp)$")
+        private val NOME_RPC = Regex("^[a-z_]{3,40}$")
+        val CODIGOS_DO_BANCO = setOf(
+            "limite_acoes", "limite_comentarios", "limite_posts", "limite_denuncias", "janela_expirada", "post_nao_encontrado",
+            "comentario_nao_encontrado", "texto_invalido", "comentario_vazio", "post_vazio", "alvo_nao_encontrado", "denuncia_propria",
+        )
         private val UUID = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
     }
 }

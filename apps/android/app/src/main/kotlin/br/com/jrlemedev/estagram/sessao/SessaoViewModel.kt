@@ -54,12 +54,32 @@ object Mensagens {
     }
 }
 
+/** Mensagens fixas para erros de posts e comentários. Nunca mostram texto vindo do servidor. */
+fun Mensagens.dePost(e: ErroApi): String = when (e.codigo) {
+    "limite_acoes" -> "Muitas ações em pouco tempo. Aguarde um minuto."
+    "limite_comentarios" -> "Você comentou muito em pouco tempo. Aguarde um minuto."
+    "limite_denuncias" -> "Limite de denúncias por hora atingido. Tente mais tarde."
+    "janela_expirada" -> "O prazo de 30 minutos para editar já passou."
+    "post_nao_encontrado" -> "Este post não está mais disponível."
+    "comentario_nao_encontrado" -> "Este comentário não está mais disponível."
+    "alvo_nao_encontrado" -> "Este conteúdo não está mais disponível."
+    "texto_invalido", "comentario_vazio", "post_vazio" -> "Confira o texto: ele não pode ficar vazio nem ter caracteres inválidos."
+    "denuncia_propria" -> "Você não pode denunciar o seu próprio conteúdo."
+    else -> de(e)
+}
+
 object Validacao {
     private val EMAIL = Regex("^[^\\s@]{1,64}@[^\\s@]{1,255}\\.[^\\s@]{2,}$")
     fun email(v: String) = v.length <= 254 && EMAIL.matches(v)
     fun senha(v: String) = v.isNotEmpty() && v.length <= 200
     fun codigoTotp(v: String) = v.length == 6 && v.all { it in '0'..'9' }
     fun normalizarEmail(v: String) = v.trim().lowercase()
+
+    // Mesma regra do banco: pontos de código (não "chars"), sem caracteres de controle além de quebra de linha e tab.
+    private val CONTROLE = Regex("[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F]")
+    fun pontos(v: String) = v.codePointCount(0, v.length)
+    fun textoComentario(v: String): Boolean { val t = v.trim(); return t.isNotEmpty() && pontos(t) <= 500 && !CONTROLE.containsMatchIn(t) }
+    fun textoPost(v: String): Boolean { val t = v.trim(); return pontos(t) <= 280 && !CONTROLE.containsMatchIn(t) }
 }
 
 class SessaoViewModel(
