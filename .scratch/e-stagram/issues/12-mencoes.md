@@ -19,7 +19,7 @@ Viável, com limites. Riscos e respostas:
 - [x] Migrations `mencoes_enum`, `mencoes`, `mencoes_sugerir_volatil` + `supabase/tests/mencoes.test.sql` (TESTES_OK)
 - [x] Unidade (42) e E2E `mencoes.spec.ts` (sugestão por teclado, link, sino, axe, HTML/SQL inertes)
 - [x] Advisors, `npm audit`, lint/typecheck/build
-- [ ] Push de menção em celular real (dono)
+- [x] Push de menção em celular real confirmado em 16/12
 - [x] `push_web.test.sql` reexecutado após a mudança de aridade (TESTES_OK, 16/12)
 
 Segurança: `.scratch/e-stagram/seguranca.md`, seção "Verificado na fatia 12".

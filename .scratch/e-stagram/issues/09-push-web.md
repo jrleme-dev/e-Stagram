@@ -18,6 +18,6 @@ Fase 2, parte 1. Notificações do sistema para a PWA instalada ou aberta no nav
 - [x] Edge Function publicada em DEV, 401/405 sem token
 - [x] Testes de unidade (37) e E2E `push.spec.ts`
 - [x] Advisors tratados, `npm audit` limpo, lint/typecheck/build
-- [ ] Entrega real em celular (dono)
+- [x] Entrega real em celular confirmada pelo dono em 16/12 (seguidor e menção)
 
 Segurança: `.scratch/e-stagram/seguranca.md`, seção "Verificado na fatia 9".
