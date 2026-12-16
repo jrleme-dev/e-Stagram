@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { Avatar, Button, Dialog, EmptyState, ErrorState, Spinner } from "@/components/ui";
+import { Avatar, Button, Dialog, EmptyState, ErrorState, IconButton, IconTrash, Spinner } from "@/components/ui";
 import { BotaoDenunciar } from "@/features/governanca/BotaoDenunciar";
 import { useOnline } from "@/lib/conectividade";
 import { carregarMaisComentarios, enviarComentario, excluirComentario } from "./acoes";
@@ -134,7 +134,7 @@ export function Comentarios({ postId, iniciais, proximo, eu }: Props) {
                 <p className={s.texto2}>{c.texto}</p>
               </div>
               {c.meu ? (
-                <Button variant="ghost" onClick={() => { setErroExcluir(false); setExcluir(c); }} aria-label="Excluir meu comentário">Excluir</Button>
+                <IconButton label="Excluir meu comentário" variant="danger" icon={<IconTrash />} onClick={() => { setErroExcluir(false); setExcluir(c); }} />
               ) : (
                 <BotaoDenunciar tipo="comentario" alvo={c.id} />
               )}
@@ -159,7 +159,7 @@ export function Comentarios({ postId, iniciais, proximo, eu }: Props) {
         acoes={
           <>
             <Button variant="secondary" onClick={() => setExcluir(null)} disabled={excluindo}>Cancelar</Button>
-            <Button variant="danger" onClick={() => void confirmarExclusao()} loading={excluindo}>Excluir</Button>
+            <IconButton label="Excluir" variant="danger" icon={excluindo ? <Spinner /> : <IconTrash />} onClick={() => void confirmarExclusao()} disabled={excluindo} aria-busy={excluindo || undefined} />
           </>
         }
       >

@@ -135,7 +135,7 @@ export function PushConfig() {
               </label>
             ))}
           </fieldset>
-          <div><Button variant="secondary" onClick={() => void desligar()} loading={ocupado}>Desligar neste aparelho</Button></div>
+          <div><Button variant="secondary" onClick={() => void desligar()} loading={ocupado}>Desligar notificações</Button></div>
         </>
       ) : (
         <div><Button onClick={() => void ligar()} loading={ocupado}>Ligar notificações neste aparelho</Button></div>

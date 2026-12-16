@@ -51,6 +51,10 @@
 .iconBtn:hover:not(:disabled) { background: var(--bg-raised); color: var(--text-primary); }
 .iconBtn[aria-pressed="true"] { color: var(--action-link); }
 .iconBtn:disabled { opacity: 0.5; }
+.iconBtnPrimary { background: var(--action-primary); color: var(--action-onPrimary); }
+.iconBtnPrimary:hover:not(:disabled) { background: var(--action-hover); color: var(--action-onPrimary); }
+.iconBtnDanger { color: var(--status-error); }
+.iconBtnDanger:hover:not(:disabled) { background: var(--bg-raised); color: var(--status-error); }
 
 /* ---------- Campos ---------- */
 .field { display: grid; gap: var(--space-2); }

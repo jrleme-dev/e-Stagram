@@ -59,6 +59,18 @@ for (const tema of ["light", "dark"]) {
   }
 }
 
+// Borda em degradê das publicações: cada tom precisa de 3:1 contra o cartão (bg.surface) e contra o fundo (bg.canvas).
+for (const tema of ["light", "dark"]) {
+  for (const cor of t.borderGradient[tema]) {
+    for (const bg of ["bg.surface", "bg.canvas"]) {
+      test(`${tema}: borda em degradê ${cor} sobre ${bg} >= 3:1`, () => {
+        const r = contraste(cor, t.color[bg][tema]);
+        assert.ok(r >= 3, `${r.toFixed(2)}:1`);
+      });
+    }
+  }
+}
+
 test("valores citados na especificação (cores sólidas)", () => {
   const r1 = contraste("#FFFFFF", "#7C3AED");
   const r2 = contraste("#475569", "#F5F6FA");

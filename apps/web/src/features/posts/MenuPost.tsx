@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Button, Dialog } from "@/components/ui";
+import { Button, Dialog, IconButton, IconPencil, IconSave, IconTrash, Spinner } from "@/components/ui";
 import { editarPost, removerPost } from "./acoes";
 import s from "./posts.module.css";
 
@@ -57,8 +57,8 @@ export function MenuPost({ id, texto, podeEditar, aposExcluir }: Props) {
   return (
     <>
       <div className={s.menu}>
-        {podeEditar ? <Button variant="ghost" onClick={abrirEdicao} aria-label="Editar este post">Editar</Button> : null}
-        <Button variant="ghost" onClick={() => { setErro(null); setExcluindo(true); }} aria-label="Excluir este post">Excluir</Button>
+        {podeEditar ? <IconButton label="Editar este post" icon={<IconPencil />} onClick={abrirEdicao} /> : null}
+        <IconButton label="Excluir este post" variant="danger" icon={<IconTrash />} onClick={() => { setErro(null); setExcluindo(true); }} />
       </div>
 
       <Dialog
@@ -68,7 +68,7 @@ export function MenuPost({ id, texto, podeEditar, aposExcluir }: Props) {
         acoes={
           <>
             <Button variant="secondary" onClick={() => setEditando(false)} disabled={pendente}>Cancelar</Button>
-            <Button onClick={salvar} loading={pendente} disabled={n > LIMITE}>Salvar</Button>
+            <IconButton label="Salvar" variant="primary" icon={pendente ? <Spinner /> : <IconSave />} onClick={salvar} disabled={pendente || n > LIMITE} aria-busy={pendente || undefined} />
           </>
         }
       >
@@ -96,7 +96,7 @@ export function MenuPost({ id, texto, podeEditar, aposExcluir }: Props) {
         acoes={
           <>
             <Button variant="secondary" onClick={() => setExcluindo(false)} disabled={pendente}>Cancelar</Button>
-            <Button variant="danger" onClick={excluir} loading={pendente}>Excluir</Button>
+            <IconButton label="Excluir" variant="danger" icon={pendente ? <Spinner /> : <IconTrash />} onClick={excluir} disabled={pendente} aria-busy={pendente || undefined} />
           </>
         }
       >

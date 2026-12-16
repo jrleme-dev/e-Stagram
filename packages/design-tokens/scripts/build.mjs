@@ -20,6 +20,7 @@ function bloco(tema) {
   }
   const brilhos = t.backdrop[tema].map(([pos, cor]) => `radial-gradient(ellipse 65% 60% at ${pos}, ${cor} 0%, transparent 100%)`);
   linhas.push(`  --bg-backdrop: ${brilhos.join(", ")};`);
+  linhas.push(`  --border-gradient: linear-gradient(135deg, ${t.borderGradient[tema].join(", ")});`);
   linhas.push(`  color-scheme: ${tema};`);
   return linhas.join("\n");
 }

@@ -87,7 +87,7 @@ test("desligar neste aparelho; ligar de novo; sair tira o aparelho do banco", as
   await page.goto("/configuracoes");
   await page.getByRole("button", { name: "Ligar notificações neste aparelho" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Neste aparelho: ligadas" })).toBeVisible();
-  await page.getByRole("button", { name: "Desligar neste aparelho" }).click();
+  await page.getByRole("button", { name: "Desligar notificações" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Neste aparelho: desligadas" })).toBeVisible();
   await page.getByRole("button", { name: "Ligar notificações neste aparelho" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Neste aparelho: ligadas" })).toBeVisible();

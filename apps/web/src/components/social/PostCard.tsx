@@ -14,15 +14,15 @@ export function PostCard({ post, detalhe = false }: { post: PostView; detalhe?: 
   const comInteracoes = post.curtidas !== undefined && post.comentarios !== undefined;
   return (
     <Card>
-      <article aria-label={`Publicação de ${autor.nome}`} className={s.post}>
+      <article aria-label={`Publicação de @${autor.usuario}`} className={s.post}>
         <header className={s.postHead}>
           <Avatar nome={autor.nome} size={40} usuario={real ? autor.usuario : undefined} />
           <div className={s.postWho}>
             <p className={s.postName}>
               {real ? (
-                <Link href={`/u/${autor.usuario}`} className={s.autorLink}><strong>{autor.nome}</strong> <span className={s.muted}>@{autor.usuario}</span></Link>
+                <Link href={`/u/${autor.usuario}`} className={s.autorLink}><strong>@{autor.usuario}</strong></Link>
               ) : (
-                <><strong>{autor.nome}</strong> <span className={s.muted}>@{autor.usuario}</span></>
+                <strong>@{autor.usuario}</strong>
               )}
             </p>
             <p className={s.caption}>
@@ -38,7 +38,7 @@ export function PostCard({ post, detalhe = false }: { post: PostView; detalhe?: 
           {post.meu ? (
             <MenuPost id={post.id} texto={post.texto} podeEditar={post.podeEditar ?? false} aposExcluir={detalhe ? "feed" : "atualizar"} />
           ) : real ? (
-            <div style={{ marginLeft: "auto", flexShrink: 0 }}><BotaoDenunciar tipo="post" alvo={post.id} /></div>
+            <div className={s.postAcoes}><BotaoDenunciar tipo="post" alvo={post.id} /></div>
           ) : null}
         </header>
         {/* Texto do usuário é sempre renderizado como texto (React escapa); nunca como HTML. */}
