@@ -21,6 +21,12 @@ import br.com.jrlemedev.estagram.feed.FeedViewModel
 import br.com.jrlemedev.estagram.rede.SupabaseApi
 import br.com.jrlemedev.estagram.sessao.EstadoSessao
 import br.com.jrlemedev.estagram.sessao.SessaoViewModel
+import br.com.jrlemedev.estagram.cache.CacheLocal
+import br.com.jrlemedev.estagram.rede.observarRede
+import br.com.jrlemedev.estagram.sessao.PreferenciasAcesso
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.flow.Flow
+import br.com.jrlemedev.estagram.ui.TelaRecuperarSenha
 import br.com.jrlemedev.estagram.ui.EstagramTema
 import br.com.jrlemedev.estagram.ui.LocalCores
 import br.com.jrlemedev.estagram.ui.TelaBoasVindas
@@ -34,8 +40,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val api = (application as EstagramApp).api
-        val boasVindas = (application as EstagramApp).boasVindas
-        setContent { EstagramTema { Raiz(api, boasVindas) } }
+        val app = application as EstagramApp
+        setContent { EstagramTema { Raiz(api, app.boasVindas, app.acesso, app.cache) } }
     }
 }
 
@@ -45,8 +51,10 @@ private fun <T : ViewModel> fabrica(criar: () -> T) = object : ViewModelProvider
 }
 
 @Composable
-private fun Raiz(api: SupabaseApi, boasVindas: BoasVindasPrefs) {
-    val sessao: SessaoViewModel = viewModel(factory = fabrica { SessaoViewModel(api) })
+private fun Raiz(api: SupabaseApi, boasVindas: BoasVindasPrefs, acesso: PreferenciasAcesso, cache: CacheLocal) {
+    val sessao: SessaoViewModel = viewModel(factory = fabrica { SessaoViewModel(api, acesso, cache) })
+    val contexto = LocalContext.current
+    val conectado: Flow<Boolean> = androidx.compose.runtime.remember { observarRede(contexto) }
     val estado by sessao.estado.collectAsState()
     // Primeira abertura: boas-vindas antes de tudo. Depois, só quando a pessoa pede (botão no feed).
     var mostrarBoasVindas by rememberSaveable { mutableStateOf(!boasVindas.jaViu()) }
@@ -60,11 +68,16 @@ private fun Raiz(api: SupabaseApi, boasVindas: BoasVindasPrefs) {
         when (val e = estado) {
             EstadoSessao.Iniciando -> TelaCarregando()
             is EstadoSessao.SemConexao -> TelaSemConexao(e.tentando, sessao::tentarDeNovo, sessao::sair)
-            is EstadoSessao.Deslogado -> TelaEntrar(e.erro, e.ocupado, sessao::entrar)
+            is EstadoSessao.Deslogado -> TelaEntrar(
+                e.erro, e.ocupado, sessao.emailLembrado.orEmpty(), sessao.lembrarAtivo, sessao::entrar, sessao::abrirRecuperacao,
+            )
+            is EstadoSessao.RecuperarSenha -> TelaRecuperarSenha(e.email, e.erro, e.ocupado, e.enviado, sessao::pedirRecuperacao, sessao::voltarAoLogin)
             is EstadoSessao.PedeMfa -> TelaMfa(e.erro, e.ocupado, sessao::confirmarCodigo, sessao::cancelarMfa)
             is EstadoSessao.Logado -> {
                 // Chave pelo id: trocar de conta cria um feed novo, sem sobrar post da conta anterior.
-                val feed: FeedViewModel = viewModel(key = "feed-${e.perfil.id}", factory = fabrica { FeedViewModel(api, sessao::sair) })
+                val feed: FeedViewModel = viewModel(key = "feed-${e.perfil.id}", factory = fabrica {
+                    FeedViewModel(api, sessao::sair, usuarioId = e.perfil.id, cache = cache, conectado = conectado)
+                })
                 TelaFeed(feed, e.perfil.usuario, sessao::sair, aoVerBoasVindas = { mostrarBoasVindas = true })
             }
         }

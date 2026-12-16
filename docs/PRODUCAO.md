@@ -31,6 +31,7 @@ Seguir `docs/SUPABASE-CONFIG.md` e conferir:
 - [ ] **Site URL** e **Redirect URLs** só com o domínio de produção (sem `localhost` e sem curingas amplos).
 - [ ] **Proteção contra senha vazada** ligada (só Pro).
 - [ ] Limites de taxa de autenticação nos padrões ou mais restritos.
+- [ ] **Recuperação de senha (ticket 14)**: no Supabase, *Authentication → Email Templates → Reset Password*, troque o link por `<a href="{{ .SiteURL }}/redefinir-senha?token_hash={{ .TokenHash }}&type=recovery">Criar nova senha</a>` (o padrão `{{ .ConfirmationURL }}` não chega na página certa). *Site URL* precisa ser o domínio da web. **Sem SMTP próprio o e-mail não chega aos membros** (o SMTP padrão só envia à equipe da organização): configure o SMTP antes de anunciar a recuperação. Teste com uma conta de teste: pedir no app, abrir o link no celular, trocar a senha, entrar com a nova.
 - [ ] **E-mail**: decidir entre manter *Confirm email* desligado (o link do convite já prova a posse) ou configurar um SMTP próprio. O SMTP padrão do Supabase tem limite baixo e não serve para uso real.
 
 ## 3. Vercel

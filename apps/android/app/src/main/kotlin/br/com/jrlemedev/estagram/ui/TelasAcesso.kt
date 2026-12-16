@@ -13,6 +13,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -27,7 +31,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.platform.LocalAutofillManager
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -61,34 +69,104 @@ private fun Erro(texto: String?) {
 }
 
 @Composable
-fun TelaEntrar(erro: String?, ocupado: Boolean, aoEntrar: (String, String) -> Unit) {
+fun TelaEntrar(
+    erro: String?,
+    ocupado: Boolean,
+    emailInicial: String,
+    lembrarInicial: Boolean,
+    aoEntrar: (email: String, senha: String, lembrar: Boolean) -> Unit,
+    aoEsqueceu: (emailDigitado: String) -> Unit,
+) {
     // rememberSaveable só para o e-mail; a senha nunca é salva no estado da instância.
-    var email by rememberSaveable { mutableStateOf("") }
+    var email by rememberSaveable { mutableStateOf(emailInicial) }
+    var lembrar by rememberSaveable { mutableStateOf(lembrarInicial) }
     val senha = androidx.compose.foundation.text.input.rememberTextFieldState()
+    val autofill = LocalAutofillManager.current
+    // Ao entrar, avisa o sistema: ele oferece salvar a senha no gerenciador de senhas (só se "Lembrar" estiver marcado).
+    val enviar = {
+        aoEntrar(email, senha.text.toString(), lembrar)
+        if (lembrar) autofill?.commit()
+    }
     Moldura("Entrar no e-Stagram") {
         OutlinedTextField(
             value = email, onValueChange = { email = it }, label = { Text("E-mail") }, singleLine = true,
-            enabled = !ocupado, modifier = Modifier.fillMaxWidth(),
+            enabled = !ocupado,
+            modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.Username + ContentType.EmailAddress },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next, autoCorrectEnabled = false),
         )
         Spacer(Modifier.height(EstagramSpacing.s3.dp))
         // Campo próprio para senha: o texto não pode ser copiado nem aparece em sugestões do teclado.
         OutlinedSecureTextField(
             state = senha, label = { Text("Senha") },
-            enabled = !ocupado, modifier = Modifier.fillMaxWidth(),
+            enabled = !ocupado,
+            modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.Password },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done, autoCorrectEnabled = false),
-            onKeyboardAction = { if (!ocupado) aoEntrar(email, senha.text.toString()) },
+            onKeyboardAction = { if (!ocupado) enviar() },
+        )
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                .toggleable(value = lembrar, enabled = !ocupado, role = Role.Checkbox, onValueChange = { lembrar = it }),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Checkbox(checked = lembrar, onCheckedChange = null, enabled = !ocupado)
+            Text("Lembrar e-mail e senha", modifier = Modifier.padding(start = EstagramSpacing.s2.dp), color = LocalCores.current.textPrimary)
+        }
+        Text(
+            "O e-mail fica salvo neste aparelho. A senha só é guardada se o gerenciador de senhas do seu Android permitir; o e-Stagram não a grava.",
+            style = MaterialTheme.typography.bodySmall, color = LocalCores.current.textSecondary,
         )
         Erro(erro)
         Spacer(Modifier.height(EstagramSpacing.s5.dp))
-        Button(onClick = { aoEntrar(email, senha.text.toString()) }, enabled = !ocupado, modifier = Modifier.fillMaxWidth()) {
+        Button(onClick = { enviar() }, enabled = !ocupado, modifier = Modifier.fillMaxWidth()) {
             if (ocupado) CircularProgressIndicator(Modifier.height(EstagramSpacing.s5.dp), strokeWidth = 2.dp) else Text("Entrar")
         }
-        Spacer(Modifier.height(EstagramSpacing.s4.dp))
+        TextButton(onClick = { aoEsqueceu(email) }, enabled = !ocupado, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+            Text("Esqueceu a senha?")
+        }
+        Spacer(Modifier.height(EstagramSpacing.s2.dp))
         Text(
             "O e-Stagram é fechado: a conta é criada pelo link de convite que você recebeu, na versão web.",
             style = MaterialTheme.typography.bodySmall, color = LocalCores.current.textSecondary,
         )
+    }
+}
+
+@Composable
+fun TelaRecuperarSenha(
+    emailInicial: String,
+    erro: String?,
+    ocupado: Boolean,
+    enviado: Boolean,
+    aoPedir: (String) -> Unit,
+    aoVoltar: () -> Unit,
+) {
+    var email by rememberSaveable { mutableStateOf(emailInicial) }
+    Moldura("Esqueceu a senha?") {
+        if (enviado) {
+            Text(
+                br.com.jrlemedev.estagram.sessao.Mensagens.RECUPERACAO_ENVIADA,
+                color = LocalCores.current.textPrimary,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+            Spacer(Modifier.height(EstagramSpacing.s5.dp))
+            Button(onClick = aoVoltar, modifier = Modifier.fillMaxWidth()) { Text("Voltar para entrar") }
+            return@Moldura
+        }
+        Text("Digite o e-mail da sua conta. Enviaremos um link para você criar uma senha nova.", color = LocalCores.current.textSecondary)
+        Spacer(Modifier.height(EstagramSpacing.s4.dp))
+        OutlinedTextField(
+            value = email, onValueChange = { email = it }, label = { Text("E-mail") }, singleLine = true,
+            enabled = !ocupado,
+            modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.EmailAddress },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Done, autoCorrectEnabled = false),
+            keyboardActions = KeyboardActions(onDone = { if (!ocupado) aoPedir(email) }),
+        )
+        Erro(erro)
+        Spacer(Modifier.height(EstagramSpacing.s5.dp))
+        Button(onClick = { aoPedir(email) }, enabled = !ocupado, modifier = Modifier.fillMaxWidth()) {
+            if (ocupado) CircularProgressIndicator(Modifier.height(EstagramSpacing.s5.dp), strokeWidth = 2.dp) else Text("Enviar link")
+        }
+        TextButton(onClick = aoVoltar, enabled = !ocupado, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Voltar") }
     }
 }
 

@@ -35,6 +35,10 @@ import br.com.jrlemedev.estagram.feed.Tempo
 import br.com.jrlemedev.estagram.rede.AbaFeed
 import br.com.jrlemedev.estagram.rede.PostFeed
 import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 
 @Composable
 fun TelaFeed(modelo: FeedViewModel, usuario: String, aoSair: () -> Unit, aoVerBoasVindas: () -> Unit) {
@@ -52,6 +56,7 @@ fun TelaFeed(modelo: FeedViewModel, usuario: String, aoSair: () -> Unit, aoVerBo
                 Tab(selected = estado.aba == a, onClick = { modelo.trocarAba(a) }, text = { Text(a.rotulo) })
             }
         }
+        if (aba.offline) AvisoOffline(aba.salvoEmMs, aba.carregando, modelo::atualizar)
         Box(Modifier.fillMaxSize()) {
             when {
                 aba.posts.isEmpty() && aba.carregando -> CircularProgressIndicator(Modifier.align(Alignment.Center))
@@ -63,6 +68,26 @@ fun TelaFeed(modelo: FeedViewModel, usuario: String, aoSair: () -> Unit, aoVerBo
                 else -> ListaPosts(aba.posts, aba.proximo != null, aba.carregando, aba.erro, modelo::carregarMais, modelo::atualizar)
             }
         }
+    }
+}
+
+private val FORMATO_SALVO: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM 'às' HH:mm")
+
+@Composable
+private fun AvisoOffline(salvoEmMs: Long?, carregando: Boolean, aoTentar: () -> Unit) {
+    val c = LocalCores.current
+    val quando = salvoEmMs?.let { FORMATO_SALVO.format(Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault())) }
+    Row(
+        Modifier.fillMaxWidth().background(c.bgSurface).padding(horizontal = EstagramSpacing.s4.dp, vertical = EstagramSpacing.s2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // liveRegion: o leitor de tela avisa que a tela agora mostra posts salvos.
+        Text(
+            "Sem conexão. Mostrando posts salvos" + (quando?.let { " em $it" } ?: "") + ".",
+            style = MaterialTheme.typography.bodySmall, color = c.textSecondary,
+            modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        TextButton(onClick = aoTentar, enabled = !carregando) { Text("Tentar de novo") }
     }
 }
 

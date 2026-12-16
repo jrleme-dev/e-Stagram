@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Cor de fundo do ícone (amostrada da logo). É arte da marca, não cor de componente de UI. -->
+    <color name="ic_launcher_background">#070634</color>
+</resources>

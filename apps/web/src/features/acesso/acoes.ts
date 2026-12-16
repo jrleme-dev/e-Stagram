@@ -7,7 +7,7 @@ import { exigirMembro } from "@/lib/sessao";
 import { destinoSeguro } from "@/lib/rotas";
 import {
   VERSAO_DOCUMENTOS, codigoTotpValido, emailValido, nomeValido, normalizarEmail, normalizarUsuario,
-  senhaValida, textoCampo, usuarioValido,
+  senhaValida, textoCampo, tokenRecuperacaoValido, usuarioValido,
 } from "@/lib/validacao";
 import type { EstadoForm } from "./estado";
 
@@ -174,4 +174,61 @@ export async function revogarConvite(fd: FormData): Promise<void> {
   const supabase = await criarClienteServidor();
   await supabase.rpc("revogar_convite", { p_id: id, p_motivo: null });
   revalidatePath("/admin/convites");
+}
+
+// --- Recuperação de senha ---
+// O app pede o e-mail (Supabase /auth/v1/recover); o modelo do e-mail aponta para /redefinir-senha?token_hash=...
+// A página só mostra o formulário: o token é consumido aqui, no envio (assim leitores de link do e-mail não o gastam).
+
+const JANELA_RECUPERACAO_S = 15 * 60;
+
+type ClaimsAmr = { method?: string; timestamp?: number }[];
+
+// A sessão atual veio de um link de recuperação recente? (amr "otp" há menos de 15 min.)
+// Serve para a 2ª tentativa depois de pedir o código 2FA, quando o token já foi gasto.
+async function temSessaoDeRecuperacao(supabase: Awaited<ReturnType<typeof criarClienteServidor>>): Promise<boolean> {
+  const { data } = await supabase.auth.getClaims();
+  const amr = data?.claims?.amr as ClaimsAmr | undefined;
+  if (!Array.isArray(amr)) return false;
+  const agora = Math.floor(Date.now() / 1000);
+  return amr.some((a) => a?.method === "otp" && typeof a.timestamp === "number" && agora - a.timestamp < JANELA_RECUPERACAO_S);
+}
+
+export async function redefinirSenha(_: EstadoForm, fd: FormData): Promise<EstadoForm> {
+  const token = textoCampo(fd, "token", 200).trim();
+  const senha = textoCampo(fd, "senha", 200);
+  const confirmacao = textoCampo(fd, "confirmacao", 200);
+  const codigo = textoCampo(fd, "codigo", 12).replace(/\s/g, "");
+  const invalido = { erro: "Este link não é válido ou expirou. Peça um novo no aplicativo (Esqueceu a senha?)." };
+
+  if (!tokenRecuperacaoValido(token)) return invalido;
+  if (!senhaValida(senha)) return { erro: "A senha deve ter de 8 a 72 caracteres." };
+  if (senha !== confirmacao) return { erro: "A confirmação da senha não confere." };
+
+  const supabase = await criarClienteServidor();
+  if (!(await temSessaoDeRecuperacao(supabase))) {
+    const { error } = await supabase.auth.verifyOtp({ token_hash: token, type: "recovery" });
+    if (error) return invalido;
+  }
+
+  // Conta com 2FA: o Supabase só troca a senha com sessão aal2. O link do e-mail sozinho não basta.
+  const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
+    if (!codigoTotpValido(codigo)) return { erro: "Sua conta usa 2FA. Digite o código de 6 dígitos do aplicativo.", pedeCodigo: true };
+    const { data: fatores } = await supabase.auth.mfa.listFactors();
+    const fator = fatores?.totp?.[0];
+    if (!fator) return { erro: "Não foi possível validar o 2FA. Peça um novo link.", pedeCodigo: true };
+    const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: fator.id, code: codigo });
+    if (error) return { erro: "Código inválido ou expirado. Confira o relógio do aparelho.", pedeCodigo: true };
+  }
+
+  const { error } = await supabase.auth.updateUser({ password: senha });
+  if (error) {
+    if (error.code === "weak_password") return { erro: "Senha fraca demais. Use uma senha mais longa e menos comum." };
+    if (error.code === "same_password") return { erro: "Escolha uma senha diferente da atual." };
+    return { erro: "Não foi possível trocar a senha. Tente de novo ou peça um novo link." };
+  }
+  // Trocou a senha: derruba a sessão desta página e as de todos os aparelhos. Entra de novo com a senha nova.
+  await supabase.auth.signOut({ scope: "global" });
+  redirect("/entrar?senha_alterada=1");
 }

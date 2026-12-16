@@ -2,17 +2,23 @@ package br.com.jrlemedev.estagram.feed
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.jrlemedev.estagram.cache.CacheLocal
 import br.com.jrlemedev.estagram.rede.AbaFeed
 import br.com.jrlemedev.estagram.rede.CursorFeed
 import br.com.jrlemedev.estagram.rede.ErroApi
+import br.com.jrlemedev.estagram.rede.FonteFeed
 import br.com.jrlemedev.estagram.rede.PostFeed
-import br.com.jrlemedev.estagram.rede.SupabaseApi
 import br.com.jrlemedev.estagram.sessao.Mensagens
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class EstadoAba(
     val posts: List<PostFeed> = emptyList(),
@@ -20,17 +26,46 @@ data class EstadoAba(
     val carregando: Boolean = false,
     val carregouUmaVez: Boolean = false,
     val erro: String? = null,
+    /** true = os posts na tela vêm da cópia local (sem internet); [salvoEmMs] diz de quando ela é. */
+    val offline: Boolean = false,
+    val salvoEmMs: Long? = null,
 )
 
 data class EstadoFeed(val aba: AbaFeed = AbaFeed.SEGUINDO, val abas: Map<AbaFeed, EstadoAba> = emptyMap()) {
     val atual get() = abas[aba] ?: EstadoAba()
 }
 
-class FeedViewModel(private val api: SupabaseApi, private val aoSessaoExpirar: () -> Unit) : ViewModel() {
+/**
+ * Feed com modo offline: mostra primeiro a cópia local (se houver), pede o servidor e troca pela versão nova.
+ * Sem rede, a cópia fica na tela com um aviso; quando a internet volta, atualiza sozinho.
+ * A cópia só guarda a primeira página, e só o servidor decide o que existe: a primeira página nova
+ * substitui a cópia inteira (post apagado ou editado lá some ou muda aqui).
+ */
+class FeedViewModel(
+    private val fonte: FonteFeed,
+    private val aoSessaoExpirar: () -> Unit,
+    private val usuarioId: String = "",
+    private val cache: CacheLocal? = null,
+    conectado: Flow<Boolean> = emptyFlow(),
+    private val agoraMs: () -> Long = System::currentTimeMillis,
+    private val io: CoroutineDispatcher = Dispatchers.IO,
+) : ViewModel() {
     private val _estado = MutableStateFlow(EstadoFeed())
     val estado: StateFlow<EstadoFeed> = _estado.asStateFlow()
 
-    init { carregarPrimeira(AbaFeed.SEGUINDO) }
+    init {
+        carregarPrimeira(AbaFeed.SEGUINDO)
+        // Internet voltou: quem estava vendo a cópia local recebe a versão atual sem precisar pedir.
+        viewModelScope.launch {
+            var anterior: Boolean? = null
+            conectado.collect { agora ->
+                val voltou = agora && anterior == false
+                anterior = agora
+                val aba = _estado.value.aba
+                if (voltou && _estado.value.atual.offline && !_estado.value.atual.carregando) carregarPrimeira(aba)
+            }
+        }
+    }
 
     fun trocarAba(aba: AbaFeed) {
         _estado.update { it.copy(aba = aba) }
@@ -52,8 +87,11 @@ class FeedViewModel(private val api: SupabaseApi, private val aoSessaoExpirar: (
     private fun buscar(aba: AbaFeed, cursor: CursorFeed?, substituir: Boolean) {
         mudar(aba) { it.copy(carregando = true, erro = null) }
         viewModelScope.launch {
+            // Cópia local primeiro (só quando a tela ainda está vazia): o conteúdo aparece sem esperar a rede.
+            if (substituir && _estado.value.abas[aba]?.posts.isNullOrEmpty()) mostrarCopia(aba)
             try {
-                val pagina = api.feed(aba, cursor)
+                val pagina = fonte.feed(aba, cursor)
+                if (substituir) guardarCopia(aba, pagina.posts)
                 mudar(aba) {
                     // Sem repetir post: a lista pode ter mudado entre uma página e outra.
                     val base = if (substituir) emptyList() else it.posts
@@ -63,13 +101,39 @@ class FeedViewModel(private val api: SupabaseApi, private val aoSessaoExpirar: (
                         proximo = pagina.proximo,
                         carregando = false,
                         carregouUmaVez = true,
+                        offline = false,
+                        salvoEmMs = null,
                     )
                 }
             } catch (e: ErroApi) {
-                if (e.tipo == ErroApi.Tipo.SESSAO_EXPIRADA) aoSessaoExpirar()
-                mudar(aba) { it.copy(carregando = false, erro = Mensagens.de(e)) }
+                if (e.tipo == ErroApi.Tipo.SESSAO_EXPIRADA || e.tipo == ErroApi.Tipo.SEM_PERMISSAO) aoSessaoExpirar()
+                mudar(aba) {
+                    // Sem rede e com cópia na tela: mantém a cópia e avisa, em vez de mostrar tela de erro.
+                    if (e.tipo == ErroApi.Tipo.SEM_REDE && it.posts.isNotEmpty() && it.salvoEmMs != null) {
+                        it.copy(carregando = false, carregouUmaVez = true, offline = true)
+                    } else {
+                        it.copy(carregando = false, erro = Mensagens.de(e))
+                    }
+                }
             }
         }
+    }
+
+    private suspend fun mostrarCopia(aba: AbaFeed) {
+        val c = cache ?: return
+        if (usuarioId.isEmpty()) return
+        val salvo = withContext(io) { c.lerFeed(usuarioId, aba, agoraMs()) } ?: return
+        mudar(aba) {
+            // Se a rede respondeu mais rápido que o disco, não sobrescreve com a cópia.
+            if (it.posts.isNotEmpty()) it
+            else it.copy(posts = salvo.posts, proximo = null, offline = false, salvoEmMs = salvo.salvoEmMs)
+        }
+    }
+
+    private suspend fun guardarCopia(aba: AbaFeed, posts: List<PostFeed>) {
+        val c = cache ?: return
+        if (usuarioId.isEmpty()) return
+        withContext(io) { c.gravarFeed(usuarioId, aba, posts, agoraMs()) }
     }
 
     private fun mudar(aba: AbaFeed, f: (EstadoAba) -> EstadoAba) {

@@ -2,6 +2,7 @@ package br.com.jrlemedev.estagram.sessao
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.jrlemedev.estagram.cache.CacheLocal
 import br.com.jrlemedev.estagram.rede.ErroApi
 import br.com.jrlemedev.estagram.rede.Jwt
 import br.com.jrlemedev.estagram.rede.PerfilApp
@@ -18,6 +19,13 @@ sealed interface EstadoSessao {
     data class SemConexao(val tentando: Boolean = false) : EstadoSessao
     data class Deslogado(val erro: String? = null, val ocupado: Boolean = false) : EstadoSessao
     data class PedeMfa(val fatorId: String, val parcial: Sessao, val erro: String? = null, val ocupado: Boolean = false) : EstadoSessao
+    /** Tela "Esqueceu a senha?". [enviado] = o pedido foi aceito (sem dizer se a conta existe). */
+    data class RecuperarSenha(
+        val email: String = "",
+        val erro: String? = null,
+        val ocupado: Boolean = false,
+        val enviado: Boolean = false,
+    ) : EstadoSessao
     data class Logado(val perfil: PerfilApp) : EstadoSessao
 }
 
@@ -33,6 +41,8 @@ object Mensagens {
     const val EMAIL_INVALIDO = "Digite um e-mail válido."
     const val SENHA_VAZIA = "Digite a senha."
     const val CODIGO_FORMATO = "Digite os 6 dígitos do aplicativo."
+    /** Igual para conta existente ou não: não revela quem tem conta. */
+    const val RECUPERACAO_ENVIADA = "Se existir uma conta com esse e-mail, enviamos um link para criar uma nova senha. Abra o e-mail neste celular e toque no link. Confira também a caixa de spam."
 
     fun de(e: ErroApi) = when (e.tipo) {
         ErroApi.Tipo.CREDENCIAIS -> CREDENCIAIS
@@ -52,7 +62,16 @@ object Validacao {
     fun normalizarEmail(v: String) = v.trim().lowercase()
 }
 
-class SessaoViewModel(private val api: SupabaseApi) : ViewModel() {
+class SessaoViewModel(
+    private val api: SupabaseApi,
+    private val acesso: PreferenciasAcesso = PreferenciasAcessoEmMemoria(),
+    private val cache: CacheLocal? = null,
+    private val agoraMs: () -> Long = System::currentTimeMillis,
+) : ViewModel() {
+    /** Para a tela de entrada: e-mail salvo e estado da caixa "Lembrar". */
+    val emailLembrado: String? get() = acesso.emailLembrado()
+    val lembrarAtivo: Boolean get() = acesso.lembrarAtivo()
+
     private val _estado = MutableStateFlow<EstadoSessao>(EstadoSessao.Iniciando)
     val estado: StateFlow<EstadoSessao> = _estado.asStateFlow()
 
@@ -64,14 +83,17 @@ class SessaoViewModel(private val api: SupabaseApi) : ViewModel() {
         viewModelScope.launch { concluirEntrada(aoFalharSemRede = true) }
     }
 
-    fun entrar(emailBruto: String, senha: String) {
+    fun entrar(emailBruto: String, senha: String, lembrar: Boolean = false) {
         val email = Validacao.normalizarEmail(emailBruto)
         if (!Validacao.email(email)) { _estado.value = EstadoSessao.Deslogado(Mensagens.EMAIL_INVALIDO); return }
         if (!Validacao.senha(senha)) { _estado.value = EstadoSessao.Deslogado(Mensagens.SENHA_VAZIA); return }
         _estado.value = EstadoSessao.Deslogado(ocupado = true)
         viewModelScope.launch {
             try {
-                when (val r = api.entrar(email, senha)) {
+                val r = api.entrar(email, senha)
+                // Senha aceita: só agora vale lembrar (ou esquecer) o e-mail.
+                if (lembrar) acesso.lembrar(email) else acesso.esquecer()
+                when (r) {
                     is ResultadoEntrada.PrecisaMfa -> _estado.value = EstadoSessao.PedeMfa(r.fatorId, r.parcial)
                     is ResultadoEntrada.Pronto -> { api.guardar(r.sessao); concluirEntrada(aoFalharSemRede = false) }
                 }
@@ -98,11 +120,41 @@ class SessaoViewModel(private val api: SupabaseApi) : ViewModel() {
 
     fun cancelarMfa() { _estado.value = EstadoSessao.Deslogado() }
 
+    fun abrirRecuperacao(emailDigitado: String = "") {
+        _estado.value = EstadoSessao.RecuperarSenha(email = emailDigitado.trim().take(254))
+    }
+
+    fun voltarAoLogin() { _estado.value = EstadoSessao.Deslogado() }
+
+    fun pedirRecuperacao(emailBruto: String) {
+        val email = Validacao.normalizarEmail(emailBruto)
+        if (!Validacao.email(email)) { _estado.value = EstadoSessao.RecuperarSenha(emailBruto.take(254), Mensagens.EMAIL_INVALIDO); return }
+        _estado.value = EstadoSessao.RecuperarSenha(email, ocupado = true)
+        viewModelScope.launch {
+            _estado.value = try {
+                api.recuperarSenha(email)
+                EstadoSessao.RecuperarSenha(email, enviado = true)
+            } catch (e: ErroApi) {
+                when (e.tipo) {
+                    ErroApi.Tipo.SEM_REDE, ErroApi.Tipo.LIMITE -> EstadoSessao.RecuperarSenha(email, Mensagens.de(e))
+                    // Qualquer outra falha do servidor vira a mesma resposta: não revela se a conta existe.
+                    else -> EstadoSessao.RecuperarSenha(email, enviado = true)
+                }
+            }
+        }
+    }
+
     fun sair() {
         viewModelScope.launch {
-            api.sair()
+            encerrar()
             _estado.value = EstadoSessao.Deslogado()
         }
+    }
+
+    /** Toda saída da conta apaga também a cópia local (SQLite): nada da conta fica no aparelho. */
+    private suspend fun encerrar() {
+        api.sair()
+        cache?.limparTudo()
     }
 
     /** O banco manda: perfil precisa estar ativo, e administrador só entra com 2FA (aal2). */
@@ -113,20 +165,39 @@ class SessaoViewModel(private val api: SupabaseApi) : ViewModel() {
             when {
                 !perfil.ativo -> recusar(Mensagens.INDISPONIVEL)
                 perfil.admin && aal != "aal2" -> recusar(Mensagens.ADMIN_SEM_2FA)
-                else -> _estado.value = EstadoSessao.Logado(perfil)
+                else -> {
+                    cache?.gravarPerfil(perfil.id, perfil, agoraMs())
+                    _estado.value = EstadoSessao.Logado(perfil)
+                }
             }
         } catch (e: ErroApi) {
             when {
-                e.tipo == ErroApi.Tipo.SEM_REDE && aoFalharSemRede -> _estado.value = EstadoSessao.SemConexao()
-                e.tipo == ErroApi.Tipo.SESSAO_EXPIRADA -> { api.sair(); _estado.value = EstadoSessao.Deslogado(Mensagens.EXPIRADA) }
+                e.tipo == ErroApi.Tipo.SEM_REDE && aoFalharSemRede -> entrarOffline()
+                e.tipo == ErroApi.Tipo.SESSAO_EXPIRADA -> { encerrar(); _estado.value = EstadoSessao.Deslogado(Mensagens.EXPIRADA) }
                 e.tipo == ErroApi.Tipo.SEM_PERMISSAO -> recusar(Mensagens.INDISPONIVEL)
-                else -> { api.sair(); _estado.value = EstadoSessao.Deslogado(Mensagens.de(e)) }
+                else -> { encerrar(); _estado.value = EstadoSessao.Deslogado(Mensagens.de(e)) }
             }
         }
     }
 
+    /**
+     * Sem internet ao abrir o app: se esta conta já foi validada neste aparelho (perfil salvo, ativo e, para
+     * administrador, com sessão aal2), abre com a cópia local. Senão, tela "Sem conexão".
+     * Nada é liberado que o servidor não tenha liberado antes; ao voltar a rede, o servidor confere de novo.
+     */
+    private fun entrarOffline() {
+        val s = api.sessaoAtual
+        val perfil = s?.let { cache?.lerPerfil(it.usuarioId, agoraMs()) }
+        val aal = s?.let { Jwt.nivelAal(it.acesso) }
+        _estado.value = when {
+            perfil == null || !perfil.ativo -> EstadoSessao.SemConexao()
+            perfil.admin && aal != "aal2" -> EstadoSessao.SemConexao()
+            else -> EstadoSessao.Logado(perfil)
+        }
+    }
+
     private suspend fun recusar(mensagem: String) {
-        api.sair()
+        encerrar()
         _estado.value = EstadoSessao.Deslogado(mensagem)
     }
 

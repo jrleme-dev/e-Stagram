@@ -38,3 +38,9 @@ test("rotas do modo offline e da instalação são públicas, e nunca viram dest
   assert.equal(rotaPublica("/offline/x"), false);
   assert.equal(rotaPublica("/feed"), false);
 });
+
+test("/redefinir-senha é pública (link do e-mail) e nunca vira destino de redirecionamento", () => {
+  assert.equal(rotaPublica("/redefinir-senha"), true);
+  assert.equal(destinoSeguro("/redefinir-senha?token_hash=x"), "/");
+  assert.equal(rotaPublica("/redefinir-senha/x"), false);
+});

@@ -37,3 +37,8 @@ export function textoCampo(fd: FormData, nome: string, max = 500): string {
   const v = fd.get(nome);
   return typeof v === "string" ? v.slice(0, max) : "";
 }
+
+// Token do link de recuperação (token_hash do Supabase): só caracteres seguros e tamanho plausível.
+export function tokenRecuperacaoValido(v: unknown): v is string {
+  return typeof v === "string" && /^[A-Za-z0-9_-]{16,128}$/.test(v);
+}

@@ -13,6 +13,12 @@ Pré-requisitos: JDK 17+, Android SDK (plataforma 37.2) e Node (para gerar os to
 Não edite cor literal nos componentes: só os tokens (`EstagramLightColors` / `EstagramDarkColors`).
 O projeto Supabase usado é o **dev**. Segredos nunca ficam no repositório; `google-services.json` e chaves de assinatura estão no `.gitignore`.
 
+## Recursos do app
+
+- **Ícone**: adaptativo + monocromático em `app/src/main/res/mipmap-*`; arte da Play Store em `play/icone-512.png`.
+- **Modo offline**: cópia local cifrada em SQLite (`cache/`); detalhes e limites em `.scratch/e-stagram/issues/14-android-icone-offline-acesso.md`.
+- **Entrar**: "Lembrar e-mail e senha" (só o e-mail fica no app; a senha vai ao gerenciador de senhas do Android) e "Esqueceu a senha?" (o link do e-mail abre a página web de redefinição).
+
 ## Testes
 
 - `./gradlew :app:testDebugUnitTest`: testes de unidade com servidor falso (rodam no CI).

@@ -32,7 +32,7 @@ class SupabaseApi(
     private val armazem: ArmazemSessao,
     private val agoraS: () -> Long = { System.currentTimeMillis() / 1000 },
     permitirHttpEmTeste: Boolean = false,
-) {
+) : FonteFeed {
     private val base: HttpUrl = baseUrl.toHttpUrl().also {
         require(it.isHttps || permitirHttpEmTeste) { "A URL do Supabase precisa ser https." }
     }
@@ -61,6 +61,15 @@ class SupabaseApi(
         // Só fator TOTP já verificado conta: fator não confirmado não protege a conta.
         val fator = token.user?.factors?.firstOrNull { it.tipo == "totp" && it.status == "verified" }
         return if (fator != null) ResultadoEntrada.PrecisaMfa(fator.id, sessao) else ResultadoEntrada.Pronto(sessao)
+    }
+
+    /**
+     * Pede o e-mail de recuperação de senha. O Supabase responde 200 exista a conta ou não (não revela
+     * quem tem conta); o link do e-mail abre a página web /redefinir-senha, onde a senha nova é gravada.
+     */
+    suspend fun recuperarSenha(email: String) {
+        val corpo = buildJsonObject { put("email", email) }
+        executar(requisicao("auth/v1/recover").post(corpo.toString().toRequestBody(tipoJson)).build()) { null }
     }
 
     /** Confirma o código de 6 dígitos do aplicativo e devolve a sessão de nível 2 (aal2). */
@@ -116,7 +125,7 @@ class SupabaseApi(
         return decodificar(ListSerializer(PerfilApp.serializer()), linhas).firstOrNull() ?: throw ErroApi(ErroApi.Tipo.SEM_PERMISSAO)
     }
 
-    suspend fun feed(aba: AbaFeed, cursor: CursorFeed?, tamanho: Int = TAMANHO_PAGINA): PaginaFeed {
+    override suspend fun feed(aba: AbaFeed, cursor: CursorFeed?, tamanho: Int): PaginaFeed {
         val corpo: JsonObject = buildJsonObject {
             put("p_aba", aba.valorApi)
             if (cursor != null) {

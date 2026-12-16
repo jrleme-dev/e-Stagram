@@ -2,6 +2,8 @@
 export type EstadoForm = {
   erro?: string;
   campos?: Partial<Record<string, string>>;
+  // redefinição de senha: a conta usa 2FA e falta o código
+  pedeCodigo?: boolean;
   // 2FA: dados do fator recém-criado
   fatorId?: string;
   qr?: string;

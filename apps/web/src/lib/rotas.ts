@@ -1,7 +1,8 @@
 // Rotas públicas (sem sessão) e validação de redirecionamento (anti open redirect).
 // /offline, /manifest.webmanifest e /sw.js são públicos: o navegador os busca sem sessão (instalação e modo offline).
+// /redefinir-senha recebe o link de recuperação enviado por e-mail (o token vai na URL; a página não mostra dado de conta).
 // Nenhum deles contém dado de conta.
-const PUBLICAS_EXATAS = new Set(["/entrar", "/termos", "/privacidade", "/offline", "/manifest.webmanifest", "/sw.js"]);
+const PUBLICAS_EXATAS = new Set(["/entrar", "/termos", "/privacidade", "/offline", "/manifest.webmanifest", "/sw.js", "/redefinir-senha"]);
 const PUBLICAS_PREFIXO = ["/convite/"];
 
 export function rotaPublica(caminho: string): boolean {

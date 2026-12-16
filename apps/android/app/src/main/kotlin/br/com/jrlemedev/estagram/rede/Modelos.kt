@@ -75,3 +75,10 @@ sealed interface ResultadoEntrada {
         val parcial: br.com.jrlemedev.estagram.sessao.Sessao,
     ) : ResultadoEntrada
 }
+
+/** O que o feed precisa da rede. Interface para testar o ViewModel sem servidor. */
+interface FonteFeed {
+    suspend fun feed(aba: AbaFeed, cursor: CursorFeed?, tamanho: Int = TAMANHO_PAGINA_FEED): PaginaFeed
+}
+
+const val TAMANHO_PAGINA_FEED = 20

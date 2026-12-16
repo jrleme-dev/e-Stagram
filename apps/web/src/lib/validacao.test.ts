@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { emailValido, usuarioValido, senhaValida, codigoTotpValido, normalizarUsuario, nomeValido } from "./validacao.ts";
+import { emailValido, usuarioValido, senhaValida, codigoTotpValido, normalizarUsuario, nomeValido, tokenRecuperacaoValido } from "./validacao.ts";
 
 test("usuario", () => {
   for (const ok of ["junior.leme", "ab_", "a_b", "bob.silva_1", "a".repeat(30)]) assert.ok(usuarioValido(ok), ok);
@@ -21,4 +21,12 @@ test("senha e totp e nome", () => {
   assert.ok(codigoTotpValido("012345"));
   for (const ruim of ["12345", "1234567", "12345a", " 12345", undefined]) assert.ok(!codigoTotpValido(ruim), String(ruim));
   assert.ok(nomeValido("Ana") && !nomeValido("   ") && !nomeValido("a".repeat(61)));
+});
+
+test("tokenRecuperacaoValido aceita só token_hash plausível", () => {
+  assert.equal(tokenRecuperacaoValido("a".repeat(32)), true);
+  assert.equal(tokenRecuperacaoValido("abc_DEF-123456789012"), true);
+  for (const ruim of ["", "curto", "a".repeat(129), "../../etc/passwd" + "a".repeat(20), "a b".repeat(10), "x".repeat(20) + "\n", null, undefined, 42]) {
+    assert.equal(tokenRecuperacaoValido(ruim), false, String(ruim));
+  }
 });

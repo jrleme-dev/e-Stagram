@@ -3,7 +3,12 @@ package br.com.jrlemedev.estagram
 import android.app.Application
 import br.com.jrlemedev.estagram.boasvindas.BoasVindasPrefs
 import br.com.jrlemedev.estagram.rede.SupabaseApi
+import br.com.jrlemedev.estagram.cache.CacheLocal
+import br.com.jrlemedev.estagram.cache.CacheSqlite
+import br.com.jrlemedev.estagram.cache.CifraKeystore
 import br.com.jrlemedev.estagram.sessao.ArmazemKeystore
+import br.com.jrlemedev.estagram.sessao.PreferenciasAcesso
+import br.com.jrlemedev.estagram.sessao.PreferenciasAcessoSp
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
@@ -12,10 +17,16 @@ class EstagramApp : Application() {
         private set
     lateinit var boasVindas: BoasVindasPrefs
         private set
+    lateinit var acesso: PreferenciasAcesso
+        private set
+    lateinit var cache: CacheLocal
+        private set
 
     override fun onCreate() {
         super.onCreate()
         boasVindas = BoasVindasPrefs(this)
+        acesso = PreferenciasAcessoSp(this)
+        cache = CacheSqlite(this, CifraKeystore())
         val http = OkHttpClient.Builder()
             .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)
