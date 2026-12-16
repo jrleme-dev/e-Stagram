@@ -10,15 +10,15 @@ export const MOTIVOS_DENUNCIA = [
 export type MotivoDenuncia = (typeof MOTIVOS_DENUNCIA)[number]["valor"];
 export const ROTULO_MOTIVO: Record<string, string> = Object.fromEntries(MOTIVOS_DENUNCIA.map((m) => [m.valor, m.rotulo]));
 
-export type TipoAlvo = "post" | "comentario" | "perfil";
-export const ROTULO_ALVO: Record<TipoAlvo, string> = { post: "Post", comentario: "Comentário", perfil: "Perfil" };
+export type TipoAlvo = "post" | "comentario" | "perfil" | "instant";
+export const ROTULO_ALVO: Record<TipoAlvo, string> = { post: "Post", comentario: "Comentário", perfil: "Perfil", instant: "Instant" };
 
 export const LIMITE_DETALHE = 300;
 export const MOTIVO_ADMIN_MIN = 3;
 export const MOTIVO_ADMIN_MAX = 300;
 
 export const ehMotivoDenuncia = (v: unknown): v is MotivoDenuncia => MOTIVOS_DENUNCIA.some((m) => m.valor === v);
-export const ehTipoAlvo = (v: unknown): v is TipoAlvo => v === "post" || v === "comentario" || v === "perfil";
+export const ehTipoAlvo = (v: unknown): v is TipoAlvo => v === "post" || v === "comentario" || v === "perfil" || v === "instant";
 
 export type AcaoMembro = "suspender" | "reativar" | "desativar" | "anonimizar";
 export const ACOES_MEMBRO: Record<AcaoMembro, { rotulo: string; texto: string; variante: "secondary" | "danger" }> = {

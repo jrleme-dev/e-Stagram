@@ -23,3 +23,10 @@ O teste "excluir minha conta" só roda com `E2E_EXCLUIR=1`, apaga a conta de tes
 Os testes "pwa e offline" usam o Chrome de verdade (`E2E_CHANNEL=chrome`): conferem manifest, ícones e `/sw.js` públicos, instalabilidade (o aviso `in-incognito` do Playwright é ignorado), que o Cache Storage só tem estáticos e `/offline`, o feed salvo offline (só texto, sem erro de console), o bloqueio de escrita e a limpeza ao sair. O axe também cobre `/offline`.
 O teste de notificações só roda com `E2E_NOTIFICACOES=1` e exige 2 notificações não lidas criadas antes por SQL (admin seguindo e comentando); sem isso, não ligue a variável.
 Limpeza no fim (peça a confirmação ao dono, são `delete`): `delete from public.curtida where post_id in (select id from public.post where texto like 'E2E seed %'); delete from public.denuncia; delete from public.post where texto like 'E2E seed %'; delete from public.convite where usuario_reservado like 'e2e%';`.
+
+## Instants (fatia 7)
+
+`e2e/instants.spec.ts` só roda com `E2E_INSTANTS=1` (mais `E2E_EMAIL`, `E2E_SENHA` e `E2E_CHANNEL=chrome`). Usa a câmera falsa do Chrome (`--use-fake-device-for-media-stream`).
+Antes: a conta de teste e o admin precisam se seguir (seguidores mútuos), por SQL: `insert into public.seguidor (seguidor_id, seguido_id) values (<teste>, <admin>), (<admin>, <teste>);`.
+O teste "abrir" só roda com `E2E_INSTANTS_ABRIR=1`: primeiro rode os 3 primeiros testes (eles enviam um Instant), depois inclua a conta de teste como destinatária desse Instant por SQL (`insert into public.instant_destinatario (instant_id, destinatario_id) select id, autor_id from public.instant where autor_id = <teste> and desfeito_em is null`) e rode de novo com a variável ligada. O banco não proíbe o autor ser destinatário; é só o jeito de testar a abertura com uma conta.
+Limpeza (confirmação do dono): `delete from public.instant where autor_id = <teste>; delete from public.seguidor where seguidor_id in (<teste>) or seguido_id in (<teste>);` e os arquivos do balde `instants` expiram pela limpeza (ou são removidos pela API).

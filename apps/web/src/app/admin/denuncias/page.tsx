@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Badge, EmptyState, ErrorState } from "@/components/ui";
 import { quandoAbsoluto } from "@/features/feed/tempo";
+import { VerDenunciado } from "@/features/instants/VerDenunciado";
 import { ResolverDenuncia } from "@/features/governanca/ResolverDenuncia";
 import { listarDenuncias } from "@/features/governanca/dados";
 import { ROTULO_ALVO, ROTULO_MOTIVO, type DenunciaAdmin } from "@/features/governanca/tipos";
@@ -19,6 +20,14 @@ const ABAS = [
 function Alvo({ d }: { d: DenunciaAdmin }) {
   if (d.tipo === "perfil") {
     return <p>Perfil de <strong>{d.alvo_nome}</strong> <span className={s.meta}>@{d.alvo_usuario}</span>{d.trecho ? <q className={s.trecho} style={{ display: "block", marginTop: 8 }}>{d.trecho}</q> : null}</p>;
+  }
+  if (d.tipo === "instant") {
+    return (
+      <>
+        <p>Instant de <strong>{d.alvo_nome}</strong> <span className={s.meta}>@{d.alvo_usuario}</span></p>
+        {d.removido ? <p className={s.removido}>Conteúdo já removido ou expirado.</p> : <><p className={s.trecho}>Legenda: {d.trecho}</p><VerDenunciado id={d.alvo_id} /></>}
+      </>
+    );
   }
   return (
     <>

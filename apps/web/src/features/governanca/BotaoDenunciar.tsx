@@ -13,7 +13,7 @@ const MENSAGENS: Record<Exclude<ResultadoDenuncia, { ok: true }>["motivo"], stri
   invalido: "Confira o motivo e o texto (até 300 caracteres, sem caracteres de controle).",
   indisponivel: "Não foi possível enviar agora. Tente de novo.",
 };
-const ROTULO_ALVO: Record<TipoAlvo, string> = { post: "este post", comentario: "este comentário", perfil: "este perfil" };
+const ROTULO_ALVO: Record<TipoAlvo, string> = { post: "este post", comentario: "este comentário", perfil: "este perfil", instant: "este Instant" };
 
 // Conta por pontos de código Unicode, igual ao banco.
 const contar = (t: string) => Array.from(t).length;

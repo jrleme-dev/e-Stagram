@@ -4,6 +4,7 @@ import { buscarPagina } from "@/features/feed/dados";
 import { FeedLista } from "@/features/feed/FeedLista";
 import { abaValida, COOKIE_ABA, type AbaFeed } from "@/features/feed/tipos";
 import { ErrorState } from "@/components/ui";
+import { CartaoInstants } from "@/features/instants/CartaoInstants";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 
 export const metadata: Metadata = { title: "Início" };
@@ -23,5 +24,10 @@ export default async function FeedPage({ searchParams }: PageProps<"/feed">) {
   const uid = claims?.claims?.sub;
   if (!pagina) return <ErrorState titulo="Não foi possível carregar o feed" texto="Atualize a página em instantes." />;
   if (!uid) return <ErrorState titulo="Não foi possível carregar o feed" texto="Atualize a página em instantes." />;
-  return <FeedLista key={`${aba}-${desde}`} aba={aba} iniciais={pagina.posts} proximo={pagina.proximo} desde={desde} uid={uid} />;
+  return (
+    <>
+      <CartaoInstants />
+      <FeedLista key={`${aba}-${desde}`} aba={aba} iniciais={pagina.posts} proximo={pagina.proximo} desde={desde} uid={uid} />
+    </>
+  );
 }

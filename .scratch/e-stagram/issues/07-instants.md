@@ -1,6 +1,6 @@
 # 07 — Instants (visualização única)
 Depende de: 02, 03, 04 (seguir mútuo, notificações), 05 (denúncias e auditoria).
-Status: **aprovado pelo dono em 15/12/2026, a implementar depois da fatia 6.** Decisões do dono: igual ao Instagram; destinatários = seguidores mútuos; resposta só com reação de emoji; entra como fatia 7.
+Status: **implementado em 16/12/2026 (dev), aguardando o dono.** Aprovado pelo dono em 15/12/2026. Decisões do dono: igual ao Instagram; destinatários = seguidores mútuos; resposta só com reação de emoji; entra como fatia 7.
 
 Referência: o recurso "Instants" lançado pelo Instagram em maio de 2026 (foto feita na hora, enviada a um grupo pequeno, some depois de vista, expira em 24 h, sem edição, legenda opcional, desfazer logo após enviar).
 

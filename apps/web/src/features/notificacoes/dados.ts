@@ -2,11 +2,12 @@ import "server-only";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { quandoAbsoluto, quandoRelativo } from "@/features/feed/tempo";
 import { codificarTempo, decodificarTempo } from "@/features/interacoes/cursor";
+import { emojiDaReacao, rotuloDaReacao } from "@/features/instants/tipos";
 import { TAMANHO_NOTIFICACOES, type NotificacaoView, type PaginaNotificacoes } from "./tipos";
 
 type Linha = {
   id: string;
-  tipo: "seguidor" | "curtida" | "comentario" | "moderacao";
+  tipo: "seguidor" | "curtida" | "comentario" | "moderacao" | "instant" | "reacao_instant";
   qtd: number;
   criado_em: string;
   lida: boolean;
@@ -34,6 +35,13 @@ function montar(l: Linha, agora: Date): NotificacaoView {
       };
     case "comentario":
       return { ...base, frase: `${nome} comentou no seu post`, trecho: l.comentario_trecho ?? undefined, href: l.post_id ? `/post/${l.post_id}#comentarios` : undefined };
+    case "instant":
+      return { ...base, frase: l.qtd > 1 ? `${nome} enviou ${l.qtd} Instants para você` : `${nome} enviou um Instant para você`, href: "/instants" };
+    case "reacao_instant": {
+      // O banco guarda só o código da reação; a frase é montada aqui (lista fixa, nada vindo do usuário).
+      const emoji = emojiDaReacao(l.texto);
+      return { ...base, frase: emoji ? `${nome} reagiu ao seu Instant: ${emoji} (${rotuloDaReacao(l.texto)})` : `${nome} reagiu ao seu Instant`, href: "/instants" };
+    }
     default:
       return { ...base, frase: l.texto ?? "Aviso da administração", href: l.post_id ? `/post/${l.post_id}` : undefined };
   }

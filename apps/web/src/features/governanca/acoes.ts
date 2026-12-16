@@ -109,11 +109,15 @@ async function esvaziarArquivos(supabase: Awaited<ReturnType<typeof criarCliente
   for (let rodada = 0; rodada < 60; rodada++) {
     const { data, error } = await supabase.rpc("listar_arquivos_membro", { p_perfil: perfil });
     if (error) return error.message.includes("estado_invalido") ? "estado" : "falha";
-    const caminhos = (data ?? []) as string[];
-    if (caminhos.length === 0) return "ok";
-    for (let i = 0; i < caminhos.length; i += 100) {
-      const { error: e } = await supabase.storage.from("posts").remove(caminhos.slice(i, i + 100));
-      if (e) return "falha";
+    // Cada linha é um arquivo de um dos baldes (posts ou instants).
+    const linhas = (data ?? []) as Array<{ balde: string; caminho: string }>;
+    if (linhas.length === 0) return "ok";
+    for (const balde of ["posts", "instants"] as const) {
+      const caminhos = linhas.filter((l) => l.balde === balde).map((l) => l.caminho);
+      for (let i = 0; i < caminhos.length; i += 100) {
+        const { error: e } = await supabase.storage.from(balde).remove(caminhos.slice(i, i + 100));
+        if (e) return "falha";
+      }
     }
   }
   return "falha";
