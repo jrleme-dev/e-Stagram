@@ -1,0 +1,174 @@
+package br.com.jrlemedev.estagram.ui
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import br.com.jrlemedev.estagram.design.EstagramBrand
+import br.com.jrlemedev.estagram.design.EstagramRadius
+import br.com.jrlemedev.estagram.design.EstagramSpacing
+import br.com.jrlemedev.estagram.rede.ImagemFeed
+
+fun iniciais(nome: String): String {
+    val partes = nome.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+    val a = partes.firstOrNull()?.first()?.toString() ?: "?"
+    val b = if (partes.size > 1) partes.last().first().toString() else ""
+    return (a + b).uppercase()
+}
+
+/** Avatar de iniciais sobre o degradê da marca (a foto de perfil ainda não vem para o app). Decorativo. */
+@Composable
+fun AvatarIniciais(nome: String, tamanho: Dp = 40.dp) {
+    val c = LocalCores.current
+    Box(
+        Modifier.size(tamanho).clip(CircleShape).background(Brush.linearGradient(c.marca)).clearAndSetSemantics { },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(iniciais(nome), color = c.actionOnPrimary, fontWeight = FontWeight.Bold, fontSize = (tamanho.value * 0.38f).sp)
+    }
+}
+
+/**
+ * Grade de imagens do post (mesma regra da web): 1 inteira; 2 lado a lado; 3 com a primeira alta; 4 em 2x2.
+ * Sem a imagem carregada (ou sem rede), mostra um bloco neutro do degradê da marca.
+ */
+@Composable
+fun GradeImagens(imagens: List<ImagemFeed>, bitmaps: List<ImageBitmap?>) {
+    val n = imagens.size.coerceAtMost(4)
+    if (n == 0) return
+    val c = LocalCores.current
+    val folga = 4.dp
+    @Composable
+    fun Bloco(i: Int, modifier: Modifier) {
+        val rotulo = imagens[i].alt ?: "Imagem ${i + 1} de $n da publicação"
+        val bmp = bitmaps.getOrNull(i)
+        if (bmp != null) {
+            Image(bmp, rotulo, modifier.background(c.bgRaised), contentScale = ContentScale.Crop)
+        } else {
+            Box(modifier.background(Brush.linearGradient(c.marca)).alpha(0.35f).semantics { contentDescription = rotulo })
+        }
+    }
+    Box(Modifier.fillMaxWidth().aspectRatio(1.6f).clip(RoundedCornerShape(EstagramRadius.md.dp))) {
+        when (n) {
+            1 -> Bloco(0, Modifier.fillMaxSize())
+            2 -> Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(folga)) {
+                Bloco(0, Modifier.weight(1f).fillMaxSize()); Bloco(1, Modifier.weight(1f).fillMaxSize())
+            }
+            3 -> Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(folga)) {
+                Bloco(0, Modifier.weight(1f).fillMaxSize())
+                Column(Modifier.weight(1f).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(folga)) {
+                    Bloco(1, Modifier.weight(1f).fillMaxWidth()); Bloco(2, Modifier.weight(1f).fillMaxWidth())
+                }
+            }
+            else -> Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(folga)) {
+                Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(folga)) {
+                    Bloco(0, Modifier.weight(1f).fillMaxSize()); Bloco(1, Modifier.weight(1f).fillMaxSize())
+                }
+                Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(folga)) {
+                    Bloco(2, Modifier.weight(1f).fillMaxSize()); Bloco(3, Modifier.weight(1f).fillMaxSize())
+                }
+            }
+        }
+    }
+}
+
+/** Caixa "O que você quer compartilhar?" no topo do feed. Abre a tela de publicar. */
+@Composable
+fun CaixaCompartilhar(nome: String, aoAbrir: () -> Unit) {
+    val c = LocalCores.current
+    Row(
+        Modifier.fillMaxWidth().background(c.bgSurface, RoundedCornerShape(EstagramRadius.md.dp)).padding(EstagramSpacing.s3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AvatarIniciais(nome, 40.dp)
+        Spacer(Modifier.width(EstagramSpacing.s3.dp))
+        Row(
+            Modifier.weight(1f).heightIn(min = EstagramBrand.targetDp.dp)
+                .border(1.5.dp, Brush.linearGradient(c.bordaDegrade), RoundedCornerShape(EstagramRadius.sm.dp))
+                .clip(RoundedCornerShape(EstagramRadius.sm.dp))
+                .clickable(role = Role.Button, onClickLabel = "Escrever uma publicação", onClick = aoAbrir)
+                .padding(horizontal = EstagramSpacing.s3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("O que você quer compartilhar?", color = c.textMuted, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            Icon(Icones.Imagem, null, tint = c.textSecondary, modifier = Modifier.size(22.dp))
+        }
+    }
+}
+
+enum class Destino(val rotulo: String, val icone: ImageVector) {
+    INICIO("Início", Icones.Inicio),
+    PESSOAS("Pessoas", Icones.Pessoas),
+    PUBLICAR("Publicar", Icones.Mais),
+    NOTIFICACOES("Notificações", Icones.Sino),
+    PERFIL("Perfil", Icones.Pessoa),
+}
+
+/** Barra inferior com os cinco destinos (docs/design/UI-UX-v1.0.md): Publicar é o botão de ação em destaque. */
+@Composable
+fun BarraInferior(atual: Destino, aoEscolher: (Destino) -> Unit) {
+    val c = LocalCores.current
+    Column(Modifier.fillMaxWidth().background(c.bgSurface)) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(c.borderSubtle))
+        Row(Modifier.fillMaxWidth().navigationBarsPadding().height(64.dp), verticalAlignment = Alignment.CenterVertically) {
+            Destino.entries.forEach { d ->
+                val ativo = d == atual
+                Column(
+                    Modifier.weight(1f).fillMaxSize()
+                        .selectable(selected = ativo, role = Role.Tab, onClick = { aoEscolher(d) }),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    if (d == Destino.PUBLICAR) {
+                        Box(
+                            Modifier.size(44.dp).background(c.actionPrimary, RoundedCornerShape(EstagramRadius.md.dp))
+                                .semantics { contentDescription = d.rotulo },
+                            contentAlignment = Alignment.Center,
+                        ) { Icon(d.icone, null, tint = c.actionOnPrimary, modifier = Modifier.size(24.dp)) }
+                    } else {
+                        val cor = if (ativo) c.actionLink else c.textSecondary
+                        Icon(d.icone, null, tint = cor, modifier = Modifier.size(24.dp))
+                        Text(d.rotulo, color = cor, fontSize = 11.sp, fontWeight = if (ativo) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+                    }
+                }
+            }
+        }
+    }
+}

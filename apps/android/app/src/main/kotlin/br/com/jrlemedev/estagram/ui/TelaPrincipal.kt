@@ -1,0 +1,133 @@
+package br.com.jrlemedev.estagram.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import br.com.jrlemedev.estagram.design.EstagramBrand
+import br.com.jrlemedev.estagram.design.EstagramSpacing
+import br.com.jrlemedev.estagram.feed.FeedViewModel
+import br.com.jrlemedev.estagram.rede.CarregadorImagens
+import br.com.jrlemedev.estagram.rede.PerfilApp
+
+/**
+ * Estrutura do app depois do login (UI-UX v1.0): topo com a marca e o avatar (menu da conta), conteúdo do destino
+ * escolhido e barra inferior com Início, Pessoas, Publicar, Notificações e Perfil.
+ * Só o Início está pronto no Android; os outros destinos avisam e apontam para a versão web.
+ */
+@Composable
+fun TelaPrincipal(
+    perfil: PerfilApp, feed: FeedViewModel, imagens: CarregadorImagens,
+    aoSair: () -> Unit, aoVerBoasVindas: () -> Unit,
+) {
+    val c = LocalCores.current
+    var destino by rememberSaveable { mutableStateOf(Destino.INICIO) }
+    Column(Modifier.fillMaxSize().background(c.bgCanvas).safeDrawingPadding()) {
+        TopoApp(perfil, aoVerBoasVindas, aoSair)
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            when (destino) {
+                Destino.INICIO -> TelaFeed(feed, perfil.nome, imagens) { destino = Destino.PUBLICAR }
+                Destino.PERFIL -> TelaPerfilResumo(perfil, aoVerBoasVindas, aoSair)
+                Destino.PESSOAS -> EmBreve("Pessoas", "Em breve no app. Por enquanto, descubra e siga pessoas na versão web.")
+                Destino.PUBLICAR -> EmBreve("Publicar", "Em breve no app. Por enquanto, publique textos e imagens na versão web.")
+                Destino.NOTIFICACOES -> EmBreve("Notificações", "Em breve no app. Por enquanto, veja seus avisos na versão web.")
+            }
+        }
+        BarraInferior(destino) { destino = it }
+    }
+}
+
+@Composable
+private fun TopoApp(perfil: PerfilApp, aoAjuda: () -> Unit, aoSair: () -> Unit) {
+    val c = LocalCores.current
+    var aberto by remember { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth().height(56.dp).padding(horizontal = EstagramSpacing.s4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.weight(1f)) { LogoCompleto(32.dp) }
+        Box {
+            Box(
+                Modifier.size(EstagramBrand.targetDp.dp)
+                    .clickable(role = Role.Button, onClickLabel = "Abrir o menu da conta de @${perfil.usuario}") { aberto = true },
+                contentAlignment = Alignment.Center,
+            ) { AvatarIniciais(perfil.nome, 36.dp) }
+            DropdownMenu(expanded = aberto, onDismissRequest = { aberto = false }, containerColor = c.bgSurface) {
+                DropdownMenuItem(
+                    text = { Text("@${perfil.usuario}", color = c.textSecondary) }, onClick = { aberto = false }, enabled = false,
+                )
+                DropdownMenuItem(
+                    text = { Text("Ajuda", color = c.textPrimary) },
+                    leadingIcon = { Icon(Icones.Info, null, tint = c.textSecondary) },
+                    onClick = { aberto = false; aoAjuda() },
+                )
+                DropdownMenuItem(
+                    text = { Text("Desconectar", color = c.textPrimary) },
+                    leadingIcon = { Icon(Icones.Sair, null, tint = c.textSecondary) },
+                    onClick = { aberto = false; aoSair() },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmBreve(titulo: String, texto: String) {
+    val c = LocalCores.current
+    Column(
+        Modifier.fillMaxSize().padding(EstagramSpacing.s6.dp),
+        verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(titulo, style = MaterialTheme.typography.headlineSmall, color = c.textPrimary, modifier = Modifier.semantics { heading() })
+        Spacer(Modifier.height(EstagramSpacing.s3.dp))
+        Text(texto, color = c.textSecondary)
+    }
+}
+
+@Composable
+private fun TelaPerfilResumo(perfil: PerfilApp, aoAjuda: () -> Unit, aoSair: () -> Unit) {
+    val c = LocalCores.current
+    Column(
+        Modifier.fillMaxSize().padding(EstagramSpacing.s6.dp),
+        verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s3.dp), horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Spacer(Modifier.height(EstagramSpacing.s4.dp))
+        AvatarIniciais(perfil.nome, 80.dp)
+        Text(perfil.nome, style = MaterialTheme.typography.headlineSmall, color = c.textPrimary, modifier = Modifier.semantics { heading() })
+        Text("@${perfil.usuario}", color = c.textSecondary)
+        Spacer(Modifier.height(EstagramSpacing.s4.dp))
+        Text("Edição de perfil, foto e 2FA: em breve no app. Por enquanto, use a versão web.", color = c.textSecondary)
+        Spacer(Modifier.height(EstagramSpacing.s4.dp))
+        OutlinedButton(onClick = aoAjuda, modifier = Modifier.fillMaxWidth().heightIn(min = EstagramBrand.targetDp.dp)) { Text("Ajuda") }
+        Button(onClick = aoSair, modifier = Modifier.fillMaxWidth().heightIn(min = EstagramBrand.targetDp.dp)) { Text("Desconectar") }
+    }
+}

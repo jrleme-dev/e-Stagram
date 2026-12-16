@@ -14,6 +14,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -144,6 +145,52 @@ class SupabaseApi(
         return PaginaFeed(pagina, proximo)
     }
 
+    // --- Imagens (Storage) ---
+
+    /**
+     * URLs assinadas de curta duração para imagens de posts (bucket privado "posts"). Devolve só as que o servidor
+     * assinou, e só se apontarem para este mesmo projeto e bucket (nada de URL de fora vira download).
+     */
+    suspend fun urlsAssinadasDePosts(caminhos: List<String>): Map<String, String> {
+        val validos = caminhos.filter { CAMINHO_POST.matches(it) }.distinct().take(MAX_URLS_POR_PEDIDO)
+        if (validos.isEmpty()) return emptyMap()
+        val corpo = buildJsonObject {
+            put("expiresIn", VALIDADE_URL_S)
+            put("paths", kotlinx.serialization.json.JsonArray(validos.map { JsonPrimitive(it) }))
+        }
+        val bruto = autenticado { acesso ->
+            requisicao("storage/v1/object/sign/posts").bearer(acesso).post(corpo.toString().toRequestBody(tipoJson)).build()
+        }
+        val itens = decodificar(ListSerializer(AssinaturaJson.serializer()), bruto)
+        val saida = HashMap<String, String>()
+        for (i in itens) {
+            val caminho = i.path ?: continue
+            val relativo = i.url ?: continue
+            if (caminho !in validos || !relativo.startsWith("/object/sign/posts/")) continue
+            val url = base.newBuilder().addPathSegments("storage/v1").build().toString().trimEnd('/') + relativo
+            val ok = url.toHttpUrlOrNull()
+            if (ok != null && ok.host == base.host && ok.isHttps == base.isHttps) saida[caminho] = url
+        }
+        return saida
+    }
+
+    /** Baixa uma imagem por URL assinada (já vem com o token na URL). Teto de 8 MB. */
+    suspend fun baixarImagem(url: String): ByteArray = withContext(Dispatchers.IO) {
+        val u = url.toHttpUrlOrNull()
+        if (u == null || u.host != base.host || u.isHttps != base.isHttps) throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA)
+        val resp = try {
+            http.newCall(Request.Builder().url(u).header("Accept", "image/*").get().build()).execute()
+        } catch (_: IOException) {
+            throw ErroApi(ErroApi.Tipo.SEM_REDE)
+        }
+        resp.use {
+            if (!it.isSuccessful) throw ErroApi(ErroApi.Tipo.SERVIDOR)
+            val fonte = it.body.source()
+            if (fonte.request(LIMITE_IMAGEM + 1)) throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA)
+            fonte.readByteArray()
+        }
+    }
+
     // --- Internos ---
 
     private suspend fun sessaoValida(): Sessao {
@@ -233,6 +280,11 @@ class SupabaseApi(
         const val TAMANHO_PAGINA = 20
         private const val MARGEM_RENOVACAO_S = 60L
         private const val LIMITE_RESPOSTA = 2L * 1024 * 1024
+        private const val LIMITE_IMAGEM = 8L * 1024 * 1024
+        private const val VALIDADE_URL_S = 300
+        private const val MAX_URLS_POR_PEDIDO = 8
+        // Caminhos gerados pelo servidor: pastas e arquivo de letras, números, _ e -, com extensão de imagem.
+        private val CAMINHO_POST = Regex("^[A-Za-z0-9_-]{1,64}(/[A-Za-z0-9_-]{1,64}){0,3}/[A-Za-z0-9_-]{1,64}\\.(jpg|jpeg|png|webp)$")
         private val UUID = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
     }
 }

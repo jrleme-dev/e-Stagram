@@ -22,6 +22,9 @@ internal data class FatorJson(
 )
 
 @Serializable
+internal data class AssinaturaJson(val path: String? = null, @SerialName("signedURL") val url: String? = null)
+
+@Serializable
 internal data class DesafioJson(val id: String)
 
 @Serializable

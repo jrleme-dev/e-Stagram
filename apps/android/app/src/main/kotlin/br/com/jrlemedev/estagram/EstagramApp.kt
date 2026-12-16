@@ -6,6 +6,7 @@ import br.com.jrlemedev.estagram.rede.SupabaseApi
 import br.com.jrlemedev.estagram.cache.CacheLocal
 import br.com.jrlemedev.estagram.cache.CacheSqlite
 import br.com.jrlemedev.estagram.cache.CifraKeystore
+import br.com.jrlemedev.estagram.rede.CarregadorImagens
 import br.com.jrlemedev.estagram.sessao.ArmazemKeystore
 import br.com.jrlemedev.estagram.sessao.PreferenciasAcesso
 import br.com.jrlemedev.estagram.sessao.PreferenciasAcessoSp
@@ -16,6 +17,8 @@ class EstagramApp : Application() {
     lateinit var api: SupabaseApi
         private set
     lateinit var boasVindas: BoasVindasPrefs
+        private set
+    lateinit var imagens: CarregadorImagens
         private set
     lateinit var acesso: PreferenciasAcesso
         private set
@@ -39,5 +42,6 @@ class EstagramApp : Application() {
             http = http,
             armazem = ArmazemKeystore(this),
         )
+        imagens = CarregadorImagens(api)
     }
 }

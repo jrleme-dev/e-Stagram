@@ -91,6 +91,17 @@ ${kotlinTema("dark")}
 object EstagramSpacing {
 ${t.space.map((v, i) => `    val s${i + 1} = ${v}`).join("\n")}
 }
+
+object EstagramRadius {
+${Object.entries(t.radius).map(([k, v]) => `    val ${k} = ${v}`).join("\n")}
+}
+
+object EstagramBrand {
+    val gradient = listOf(${t.brand.gradient.map(argb).join(", ")})
+    val borderGradientLight = listOf(${t.borderGradient.light.map(argb).join(", ")})
+    val borderGradientDark = listOf(${t.borderGradient.dark.map(argb).join(", ")})
+    const val targetDp = ${t.target.android}
+}
 `;
 writeFileSync(join(saida, "Tokens.kt"), kt);
 console.log("tokens: dist/tokens.css e dist/Tokens.kt gerados");

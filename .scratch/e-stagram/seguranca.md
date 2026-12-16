@@ -283,3 +283,13 @@ Checklist: (1) acesso, (2) autenticação, (3) entrada/saída, (4) mídia, (5) a
 - **Auditoria (9)**: nenhuma ação administrativa nova.
 - **Testes**: Android 48 de unidade (+1 ao vivo, ignorado sem conta) (recuperação, lembrar, abrir offline, cópia por conta e validade, sincronização ao voltar a rede, saída apaga a cópia); web 44 de unidade + E2E `redefinir-senha` (token falso é recusado no Supabase real, sem detalhes) com axe WCAG 2.2 AA.
 - **Residuais**: (a) o caminho feliz da redefinição (token real) e a entrega do e-mail **não foram testados**: dependem do modelo de e-mail e do SMTP do Supabase, que só o dono configura; (b) o SMTP padrão do Supabase só envia a e-mails da própria equipe e com limite muito baixo: sem SMTP próprio o membro **não recebe** o link; (c) `CacheSqlite`, Keystore e preenchimento automático não rodam em teste de unidade (sem aparelho): conferir a mão; (d) perfil salvo pode mostrar por alguns instantes uma conta já suspensa enquanto o aparelho está sem internet; (e) a conta que perde o e-mail perde a recuperação (não há método alternativo, por desenho); (f) a web ainda não tem o link "Esqueci minha senha" no login, só o app.
+
+
+## Verificado no ticket 15 (Android: layout mobile e imagens dos posts)
+
+- **Acesso/mídia (1, 4)**: imagens só por URL assinada de 5 min, pedida com o token da pessoa (a política do Storage continua decidindo). O app só aceita caminho no formato gerado pelo servidor (`pasta/pasta/n.webp`, sem `..`, espaço ou esquema), no máximo 8 por pedido; descarta qualquer URL devolvida que não seja deste mesmo projeto, bucket `posts` e esquema (SSRF/URL de fora, testado). Download com teto de 8 MB; decodificação recusa imagem inválida ou acima de ~25 megapixels e reduz por amostragem.
+- **Privacidade (8)**: imagens ficam **só em memória** (24 MB) e são apagadas ao sair da conta; nada de imagem em disco. O modo offline continua guardando só texto (cifrado).
+- **Entrada/saída (3)**: texto e `alt` do autor aparecem como texto puro; sem WebView nem HTML.
+- **Dependências (7)**: nenhuma nova (ícones são vetores próprios com os mesmos traços da web).
+- **Testes**: 53 de unidade (inclui URLs assinadas, host de fora, resposta enorme, ícones montam, destinos); lint e release ok.
+- **Residuais**: (a) layout e gestos não foram vistos em aparelho (sem emulador no ambiente); (b) imagens não ficam salvas para o modo offline (viram bloco neutro); (c) a URL assinada de 5 min pode expirar em listas longas abertas por muito tempo (a imagem volta a ser pedida ao rolar de volta, pois o cache em memória a guarda só enquanto couber).

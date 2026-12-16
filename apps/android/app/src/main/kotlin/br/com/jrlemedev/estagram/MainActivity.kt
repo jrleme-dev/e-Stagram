@@ -32,7 +32,7 @@ import br.com.jrlemedev.estagram.ui.LocalCores
 import br.com.jrlemedev.estagram.ui.TelaBoasVindas
 import br.com.jrlemedev.estagram.ui.TelaCarregando
 import br.com.jrlemedev.estagram.ui.TelaEntrar
-import br.com.jrlemedev.estagram.ui.TelaFeed
+import br.com.jrlemedev.estagram.ui.TelaPrincipal
 import br.com.jrlemedev.estagram.ui.TelaMfa
 import br.com.jrlemedev.estagram.ui.TelaSemConexao
 
@@ -41,7 +41,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val api = (application as EstagramApp).api
         val app = application as EstagramApp
-        setContent { EstagramTema { Raiz(api, app.boasVindas, app.acesso, app.cache) } }
+        setContent { EstagramTema { Raiz(api, app.boasVindas, app.acesso, app.cache, app.imagens) } }
     }
 }
 
@@ -51,11 +51,13 @@ private fun <T : ViewModel> fabrica(criar: () -> T) = object : ViewModelProvider
 }
 
 @Composable
-private fun Raiz(api: SupabaseApi, boasVindas: BoasVindasPrefs, acesso: PreferenciasAcesso, cache: CacheLocal) {
+private fun Raiz(api: SupabaseApi, boasVindas: BoasVindasPrefs, acesso: PreferenciasAcesso, cache: CacheLocal, imagens: br.com.jrlemedev.estagram.rede.CarregadorImagens) {
     val sessao: SessaoViewModel = viewModel(factory = fabrica { SessaoViewModel(api, acesso, cache) })
     val contexto = LocalContext.current
     val conectado: Flow<Boolean> = androidx.compose.runtime.remember { observarRede(contexto) }
     val estado by sessao.estado.collectAsState()
+    // Saiu da conta: as imagens que estavam na memória vão embora junto.
+    androidx.compose.runtime.LaunchedEffect(estado is EstadoSessao.Deslogado) { if (estado is EstadoSessao.Deslogado) imagens.limpar() }
     // Primeira abertura: boas-vindas antes de tudo. Depois, só quando a pessoa pede (botão no feed).
     var mostrarBoasVindas by rememberSaveable { mutableStateOf(!boasVindas.jaViu()) }
     if (mostrarBoasVindas) {
@@ -78,7 +80,7 @@ private fun Raiz(api: SupabaseApi, boasVindas: BoasVindasPrefs, acesso: Preferen
                 val feed: FeedViewModel = viewModel(key = "feed-${e.perfil.id}", factory = fabrica {
                     FeedViewModel(api, sessao::sair, usuarioId = e.perfil.id, cache = cache, conectado = conectado)
                 })
-                TelaFeed(feed, e.perfil.usuario, sessao::sair, aoVerBoasVindas = { mostrarBoasVindas = true })
+                TelaPrincipal(e.perfil, feed, imagens, sessao::sair, aoVerBoasVindas = { mostrarBoasVindas = true })
             }
         }
     }

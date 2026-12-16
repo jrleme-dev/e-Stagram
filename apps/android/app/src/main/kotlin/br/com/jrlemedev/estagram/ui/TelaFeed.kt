@@ -4,56 +4,69 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Tab
 import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import br.com.jrlemedev.estagram.design.EstagramRadius
 import br.com.jrlemedev.estagram.design.EstagramSpacing
 import br.com.jrlemedev.estagram.feed.FeedViewModel
 import br.com.jrlemedev.estagram.feed.Tempo
 import br.com.jrlemedev.estagram.rede.AbaFeed
+import br.com.jrlemedev.estagram.rede.CarregadorImagens
 import br.com.jrlemedev.estagram.rede.PostFeed
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
 
+/** Aba Início: abas Seguindo/Geral, caixa de publicar e a lista de posts (puxe para atualizar). */
 @Composable
-fun TelaFeed(modelo: FeedViewModel, usuario: String, aoSair: () -> Unit, aoVerBoasVindas: () -> Unit) {
+fun TelaFeed(modelo: FeedViewModel, nome: String, imagens: CarregadorImagens, aoPublicar: () -> Unit) {
     val c = LocalCores.current
     val estado by modelo.estado.collectAsState()
     val aba = estado.atual
-    Column(Modifier.fillMaxSize().background(c.bgCanvas).safeDrawingPadding()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = EstagramSpacing.s4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("e-Stagram", style = MaterialTheme.typography.titleLarge, color = c.textPrimary, modifier = Modifier.weight(1f))
-            TextButton(onClick = aoVerBoasVindas) { Text("Ajuda") }
-            TextButton(onClick = aoSair) { Text("Sair (@$usuario)") }
-        }
-        PrimaryTabRow(selectedTabIndex = AbaFeed.entries.indexOf(estado.aba), containerColor = c.bgCanvas) {
+    // O indicador de "puxar para atualizar" só aparece no gesto, não ao carregar mais posts.
+    var puxando by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(aba.carregando) { if (!aba.carregando) puxando = false }
+    Column(Modifier.fillMaxSize().background(c.bgCanvas)) {
+        PrimaryTabRow(selectedTabIndex = AbaFeed.entries.indexOf(estado.aba), containerColor = c.bgCanvas, contentColor = c.actionLink) {
             AbaFeed.entries.forEach { a ->
-                Tab(selected = estado.aba == a, onClick = { modelo.trocarAba(a) }, text = { Text(a.rotulo) })
+                Tab(
+                    selected = estado.aba == a, onClick = { modelo.trocarAba(a) },
+                    text = { Text(a.rotulo) },
+                    selectedContentColor = c.textPrimary, unselectedContentColor = c.textSecondary,
+                )
             }
         }
         if (aba.offline) AvisoOffline(aba.salvoEmMs, aba.carregando, modelo::atualizar)
@@ -65,7 +78,9 @@ fun TelaFeed(modelo: FeedViewModel, usuario: String, aoSair: () -> Unit, aoVerBo
                     if (estado.aba == AbaFeed.SEGUINDO) "Você ainda não segue ninguém, ou ninguém postou. Veja a aba Geral." else "Ainda não há posts.",
                     "Atualizar", modelo::atualizar,
                 )
-                else -> ListaPosts(aba.posts, aba.proximo != null, aba.carregando, aba.erro, modelo::carregarMais, modelo::atualizar)
+                else -> PullToRefreshBox(isRefreshing = puxando && aba.carregando, onRefresh = { puxando = true; modelo.atualizar() }) {
+                    ListaPosts(nome, aba.posts, aba.proximo != null, aba.carregando, aba.erro, imagens, aoPublicar, modelo::carregarMais)
+                }
             }
         }
     }
@@ -105,12 +120,17 @@ private fun Estado(texto: String, acao: String, aoAcao: () -> Unit) {
 
 @Composable
 private fun ListaPosts(
-    posts: List<PostFeed>, temMais: Boolean, carregando: Boolean, erro: String?, aoMais: () -> Unit, aoAtualizar: () -> Unit,
+    nome: String, posts: List<PostFeed>, temMais: Boolean, carregando: Boolean, erro: String?,
+    imagens: CarregadorImagens, aoPublicar: () -> Unit, aoMais: () -> Unit,
 ) {
     val agora = Instant.now()
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(EstagramSpacing.s3.dp), verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s3.dp)) {
-        item { TextButton(onClick = aoAtualizar, enabled = !carregando) { Text("Atualizar") } }
-        items(posts, key = { it.id }) { CartaoPost(it, agora) }
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = EstagramSpacing.s3.dp, vertical = EstagramSpacing.s3.dp),
+        verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s3.dp),
+    ) {
+        item { CaixaCompartilhar(nome, aoPublicar) }
+        items(posts, key = { it.id }) { CartaoPost(it, agora, imagens) }
         item {
             when {
                 carregando -> Box(Modifier.fillMaxWidth().padding(EstagramSpacing.s4.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -122,34 +142,48 @@ private fun ListaPosts(
 }
 
 @Composable
-private fun CartaoPost(p: PostFeed, agora: Instant) {
+private fun CartaoPost(p: PostFeed, agora: Instant, imagens: CarregadorImagens) {
     val c = LocalCores.current
+    val caminhos = p.imagens.take(4).map { it.path }
+    // Carrega as imagens deste post quando o cartão aparece (a lista é preguiçosa, então só as visíveis são pedidas).
+    val bitmaps by produceState<List<ImageBitmap?>>(List(caminhos.size) { null }, caminhos) {
+        if (caminhos.isNotEmpty()) value = imagens.carregar(caminhos, larguraMaxPx = 1080)
+    }
     Column(
-        Modifier.fillMaxWidth().background(c.bgSurface, RoundedCornerShape(EstagramSpacing.s3.dp)).padding(EstagramSpacing.s4.dp),
+        Modifier.fillMaxWidth().background(c.bgSurface, RoundedCornerShape(EstagramRadius.md.dp)).padding(EstagramSpacing.s3.dp),
+        verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s3.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(p.autorNome, style = MaterialTheme.typography.titleSmall, color = c.textPrimary)
-            Spacer(Modifier.padding(horizontal = EstagramSpacing.s1.dp))
-            Text("@${p.autorUsuario}", style = MaterialTheme.typography.bodySmall, color = c.textMuted)
-            Spacer(Modifier.weight(1f))
-            Text(Tempo.relativo(p.criadoEm, agora), style = MaterialTheme.typography.bodySmall, color = c.textMuted)
+        Row(verticalAlignment = Alignment.Top) {
+            AvatarIniciais(p.autorNome, 40.dp)
+            Spacer(Modifier.width(EstagramSpacing.s3.dp))
+            Column(Modifier.weight(1f)) {
+                // Só o @usuário, como na web (o nome fica no perfil).
+                Text("@${p.autorUsuario}", style = MaterialTheme.typography.titleSmall, color = c.textPrimary)
+                val cargo = p.autorCargo?.let { "$it · " }.orEmpty()
+                Text(
+                    cargo + Tempo.relativo(p.criadoEm, agora) + if (p.editadoEm != null) " · editado" else "",
+                    style = MaterialTheme.typography.bodySmall, color = c.textSecondary,
+                )
+            }
         }
-        p.autorCargo?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.textSecondary) }
-        Spacer(Modifier.height(EstagramSpacing.s2.dp))
         // Texto do post é sempre exibido como texto puro (Compose não interpreta HTML nem links).
-        Text(p.texto, color = c.textPrimary)
-        if (p.imagens.isNotEmpty()) {
-            Spacer(Modifier.height(EstagramSpacing.s2.dp))
-            Text(
-                if (p.imagens.size == 1) "1 imagem (veja na versão web)" else "${p.imagens.size} imagens (veja na versão web)",
-                style = MaterialTheme.typography.bodySmall, color = c.textMuted,
-            )
+        if (p.texto.isNotBlank()) Text(p.texto, color = c.textPrimary, style = MaterialTheme.typography.bodyLarge)
+        GradeImagens(p.imagens, bitmaps)
+        Row(
+            Modifier.semantics(mergeDescendants = true) { contentDescription = "${p.curtidas} curtidas e ${p.comentarios} comentários" },
+            horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s5.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Contagem(if (p.euCurti) Icones.CoracaoCheio else Icones.Coracao, p.curtidas, if (p.euCurti) c.socialLike else c.textSecondary)
+            Contagem(Icones.Comentario, p.comentarios, c.textSecondary)
         }
-        Spacer(Modifier.height(EstagramSpacing.s2.dp))
-        Text(
-            "${p.curtidas} curtidas · ${p.comentarios} comentários" + if (p.editadoEm != null) " · editado" else "",
-            style = MaterialTheme.typography.bodySmall, color = c.textSecondary,
-            modifier = Modifier.semantics { contentDescription = "${p.curtidas} curtidas e ${p.comentarios} comentários" },
-        )
+    }
+}
+
+@Composable
+private fun Contagem(icone: androidx.compose.ui.graphics.vector.ImageVector, n: Int, cor: androidx.compose.ui.graphics.Color) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clearAndSetSemantics { }) {
+        Icon(icone, null, tint = cor, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(EstagramSpacing.s2.dp))
+        Text("$n", color = LocalCores.current.textSecondary, style = MaterialTheme.typography.bodyMedium)
     }
 }
