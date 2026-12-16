@@ -19,6 +19,10 @@ O projeto Supabase usado é o **dev**. Segredos nunca ficam no repositório; `go
 - **Modo offline**: cópia local cifrada em SQLite (`cache/`); detalhes e limites em `.scratch/e-stagram/issues/14-android-icone-offline-acesso.md`.
 - **Entrar**: "Lembrar e-mail e senha" (só o e-mail fica no app; a senha vai ao gerenciador de senhas do Android) e "Esqueceu a senha?" (o link do e-mail abre a página web de redefinição).
 
+## Release (Google Play)
+
+Veja `docs/ANDROID-PLAY.md` (produção, chave de assinatura, AAB e teste interno). O Gradle recusa gerar release apontando para o DEV ou sem chave de assinatura.
+
 ## Testes
 
 - `./gradlew :app:testDebugUnitTest`: testes de unidade com servidor falso (rodam no CI).

@@ -293,3 +293,11 @@ Checklist: (1) acesso, (2) autenticação, (3) entrada/saída, (4) mídia, (5) a
 - **Dependências (7)**: nenhuma nova (ícones são vetores próprios com os mesmos traços da web).
 - **Testes**: 53 de unidade (inclui URLs assinadas, host de fora, resposta enorme, ícones montam, destinos); lint e release ok.
 - **Residuais**: (a) layout e gestos não foram vistos em aparelho (sem emulador no ambiente); (b) imagens não ficam salvas para o modo offline (viram bloco neutro); (c) a URL assinada de 5 min pode expirar em listas longas abertas por muito tempo (a imagem volta a ser pedida ao rolar de volta, pois o cache em memória a guarda só enquanto couber).
+
+
+## Verificado no ticket 16 (Android: preparo para o Google Play)
+
+- **Segredos/config (6)**: chave de assinatura só em `keystore.properties` (e `*.jks`, `*.aab` no `.gitignore`); URL e chave **publicável** de produção entram por `-P`/variável de ambiente, nunca a `service_role`. O Gradle **barra** release apontando para o DEV ou sem chave de assinatura (testado nos dois casos). AAB de teste conferido: assinado (`jar verified`), URL informada presente e nenhuma referência ao projeto DEV no código compilado.
+- **Dependências (7)**: `bundleRelease` passa com a verificação de hashes existente, sem componente novo.
+- **LGPD (8)**: ficha da loja e Data safety descrevem só o que o app coleta (e-mail, nome, @usuário, conteúdo); exclusão de conta pela web informada no formulário do Google.
+- **Residuais**: (a) o primeiro release real depende de o dono criar o projeto de produção; (b) a chave de upload perdida exige reset junto ao Google; (c) o app de release ainda não foi executado em aparelho; (d) capturas de tela da loja dependem de um celular.
