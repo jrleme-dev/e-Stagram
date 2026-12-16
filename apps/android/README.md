@@ -12,3 +12,9 @@ Pré-requisitos: JDK 17+, Android SDK (plataforma 37.2) e Node (para gerar os to
 
 Não edite cor literal nos componentes: só os tokens (`EstagramLightColors` / `EstagramDarkColors`).
 O projeto Supabase usado é o **dev**. Segredos nunca ficam no repositório; `google-services.json` e chaves de assinatura estão no `.gitignore`.
+
+## Testes
+
+- `./gradlew :app:testDebugUnitTest`: testes de unidade com servidor falso (rodam no CI).
+- `AoVivoDevTest` roda contra o projeto **DEV** só com `ESTAGRAM_E2E_EMAIL` e `ESTAGRAM_E2E_SENHA` no ambiente (conta de teste criada por convite; nunca use conta real). Liga e remove um 2FA de verdade. Sem as variáveis, é ignorado.
+- Dependências: `gradle/verification-metadata.xml` guarda o hash de cada artefato. Ao mudar uma versão: `./gradlew --refresh-dependencies --write-verification-metadata sha256 :app:assembleDebug :app:assembleRelease :app:testDebugUnitTest :app:lintDebug` e revise o diff.

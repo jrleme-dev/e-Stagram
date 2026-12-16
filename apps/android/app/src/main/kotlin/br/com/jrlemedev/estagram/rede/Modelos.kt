@@ -1,0 +1,77 @@
+package br.com.jrlemedev.estagram.rede
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable
+internal data class RespostaToken(
+    @SerialName("access_token") val acesso: String,
+    @SerialName("refresh_token") val renovacao: String,
+    @SerialName("expires_in") val expiraEmSegundos: Long,
+    val user: UsuarioJson? = null,
+)
+
+@Serializable
+internal data class UsuarioJson(val id: String, val factors: List<FatorJson>? = null)
+
+@Serializable
+internal data class FatorJson(
+    val id: String,
+    @SerialName("factor_type") val tipo: String,
+    val status: String,
+)
+
+@Serializable
+internal data class DesafioJson(val id: String)
+
+@Serializable
+data class PerfilApp(
+    val id: String,
+    val usuario: String,
+    val nome: String,
+    val papel: String,
+    val status: String,
+) {
+    val ativo get() = status == "ativo"
+    val admin get() = papel == "admin"
+}
+
+@Serializable
+data class ImagemFeed(val path: String, val largura: Int, val altura: Int, val alt: String? = null)
+
+@Serializable
+data class PostFeed(
+    val id: String,
+    val texto: String,
+    @SerialName("criado_em") val criadoEm: String,
+    @SerialName("editado_em") val editadoEm: String? = null,
+    @SerialName("autor_id") val autorId: String,
+    @SerialName("autor_usuario") val autorUsuario: String,
+    @SerialName("autor_nome") val autorNome: String,
+    @SerialName("autor_cargo") val autorCargo: String? = null,
+    val imagens: List<ImagemFeed> = emptyList(),
+    @SerialName("eh_meu") val ehMeu: Boolean = false,
+    val curtidas: Int = 0,
+    val comentarios: Int = 0,
+    @SerialName("eu_curti") val euCurti: Boolean = false,
+)
+
+enum class AbaFeed(val valorApi: String, val rotulo: String) {
+    SEGUINDO("seguindo", "Seguindo"),
+    GERAL("geral", "Geral"),
+}
+
+/** Posição da próxima página (mesma regra do web: criado_em + id do último post). */
+data class CursorFeed(val criadoEm: String, val id: String)
+
+data class PaginaFeed(val posts: List<PostFeed>, val proximo: CursorFeed?)
+
+sealed interface ResultadoEntrada {
+    data class Pronto(val sessao: br.com.jrlemedev.estagram.sessao.Sessao) : ResultadoEntrada
+
+    /** Conta com 2FA: falta o código. A sessão parcial só vive em memória até o código ser aceito. */
+    data class PrecisaMfa(
+        val fatorId: String,
+        val parcial: br.com.jrlemedev.estagram.sessao.Sessao,
+    ) : ResultadoEntrada
+}

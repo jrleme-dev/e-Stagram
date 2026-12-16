@@ -1,0 +1,28 @@
+package br.com.jrlemedev.estagram
+
+import android.app.Application
+import br.com.jrlemedev.estagram.rede.SupabaseApi
+import br.com.jrlemedev.estagram.sessao.ArmazemKeystore
+import okhttp3.OkHttpClient
+import java.util.concurrent.TimeUnit
+
+class EstagramApp : Application() {
+    lateinit var api: SupabaseApi
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        val http = OkHttpClient.Builder()
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(20, TimeUnit.SECONDS)
+            .callTimeout(30, TimeUnit.SECONDS)
+            .followRedirects(false) // a API não redireciona; um redirecionamento seria sinal de problema
+            .build()
+        api = SupabaseApi(
+            baseUrl = BuildConfig.SUPABASE_URL,
+            chavePublicavel = BuildConfig.SUPABASE_CHAVE_PUBLICAVEL,
+            http = http,
+            armazem = ArmazemKeystore(this),
+        )
+    }
+}

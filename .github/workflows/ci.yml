@@ -22,3 +22,24 @@ jobs:
       - run: npm run build
         env:
           PREVIEW_UI: "1"  # compila e prerenderiza as rotas de prévia
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # O Gradle lê os tokens gerados (packages/design-tokens/dist/Tokens.kt), que não são versionados.
+      - run: npm run build -w packages/design-tokens
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Plataforma do Android
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;36.1.0" > /dev/null
+      # Dependências verificadas por hash (gradle/verification-metadata.xml); o wrapper confere o SHA-256 da distribuição.
+      - run: ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleRelease
+        working-directory: apps/android

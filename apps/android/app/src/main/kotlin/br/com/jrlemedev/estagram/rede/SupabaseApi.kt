@@ -1,0 +1,229 @@
+package br.com.jrlemedev.estagram.rede
+
+import br.com.jrlemedev.estagram.sessao.ArmazemSessao
+import br.com.jrlemedev.estagram.sessao.Sessao
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
+import java.io.IOException
+
+/**
+ * Cliente mínimo da API do Supabase (Auth e PostgREST). O app só envia a chave publicável e o token
+ * da pessoa: quem decide permissão, limite e contador é o banco (RLS e funções), nunca este código.
+ */
+class SupabaseApi(
+    baseUrl: String,
+    private val chavePublicavel: String,
+    private val http: OkHttpClient,
+    private val armazem: ArmazemSessao,
+    private val agoraS: () -> Long = { System.currentTimeMillis() / 1000 },
+    permitirHttpEmTeste: Boolean = false,
+) {
+    private val base: HttpUrl = baseUrl.toHttpUrl().also {
+        require(it.isHttps || permitirHttpEmTeste) { "A URL do Supabase precisa ser https." }
+    }
+    private val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
+    private val tipoJson = "application/json; charset=utf-8".toMediaType()
+    private val trava = Mutex()
+
+    @Volatile private var atual: Sessao? = armazem.ler()
+
+    val sessaoAtual: Sessao? get() = atual
+
+    // --- Entrada ---
+
+    suspend fun entrar(email: String, senha: String): ResultadoEntrada {
+        val corpo = buildJsonObject { put("email", email); put("password", senha) }
+        val resp = executar(
+            requisicao("auth/v1/token", "grant_type" to "password").post(corpo.toString().toRequestBody(tipoJson)).build(),
+        ) { codigo ->
+            when (codigo) {
+                400, 401, 403, 422 -> ErroApi.Tipo.CREDENCIAIS
+                else -> null
+            }
+        }
+        val token = decodificar(RespostaToken.serializer(), resp)
+        val sessao = token.paraSessao()
+        // Só fator TOTP já verificado conta: fator não confirmado não protege a conta.
+        val fator = token.user?.factors?.firstOrNull { it.tipo == "totp" && it.status == "verified" }
+        return if (fator != null) ResultadoEntrada.PrecisaMfa(fator.id, sessao) else ResultadoEntrada.Pronto(sessao)
+    }
+
+    /** Confirma o código de 6 dígitos do aplicativo e devolve a sessão de nível 2 (aal2). */
+    suspend fun verificarMfa(fatorId: String, codigo: String, parcial: Sessao): Sessao {
+        require(UUID.matches(fatorId)) { "fator inválido" }
+        val desafio = decodificar(
+            DesafioJson.serializer(),
+            executar(
+                requisicao("auth/v1/factors/$fatorId/challenge").bearer(parcial.acesso)
+                    .post("{}".toRequestBody(tipoJson)).build(),
+            ) { if (it == 429) ErroApi.Tipo.LIMITE else null },
+        )
+        val corpo = buildJsonObject { put("challenge_id", desafio.id); put("code", codigo) }
+        val resp = executar(
+            requisicao("auth/v1/factors/$fatorId/verify").bearer(parcial.acesso)
+                .post(corpo.toString().toRequestBody(tipoJson)).build(),
+        ) {
+            when (it) {
+                400, 401, 422 -> ErroApi.Tipo.CODIGO_INVALIDO
+                429 -> ErroApi.Tipo.LIMITE
+                else -> null
+            }
+        }
+        return decodificar(RespostaToken.serializer(), resp).paraSessao(usuarioId = parcial.usuarioId)
+    }
+
+    fun guardar(sessao: Sessao) {
+        armazem.gravar(sessao)
+        atual = sessao
+    }
+
+    /** Encerra só esta sessão (as de outros aparelhos continuam). Sempre limpa o aparelho, mesmo sem rede. */
+    suspend fun sair() {
+        val s = atual
+        armazem.limpar()
+        atual = null
+        if (s == null) return
+        try {
+            executar(requisicao("auth/v1/logout", "scope" to "local").bearer(s.acesso).post("{}".toRequestBody(tipoJson)).build()) { null }
+        } catch (_: ErroApi) {
+            // Sem rede ou token já inválido: o aparelho já foi limpo; o token expira sozinho.
+        }
+    }
+
+    // --- Dados ---
+
+    suspend fun perfil(): PerfilApp {
+        val s = sessaoValida()
+        val linhas = autenticado { acesso ->
+            requisicao("rest/v1/perfil", "select" to "id,usuario,nome,papel,status", "id" to "eq.${s.usuarioId}")
+                .bearer(acesso).get().build()
+        }
+        return decodificar(ListSerializer(PerfilApp.serializer()), linhas).firstOrNull() ?: throw ErroApi(ErroApi.Tipo.SEM_PERMISSAO)
+    }
+
+    suspend fun feed(aba: AbaFeed, cursor: CursorFeed?, tamanho: Int = TAMANHO_PAGINA): PaginaFeed {
+        val corpo: JsonObject = buildJsonObject {
+            put("p_aba", aba.valorApi)
+            if (cursor != null) {
+                put("p_cursor_em", JsonPrimitive(cursor.criadoEm))
+                put("p_cursor_id", JsonPrimitive(cursor.id))
+            }
+            put("p_limite", tamanho + 1) // uma a mais, para saber se há próxima página sem contar o total
+        }
+        val bruto = autenticado { acesso ->
+            requisicao("rest/v1/rpc/feed_posts").bearer(acesso).post(corpo.toString().toRequestBody(tipoJson)).build()
+        }
+        val linhas = decodificar(ListSerializer(PostFeed.serializer()), bruto)
+        val pagina = linhas.take(tamanho)
+        val ultimo = pagina.lastOrNull()
+        val proximo = if (linhas.size > tamanho && ultimo != null) CursorFeed(ultimo.criadoEm, ultimo.id) else null
+        return PaginaFeed(pagina, proximo)
+    }
+
+    // --- Internos ---
+
+    private suspend fun sessaoValida(): Sessao {
+        val s = atual ?: throw ErroApi(ErroApi.Tipo.SESSAO_EXPIRADA)
+        return if (s.expiraEmS - agoraS() > MARGEM_RENOVACAO_S) s else renovar(s)
+    }
+
+    /** Uma renovação por vez: o token de renovação é de uso único, duas em paralelo derrubariam a sessão. */
+    private suspend fun renovar(antiga: Sessao): Sessao = trava.withLock {
+        val agora = atual ?: throw ErroApi(ErroApi.Tipo.SESSAO_EXPIRADA)
+        if (agora.renovacao != antiga.renovacao) return agora // outra chamada já renovou
+        val corpo = buildJsonObject { put("refresh_token", antiga.renovacao) }
+        val resp = try {
+            executar(
+                requisicao("auth/v1/token", "grant_type" to "refresh_token").post(corpo.toString().toRequestBody(tipoJson)).build(),
+            ) { if (it in 400..403) ErroApi.Tipo.SESSAO_EXPIRADA else null }
+        } catch (e: ErroApi) {
+            if (e.tipo == ErroApi.Tipo.SESSAO_EXPIRADA) {
+                armazem.limpar()
+                atual = null
+            }
+            throw e
+        }
+        val nova = decodificar(RespostaToken.serializer(), resp).paraSessao(usuarioId = antiga.usuarioId)
+        guardar(nova)
+        nova
+    }
+
+    private suspend fun autenticado(montar: (String) -> Request): String {
+        var s = sessaoValida()
+        try {
+            return executar(montar(s.acesso)) { if (it == 401) ErroApi.Tipo.SESSAO_EXPIRADA else if (it == 403) ErroApi.Tipo.SEM_PERMISSAO else null }
+        } catch (e: ErroApi) {
+            if (e.tipo != ErroApi.Tipo.SESSAO_EXPIRADA) throw e
+        }
+        // 401: o token pode ter sido invalidado no servidor. Uma tentativa de renovar e repetir; depois, desiste.
+        s = renovar(s)
+        return executar(montar(s.acesso)) { if (it == 401) ErroApi.Tipo.SESSAO_EXPIRADA else if (it == 403) ErroApi.Tipo.SEM_PERMISSAO else null }
+    }
+
+    private fun requisicao(caminho: String, vararg consulta: Pair<String, String>): Request.Builder {
+        val url = base.newBuilder().addPathSegments(caminho).apply { consulta.forEach { (k, v) -> addQueryParameter(k, v) } }.build()
+        return Request.Builder().url(url).header("apikey", chavePublicavel).header("Accept", "application/json")
+    }
+
+    private fun Request.Builder.bearer(acesso: String) = header("Authorization", "Bearer $acesso")
+
+    private fun RespostaToken.paraSessao(usuarioId: String? = null) = Sessao(
+        acesso = acesso,
+        renovacao = renovacao,
+        expiraEmS = agoraS() + expiraEmSegundos,
+        usuarioId = user?.id ?: usuarioId ?: throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA),
+    )
+
+    private fun <T> decodificar(serializador: kotlinx.serialization.KSerializer<T>, texto: String): T = try {
+        json.decodeFromString(serializador, texto)
+    } catch (_: Exception) {
+        throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA)
+    }
+
+    /**
+     * Executa fora da thread principal e traduz o resultado. [mapa] diz que erro um código HTTP representa
+     * neste contexto; o que não for mapeado vira SERVIDOR (5xx), LIMITE (429) ou SEM_PERMISSAO.
+     */
+    private suspend fun executar(req: Request, mapa: (Int) -> ErroApi.Tipo?): String = withContext(Dispatchers.IO) {
+        val resp: Response = try {
+            http.newCall(req).execute()
+        } catch (_: IOException) {
+            throw ErroApi(ErroApi.Tipo.SEM_REDE)
+        }
+        resp.use {
+            val texto = lerLimitado(it)
+            if (it.isSuccessful) return@use texto
+            throw ErroApi(mapa(it.code) ?: if (it.code == 429) ErroApi.Tipo.LIMITE else ErroApi.Tipo.SERVIDOR)
+        }
+    }
+
+    // Teto de 2 MB por resposta: um servidor (ou intermediário) mal-intencionado não esgota a memória.
+    private fun lerLimitado(resp: Response): String {
+        val corpo = resp.body
+        val fonte = corpo.source()
+        if (!fonte.request(LIMITE_RESPOSTA + 1)) return fonte.readUtf8()
+        throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA)
+    }
+
+    companion object {
+        const val TAMANHO_PAGINA = 20
+        private const val MARGEM_RENOVACAO_S = 60L
+        private const val LIMITE_RESPOSTA = 2L * 1024 * 1024
+        private val UUID = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+    }
+}

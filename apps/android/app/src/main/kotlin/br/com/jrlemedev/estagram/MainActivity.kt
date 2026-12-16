@@ -6,27 +6,53 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import br.com.jrlemedev.estagram.design.EstagramDarkColors
-import br.com.jrlemedev.estagram.design.EstagramLightColors
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
+import br.com.jrlemedev.estagram.feed.FeedViewModel
+import br.com.jrlemedev.estagram.rede.SupabaseApi
+import br.com.jrlemedev.estagram.sessao.EstadoSessao
+import br.com.jrlemedev.estagram.sessao.SessaoViewModel
+import br.com.jrlemedev.estagram.ui.EstagramTema
+import br.com.jrlemedev.estagram.ui.LocalCores
+import br.com.jrlemedev.estagram.ui.TelaCarregando
+import br.com.jrlemedev.estagram.ui.TelaEntrar
+import br.com.jrlemedev.estagram.ui.TelaFeed
+import br.com.jrlemedev.estagram.ui.TelaMfa
+import br.com.jrlemedev.estagram.ui.TelaSemConexao
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { Inicio() }
+        val api = (application as EstagramApp).api
+        setContent { EstagramTema { Raiz(api) } }
     }
 }
 
+private fun <T : ViewModel> fabrica(criar: () -> T) = object : ViewModelProvider.Factory {
+    @Suppress("UNCHECKED_CAST")
+    override fun <V : ViewModel> create(modelClass: Class<V>): V = criar() as V
+}
+
 @Composable
-private fun Inicio() {
-    val escuro = isSystemInDarkTheme()
-    val fundo = if (escuro) EstagramDarkColors.bgCanvas else EstagramLightColors.bgCanvas
-    val texto = if (escuro) EstagramDarkColors.textPrimary else EstagramLightColors.textPrimary
-    Box(Modifier.fillMaxSize().background(fundo), contentAlignment = Alignment.Center) {
-        Text("e-Stagram", color = texto)
+private fun Raiz(api: SupabaseApi) {
+    val sessao: SessaoViewModel = viewModel(factory = fabrica { SessaoViewModel(api) })
+    val estado by sessao.estado.collectAsState()
+    Box(Modifier.fillMaxSize().background(LocalCores.current.bgCanvas)) {
+        when (val e = estado) {
+            EstadoSessao.Iniciando -> TelaCarregando()
+            is EstadoSessao.SemConexao -> TelaSemConexao(e.tentando, sessao::tentarDeNovo, sessao::sair)
+            is EstadoSessao.Deslogado -> TelaEntrar(e.erro, e.ocupado, sessao::entrar)
+            is EstadoSessao.PedeMfa -> TelaMfa(e.erro, e.ocupado, sessao::confirmarCodigo, sessao::cancelarMfa)
+            is EstadoSessao.Logado -> {
+                // Chave pelo id: trocar de conta cria um feed novo, sem sobrar post da conta anterior.
+                val feed: FeedViewModel = viewModel(key = "feed-${e.perfil.id}", factory = fabrica { FeedViewModel(api, sessao::sair) })
+                TelaFeed(feed, e.perfil.usuario, sessao::sair)
+            }
+        }
     }
 }
