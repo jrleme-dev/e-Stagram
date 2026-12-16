@@ -1,4 +1,4 @@
-# Configuração do projeto Supabase (dev) feita no painel
+# Configuração do projeto Supabase (produção) feita no painel
 
 O que não dá para versionar em migration e precisa ser conferido no painel (Authentication):
 

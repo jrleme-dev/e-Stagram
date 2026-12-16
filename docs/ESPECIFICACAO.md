@@ -25,7 +25,7 @@ Decisões confirmadas em 2026-12-15 (entrevista Q1–Q33). A cópia de referênc
 - LGPD: termo de uso e aviso de privacidade no primeiro acesso (versão e data em `consentimento`); o termo diz que o projeto é independente e que o operador responde pelos dados. Sem DM, logo o admin não lê nada além do que todos veem.
 
 ## 3. Tecnologia
-- Um projeto Supabase (Postgres + RLS, Auth, Storage, Realtime, Edge Functions) para web e Android. Ambientes dev e prod (projetos separados). O projeto `fcobditnjyivfesshxio` é o **dev**; o de produção será criado antes do primeiro convite real.
+- Um projeto Supabase (Postgres + RLS, Auth, Storage, Realtime, Edge Functions) para web e Android. Só existe o ambiente de **produção** (`nmgeoffslepvnayrqypt`, São Paulo): o projeto dev (`fcobditnjyivfesshxio`) foi descartado em 16/12/2026. Testes SQL rodam na produção só em transação revertida; testes de interface e E2E usam o Supabase local ou servidores falsos.
 - Web/PWA em Next.js na Vercel primeiro (GitHub Pages descartado em 2026-12-15: sem cabeçalhos de segurança/CSP e sessão em localStorage). Android nativo (Kotlin/Compose, supabase-kt) e push (web push + FCM) na fase 2.
 - Mídia: JPEG/PNG/WebP, lado máx. 1600 px, ~5 MB, redimensionada no cliente, EXIF removido, bucket privado com URLs assinadas. Sem vídeo, GIF ou áudio.
 - Entidades: `perfil`, `convite`, `post`, `post_imagem`, `comentario`, `curtida`, `seguidor`, `notificacao`, `denuncia`, `consentimento`, `log_auditoria`. Contadores em colunas atualizadas por trigger. Feed = consulta SQL com cursor (`created_at`, `id`).

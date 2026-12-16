@@ -4,7 +4,7 @@ Roteiro do **dono**. Os passos de produção do Supabase e da Vercel estão deta
 
 ## 1. Criar o projeto Supabase de produção (resumo; detalhes em PRODUCAO.md §1 e §2)
 
-1. **Já feito**: projeto `nmgeoffslepvnayrqypt` (São Paulo, `https://nmgeoffslepvnayrqypt.supabase.co`), nunca o DEV `fcobditnjyivfesshxio`. Guarde a senha do banco em gerenciador de senhas (nunca me envie).
+1. **Já feito**: projeto `nmgeoffslepvnayrqypt` (São Paulo, `https://nmgeoffslepvnayrqypt.supabase.co`), (o DEV `fcobditnjyivfesshxio` foi descartado). Guarde a senha do banco em gerenciador de senhas (nunca me envie).
    - O plano **Pro** é recomendado (backups diários, projeto não pausa, proteção contra senha vazada). Sem Pro: o projeto pausa após 7 dias sem uso e não há backup diário; use só para um teste pequeno e ligue o backup semanal do repositório (`docs/BACKUP.md`).
 2. **Migrations**: as 25 já foram aplicadas na ordem e os advisors conferidos.
 3. **Já feito**: baldes `posts`, `instants`, `avatares` privados; Edge Functions `limpar-instants` e `enviar-push` (Verify JWT desligado); segredos e URLs no Vault; chaves VAPID geradas; cron ativo.
@@ -39,7 +39,7 @@ cd apps/android
 ./gradlew :app:bundleRelease -Pestagram.supabaseUrl=https://<ref>.supabase.co -Pestagram.supabaseChavePublicavel=sb_publishable_... -Pestagram.versionCode=1 -Pestagram.versionName=0.1.0
 ```
 (No Windows use `gradlew.bat`.) O arquivo sai em `apps/android/app/build/outputs/bundle/release/app-release.aab`.
-- O Gradle **recusa** gerar release apontando para o DEV ou sem chave de assinatura.
+- O Gradle **recusa** gerar release apontando para um endereço de desenvolvimento ou sem chave de assinatura.
 - A cada novo envio ao Play, aumente o `versionCode` (2, 3, ...).
 - Em vez de `-P`, você pode pôr `estagram.supabaseUrl`, `estagram.supabaseChavePublicavel` e `estagram.versionCode` em `~/.gradle/gradle.properties` (arquivo da sua máquina, fora do repositório).
 
@@ -59,5 +59,5 @@ Lembrete: o Google exige, para contas pessoais **novas**, 12 testadores por 14 d
 - [ ] Projeto de produção criado, migrations e advisors ok, Auth configurado (itens acima).
 - [ ] Site de produção no ar e `/privacidade` abrindo sem login.
 - [ ] Você mesmo instalou o app pelo link interno, entrou, viu o feed com imagens, testou "Esqueceu a senha?" (o e-mail chega) e o modo avião.
-- [ ] Convites reais gerados pelo admin da produção (nunca reaproveite contas do DEV).
+- [ ] Convites reais gerados pelo admin da produção (nunca reaproveite contas de teste).
 - [ ] Conta de teste para o revisor do Google criada.

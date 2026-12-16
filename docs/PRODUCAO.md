@@ -1,15 +1,15 @@
 # Checklist de produção (antes do primeiro convite real)
 
-Este roteiro é do **dono**: assinatura, cobrança e criação do projeto de produção são ações que só você faz. O desenvolvimento só aplica algo em produção quando você pede. O projeto `fcobditnjyivfesshxio` é **dev** e continua só para teste. A **produção** é `nmgeoffslepvnayrqypt` (São Paulo): em 16/12/2026 recebeu as 25 migrations, os advisors foram conferidos, os baldes `posts`, `instants` e `avatares` (privados), as Edge Functions `limpar-instants` e `enviar-push` (Verify JWT desligado), as URLs e tokens no Vault, as chaves VAPID e o cron `limpar-instants` (a cada 15 min). Falta, só pelo painel: SMTP, modelo de e-mail, Site URL, MFA, variáveis da Vercel e o primeiro admin.
+Este roteiro é do **dono**: assinatura, cobrança e criação do projeto de produção são ações que só você faz. O desenvolvimento só aplica algo em produção quando você pede. O projeto dev (`fcobditnjyivfesshxio`) foi **descartado** em 16/12/2026; só existe a **produção**, é `nmgeoffslepvnayrqypt` (São Paulo): em 16/12/2026 recebeu as 25 migrations, os advisors foram conferidos, os baldes `posts`, `instants` e `avatares` (privados), as Edge Functions `limpar-instants` e `enviar-push` (Verify JWT desligado), as URLs e tokens no Vault, as chaves VAPID e o cron `limpar-instants` (a cada 15 min). Falta, só pelo painel: SMTP, modelo de e-mail, Site URL, MFA, variáveis da Vercel e o primeiro admin.
 
 Marque cada item. Se algo falhar, não convide ninguém até resolver.
 
 ## 1. Supabase (projeto novo, plano Pro)
 
 - [ ] Assinar o plano **Pro** da organização (necessário para a proteção contra senha vazada, backups diários e para o projeto não pausar por inatividade). Confirmar o preço na tela de assinatura.
-- [ ] Criar um **projeto novo** (não reutilizar o dev), com região próxima dos membros (América do Sul, se houver) e senha do banco forte, guardada só em gerenciador de senhas.
+- [ ] Criar um **projeto novo** (feito; o dev não existe mais), com região próxima dos membros (América do Sul, se houver) e senha do banco forte, guardada só em gerenciador de senhas.
 - [ ] Aplicar as migrations **na ordem** (pasta `supabase/migrations`, 25 arquivos, de `..._base.sql` a `..._mencoes_sugerir_volatil.sql`). Pelo painel: SQL Editor, um arquivo por vez. Nunca editar uma migration já aplicada: correção vira migration nova.
-- [ ] Rodar os testes de `supabase/tests/*.test.sql` no projeto de produção **só se** o script reverter a transação (eles revertem); caso tenha dúvida, rode apenas no dev.
+- [ ] Rodar os testes de `supabase/tests/*.test.sql` no projeto de produção **só em transação revertida** (o script termina com `raise exception 'TESTES_OK_REVERTIDO'`; esse erro final é o sucesso), com e-mails `@teste.invalid`, sem supor tabelas vazias, e depois confira que não sobrou schema `teste`, usuário ou convite de teste.
 - [ ] Rodar os **advisors** (Security e Performance) e tratar o que aparecer. Aceitos e conhecidos: RPCs `security definer` intencionais (execução revogada de `public`), `convite` e `limite_uso` com RLS sem política (acesso só por função). A proteção contra senha vazada deve **deixar de aparecer** no Pro (ver item 2).
 - [ ] Conferir se os baldes `posts`, `instants` e `avatares` existem, são **privados** e têm as políticas das migrations `posts`, `instants` e `perfil_foto`.
 
@@ -72,7 +72,7 @@ Seguir `docs/SUPABASE-CONFIG.md` e conferir:
 
 ## Enquanto o Supabase Pro estiver adiado (decisão do dono em 15/12/2026)
 
-O projeto atual é o **dev** e está no plano gratuito. Enquanto for assim, **não convide membros reais** que dependam do que postarem: não há backup automático e o projeto pausa após 1 semana sem atividade. Se convidar mesmo assim, aceite e comunique que os dados podem ser perdidos.
+O projeto atual (produção) está no plano gratuito. Enquanto for assim, **não convide membros reais** que dependam do que postarem: não há backup automático e o projeto pausa após 1 semana sem atividade. Se convidar mesmo assim, aceite e comunique que os dados podem ser perdidos.
 
 - [ ] Ficar de olho no e-mail do Supabase: ele avisa cerca de 1 semana antes de pausar. Depois de pausado, há 90 dias para restaurar pelo painel.
 - [ ] Configurar o backup semanal automático (`.github/workflows/backup-banco.yml`, passo a passo em `docs/BACKUP.md`: chave age, usuário de leitura e dois segredos no GitHub). Ele **não cobre** os arquivos do Storage (fotos).
