@@ -2,11 +2,13 @@
 
 import { ehUuid } from "@/features/interacoes/cursor";
 import { exigirMembro } from "@/lib/sessao";
+import { normalizarUsuario, usuarioValido } from "@/lib/validacao";
+import { revalidatePath } from "next/cache";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { BYTES_MAXIMOS_ENTRADA, processarInstant } from "./imagem";
 import {
   ehReacao, LIMITE_LEGENDA,
-  type ResultadoAbrir, type ResultadoDesfazer, type ResultadoEnvio, type ResultadoReacao, type ResultadoVerAdmin,
+  type ResultadoAbrir, type ResultadoDesfazer, type ResultadoSilenciar, type ResultadoEnvio, type ResultadoReacao, type ResultadoVerAdmin,
 } from "./tipos";
 
 // Server Actions são endpoints públicos: validam o formato aqui; permissão, limite, "já vi" e expiração são do banco (RPC).
@@ -105,4 +107,39 @@ export async function verInstantDenunciado(id: unknown): Promise<ResultadoVerAdm
   const { data: assinada } = await supabase.storage.from("instants").createSignedUrl(r.arquivo_path, TTL_URL_SEGUNDOS);
   if (!assinada?.signedUrl) return { ok: false };
   return { ok: true, url: assinada.signedUrl, legenda: r.legenda ?? null };
+}
+
+// --- Silenciar remetente ---
+// O banco decide tudo (limite de 200, quem pode ser silenciado, idempotência). Aqui só se traduz @usuario em id.
+async function idDoUsuario(supabase: Awaited<ReturnType<typeof criarClienteServidor>>, bruto: unknown): Promise<string | null> {
+  const usuario = normalizarUsuario(bruto);
+  if (!usuarioValido(usuario)) return null;
+  const { data } = await supabase.from("perfil").select("id").eq("usuario", usuario).maybeSingle();
+  return data?.id ?? null;
+}
+
+export async function silenciarInstants(usuario: unknown): Promise<ResultadoSilenciar> {
+  await exigirMembro();
+  const supabase = await criarClienteServidor();
+  const id = await idDoUsuario(supabase, usuario);
+  if (!id) return { ok: false, motivo: "invalido" };
+  const { error } = await supabase.rpc("silenciar_instants", { p_perfil: id });
+  if (!error) {
+    revalidatePath("/instants");
+    return { ok: true };
+  }
+  if (error.message.includes("limite_silenciados") || error.message.includes("limite_acoes")) return { ok: false, motivo: "limite" };
+  if (error.message.includes("perfil_invalido")) return { ok: false, motivo: "invalido" };
+  return { ok: false, motivo: "indisponivel" };
+}
+
+export async function desilenciarInstants(usuario: unknown): Promise<ResultadoSilenciar> {
+  await exigirMembro();
+  const supabase = await criarClienteServidor();
+  const id = await idDoUsuario(supabase, usuario);
+  if (!id) return { ok: false, motivo: "invalido" };
+  const { error } = await supabase.rpc("desilenciar_instants", { p_perfil: id });
+  if (error) return { ok: false, motivo: error.message.includes("limite_acoes") ? "limite" : "indisponivel" };
+  revalidatePath("/instants");
+  return { ok: true };
 }

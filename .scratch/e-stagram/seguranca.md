@@ -187,3 +187,11 @@ Checklist: 1 a 9 (todos). `npm audit` 0.
   7. Instants desfeitos têm o arquivo apagado na hora pelo app e, se isso falhar, pela limpeza em até 15 min; arquivos de envios abandonados (sem Instant) saem na limpeza depois de 1 h.
   8. (pré-existente, baixa) O balde `posts` não tem limpeza de arquivos enviados e não anexados (a política de leitura só enxerga os anexados), então um erro entre o envio e o RPC pode deixar arquivo órfão. Mesmo desenho da limpeza dos Instants serve; fica para uma fatia de manutenção.
 - Advisors depois das migrations: segurança só com os achados conhecidos e intencionais (RPCs `security definer` para `authenticated`, `instant` e `instant_destinatario` com RLS e sem política por desenho, `pre_cadastro`, proteção de senha vazada só no Pro); desempenho só avisos informativos de índices ainda sem uso.
+
+### Adendo da fatia 7: silenciar remetente (aprovado pelo dono em 15/12/2026, opção "aparece como não visto")
+
+- **Tabela** `instant_silenciado` (RLS ligada, sem política, privilégios revogados; só funções `security definer` com `search_path` vazio, `execute` só para `authenticated`). Coluna nova `instant_destinatario.silenciado`. Não dá para silenciar a si mesmo, quem não existe ou não está ativo (mesmo erro `perfil_invalido`); teto de 200 silenciados por pessoa e 30 ações por minuto; idempotente.
+- **Sem vazamento do silêncio**: a linha de destinatário continua existindo, só marcada; o remetente vê a mesma contagem de destinatários e a pessoa silenciadora como "ainda não viu". Sem notificação ao remetente. Testado (SQL): a contagem do autor não muda, e a caixa, a abertura (`instant_indisponivel`), a notificação e a leitura do arquivo no Storage ficam fechadas para quem silenciou.
+- **Escopo**: vale para Instants novos e para os pendentes ainda não vistos (e apaga a notificação não lida do remetente); "Voltar a receber" só afeta os próximos envios (o que já foi escondido continua escondido, sem reaparecer de surpresa). Não afeta posts, seguidores nem comentários.
+- **Residual**: o remetente poderia deduzir o silêncio se perceber que a pessoa nunca abre nada dele (igual a quem simplesmente não abre). Não há bloqueio de perfil (fora da v1).
+- Testes: `supabase/tests/instants_silenciar.test.sql` (TESTES_OK em transação revertida); E2E da lista "Silenciados" e do botão na caixa com axe sem violações.

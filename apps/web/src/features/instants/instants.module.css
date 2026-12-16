@@ -43,3 +43,5 @@
 .cartaoTexto { display: flex; gap: var(--space-2); align-items: center; }
 .cartaoTexto p { margin: 0; }
 .admin { display: grid; gap: var(--space-2); }
+.itemLinha { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; justify-content: space-between; padding-right: var(--space-2); }
+.itemLinha > :first-child { flex: 1; min-width: 0; }

@@ -41,3 +41,6 @@ Referência: o recurso "Instants" lançado pelo Instagram em maio de 2026 (foto 
 - Testes SQL de RLS, de visualização única (corrida), expiração, desfazer, limite e retenção por denúncia; teste da política do Storage.
 - E2E: enviar, abrir uma vez, tentar abrir de novo (negado), expirar.
 - Acessibilidade: câmera com alternativa de teclado e leitor de tela, texto alternativo da legenda, reação por botões rotulados.
+
+## Adendo (16/12/2026): silenciar remetente
+Aprovado e implementado (migration `instants_silenciar`): quem silencia deixa de ver e de ser notificado dos Instants daquela pessoa; o remetente continua vendo a pessoa como "ainda não viu". Desfazer em `/instants` ("Silenciados").

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Button, Spinner } from "@/components/ui";
 import { BotaoDenunciar } from "@/features/governanca/BotaoDenunciar";
+import { BotaoSilenciar } from "./BotaoSilenciar";
 import { abrirInstant, reagirInstant } from "./acoes";
 import { REACOES, type CodigoReacao } from "./tipos";
 import s from "./instants.module.css";
@@ -122,6 +123,7 @@ export function VerInstant({ id, autorNome }: { id: string; autorNome: string })
       <div className={s.acoes}>
         <Link href="/instants" className={s.linkBotao}>Fechar</Link>
         <BotaoDenunciar tipo="instant" alvo={id} />
+        <BotaoSilenciar usuario={dados.autorUsuario} nome={dados.autorNome} />
       </div>
     </section>
   );

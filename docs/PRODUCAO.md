@@ -8,7 +8,7 @@ Marque cada item. Se algo falhar, não convide ninguém até resolver.
 
 - [ ] Assinar o plano **Pro** da organização (necessário para a proteção contra senha vazada, backups diários e para o projeto não pausar por inatividade). Confirmar o preço na tela de assinatura.
 - [ ] Criar um **projeto novo** (não reutilizar o dev), com região próxima dos membros (América do Sul, se houver) e senha do banco forte, guardada só em gerenciador de senhas.
-- [ ] Aplicar as migrations **na ordem** (pasta `supabase/migrations`, 18 arquivos, de `..._base.sql` a `..._instants_agendamento_limpeza.sql`). Pelo painel: SQL Editor, um arquivo por vez. Nunca editar uma migration já aplicada: correção vira migration nova.
+- [ ] Aplicar as migrations **na ordem** (pasta `supabase/migrations`, 19 arquivos, de `..._base.sql` a `..._instants_silenciar.sql`). Pelo painel: SQL Editor, um arquivo por vez. Nunca editar uma migration já aplicada: correção vira migration nova.
 - [ ] Rodar os testes de `supabase/tests/*.test.sql` no projeto de produção **só se** o script reverter a transação (eles revertem); caso tenha dúvida, rode apenas no dev.
 - [ ] Rodar os **advisors** (Security e Performance) e tratar o que aparecer. Aceitos e conhecidos: RPCs `security definer` intencionais (execução revogada de `public`), `convite` e `limite_uso` com RLS sem política (acesso só por função). A proteção contra senha vazada deve **deixar de aparecer** no Pro (ver item 2).
 - [ ] Conferir se os baldes `posts` e `instants` existem, são **privados** e têm as políticas das migrations `posts` e `instants`.

@@ -1,7 +1,7 @@
 import "server-only";
 import { quandoRelativo } from "@/features/feed/tempo";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
-import type { DestinatarioInstant, InstantEnviado, InstantRecebido } from "./tipos";
+import type { DestinatarioInstant, InstantEnviado, InstantRecebido, InstantSilenciado } from "./tipos";
 
 type LinhaRecebido = { id: string; autor_usuario: string; autor_nome: string; criado_em: string; expira_em: string };
 type LinhaEnviado = { id: string; legenda: string | null; criado_em: string; expira_em: string; destinatarios: number; vistos: number; reacoes: number };
@@ -50,4 +50,11 @@ function faltam(iso: string, agora: Date): string {
   const min = Math.max(0, Math.floor((new Date(iso).getTime() - agora.getTime()) / 60000));
   if (min < 60) return `expira em ${min} min`;
   return `expira em ${Math.floor(min / 60)} h`;
+}
+
+export async function listarSilenciados(): Promise<InstantSilenciado[]> {
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.rpc("instants_silenciados");
+  if (error) throw new Error("falha_ao_carregar_silenciados");
+  return ((data ?? []) as unknown as Array<{ usuario: string; nome: string }>).map((l) => ({ usuario: l.usuario, nome: l.nome }));
 }

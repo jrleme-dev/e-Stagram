@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState, ErrorState } from "@/components/ui";
-import { listarEnviados, listarRecebidos } from "@/features/instants/dados";
+import { BotaoSilenciar } from "@/features/instants/BotaoSilenciar";
+import { listarEnviados, listarRecebidos, listarSilenciados } from "@/features/instants/dados";
 import { emojiDaReacao, rotuloDaReacao } from "@/features/instants/tipos";
 import s from "@/features/instants/instants.module.css";
 import { exigirMembro } from "@/lib/sessao";
@@ -10,8 +11,8 @@ export const metadata: Metadata = { title: "Instants" };
 
 export default async function InstantsPage() {
   await exigirMembro({ proxima: "/instants" });
-  const [recebidos, enviados] = await Promise.all([listarRecebidos().catch(() => null), listarEnviados().catch(() => null)]);
-  if (!recebidos || !enviados) return <ErrorState titulo="Não foi possível carregar os Instants" texto="Atualize a página em instantes." />;
+  const [recebidos, enviados, silenciados] = await Promise.all([listarRecebidos().catch(() => null), listarEnviados().catch(() => null), listarSilenciados().catch(() => null)]);
+  if (!recebidos || !enviados || !silenciados) return <ErrorState titulo="Não foi possível carregar os Instants" texto="Atualize a página em instantes." />;
 
   return (
     <div className={s.coluna}>
@@ -28,12 +29,15 @@ export default async function InstantsPage() {
           {recebidos.map((i) => (
             <li key={i.id} className={s.item}>
               {/* prefetch desligado: abrir um Instant nunca pode acontecer por pré-carregamento. */}
-              <Link href={`/instants/ver/${i.id}`} prefetch={false} className={s.itemLink}>
-                <span>
-                  <strong>{i.autorNome}</strong> <span className={s.meta}>@{i.autorUsuario}</span>
-                </span>
-                <span className={s.meta}>{i.quando}</span>
-              </Link>
+              <div className={s.itemLinha}>
+                <Link href={`/instants/ver/${i.id}`} prefetch={false} className={s.itemLink}>
+                  <span>
+                    <strong>{i.autorNome}</strong> <span className={s.meta}>@{i.autorUsuario}</span>
+                  </span>
+                  <span className={s.meta}>{i.quando}</span>
+                </Link>
+                <BotaoSilenciar usuario={i.autorUsuario} nome={i.autorNome} />
+              </div>
             </li>
           ))}
         </ul>
@@ -66,6 +70,27 @@ export default async function InstantsPage() {
           ))}
         </ul>
       )}
+
+      {silenciados.length > 0 ? (
+        <>
+          <h2 className={s.subtitulo}>Silenciados</h2>
+          <p className={s.dica}>Você não recebe Instants novos destas pessoas e elas não sabem. Os que já foram escondidos continuam escondidos.</p>
+          <ul className={s.lista}>
+            {silenciados.map((p) => (
+              <li key={p.usuario} className={s.item}>
+                <div className={s.itemLinha}>
+                  <span className={s.itemLink}>
+                    <span>
+                      <strong>{p.nome}</strong> <span className={s.meta}>@{p.usuario}</span>
+                    </span>
+                  </span>
+                  <BotaoSilenciar usuario={p.usuario} nome={p.nome} silenciado />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
     </div>
   );
 }

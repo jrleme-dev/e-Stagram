@@ -42,3 +42,5 @@ export type ResultadoAbrir =
   | { ok: false; motivo: "indisponivel" | "limite" | "falha_arquivo" };
 export type ResultadoReacao = { ok: true } | { ok: false; motivo: "ja_reagiu" | "indisponivel" | "limite" };
 export type ResultadoVerAdmin = { ok: true; url: string; legenda: string | null } | { ok: false };
+export type ResultadoSilenciar = { ok: true } | { ok: false; motivo: "invalido" | "limite" | "indisponivel" };
+export type InstantSilenciado = { usuario: string; nome: string };

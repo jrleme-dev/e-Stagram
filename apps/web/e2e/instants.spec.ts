@@ -129,3 +129,13 @@ test("abrir: uma vez só, mesmo com duas abas; reagir; fecha e não volta", asyn
   await expect(viu.getByRole("heading", { name: "Página não encontrada" })).toBeVisible();
   await expect(viu.getByRole("button", { name: "Abrir Instant" })).toHaveCount(0);
 });
+
+test("silenciados: lista, voltar a receber e acessibilidade", async ({ page }) => {
+  test.skip(process.env.E2E_INSTANTS_SILENCIADO !== "1", "precisa de uma pessoa silenciada semeada por SQL (E2E_INSTANTS_SILENCIADO=1)");
+  await entrar(page);
+  await page.goto("/instants");
+  await expect(page.getByRole("heading", { name: "Silenciados" })).toBeVisible();
+  await axe(page);
+  await page.getByRole("button", { name: /Voltar a receber Instants de/ }).click();
+  await expect(page.getByRole("heading", { name: "Silenciados" })).toHaveCount(0);
+});
