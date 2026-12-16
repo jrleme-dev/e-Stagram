@@ -17,6 +17,16 @@ interface ProcessadorImagem {
     suspend fun preparar(origem: String): ImagemPreparada?
 }
 
+/** Como preparar a imagem: lado máximo, formato de saída e teto de bytes. */
+data class PerfilImagem(val ladoMaximo: Int, val jpeg: Boolean, val bytesMaximos: Long, val qualidadeInicial: Int, val qualidadeMinima: Int) {
+    companion object {
+        /** Posts: até 1600 px, WebP, até 4 MB (o balde aceita 5). */
+        val POST = PerfilImagem(1600, jpeg = false, bytesMaximos = 4L * 1024 * 1024, qualidadeInicial = 82, qualidadeMinima = 40)
+        /** Instants: até 1280 px, JPEG, até 1 MB (o balde aceita 1 MiB; fica folga). */
+        val INSTANT = PerfilImagem(1280, jpeg = true, bytesMaximos = 1_000_000L, qualidadeInicial = 85, qualidadeMinima = 45)
+    }
+}
+
 /** Contas de tamanho, sem Android: testáveis na JVM. */
 object GeometriaImagem {
     const val LADO_MAXIMO = 1600
@@ -30,17 +40,17 @@ object GeometriaImagem {
         tipo in FORMATOS && largura > 0 && altura > 0 && largura.toLong() * altura <= PIXELS_MAXIMOS
 
     /** Tamanho final: cabe em LADO_MAXIMO x LADO_MAXIMO sem ampliar e sem distorcer. */
-    fun reduzir(largura: Int, altura: Int): Pair<Int, Int> {
+    fun reduzir(largura: Int, altura: Int, lado: Int = LADO_MAXIMO): Pair<Int, Int> {
         val maior = maxOf(largura, altura)
-        if (maior <= LADO_MAXIMO) return largura to altura
-        val f = LADO_MAXIMO.toDouble() / maior
+        if (maior <= lado) return largura to altura
+        val f = lado.toDouble() / maior
         return maxOf(1, Math.round(largura * f).toInt()) to maxOf(1, Math.round(altura * f).toInt())
     }
 
     /** Potência de 2 para decodificar já menor, sem estourar a memória. */
-    fun amostragem(largura: Int, altura: Int): Int {
+    fun amostragem(largura: Int, altura: Int, lado: Int = LADO_MAXIMO): Int {
         var n = 1
-        while (maxOf(largura, altura) / (n * 2) >= LADO_MAXIMO) n *= 2
+        while (maxOf(largura, altura) / (n * 2) >= lado) n *= 2
         return n
     }
 }
@@ -49,7 +59,7 @@ object GeometriaImagem {
  * Lê o conteúdo real (a assinatura, não a extensão), aplica a rotação do EXIF, reduz e recodifica em WebP.
  * Recodificar descarta todos os metadados (EXIF, GPS, miniatura, perfil embutido).
  */
-class ProcessadorImagemAndroid(private val contexto: Context) : ProcessadorImagem {
+class ProcessadorImagemAndroid(private val contexto: Context, private val perfil: PerfilImagem = PerfilImagem.POST) : ProcessadorImagem {
     @Suppress("DEPRECATION")
     override suspend fun preparar(origem: String): ImagemPreparada? = withContext(Dispatchers.Default) {
         val uri = runCatching { Uri.parse(origem) }.getOrNull() ?: return@withContext null
@@ -67,7 +77,7 @@ class ProcessadorImagemAndroid(private val contexto: Context) : ProcessadorImage
                 ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
             } ?: ExifInterface.ORIENTATION_NORMAL
 
-            val opcoes = BitmapFactory.Options().apply { inSampleSize = GeometriaImagem.amostragem(limites.outWidth, limites.outHeight) }
+            val opcoes = BitmapFactory.Options().apply { inSampleSize = GeometriaImagem.amostragem(limites.outWidth, limites.outHeight, perfil.ladoMaximo) }
             val lido = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opcoes) } ?: return@withContext null
 
             val matriz = Matrix().apply {
@@ -82,20 +92,24 @@ class ProcessadorImagemAndroid(private val contexto: Context) : ProcessadorImage
                 }
             }
             val girado = if (matriz.isIdentity) lido else Bitmap.createBitmap(lido, 0, 0, lido.width, lido.height, matriz, true)
-            val (l, a) = GeometriaImagem.reduzir(girado.width, girado.height)
+            val (l, a) = GeometriaImagem.reduzir(girado.width, girado.height, perfil.ladoMaximo)
             val final = if (l == girado.width && a == girado.height) girado else Bitmap.createScaledBitmap(girado, l, a, true)
 
-            var qualidade = 82
+            var qualidade = perfil.qualidadeInicial
             var bytes: ByteArray
             while (true) {
                 val saida = ByteArrayOutputStream()
-                val formato = if (Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY else Bitmap.CompressFormat.WEBP
+                val formato = when {
+                    perfil.jpeg -> Bitmap.CompressFormat.JPEG
+                    Build.VERSION.SDK_INT >= 30 -> Bitmap.CompressFormat.WEBP_LOSSY
+                    else -> Bitmap.CompressFormat.WEBP
+                }
                 if (!final.compress(formato, qualidade, saida)) return@withContext null
                 bytes = saida.toByteArray()
-                if (bytes.size <= GeometriaImagem.BYTES_SAIDA_MAXIMOS || qualidade <= 40) break
-                qualidade -= 14
+                if (bytes.size <= perfil.bytesMaximos || qualidade <= perfil.qualidadeMinima) break
+                qualidade -= 10
             }
-            if (bytes.size > GeometriaImagem.BYTES_SAIDA_MAXIMOS) return@withContext null
+            if (bytes.size > perfil.bytesMaximos) return@withContext null
             ImagemPreparada(bytes, final.width, final.height)
         } catch (_: Exception) {
             null

@@ -18,6 +18,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import br.com.jrlemedev.estagram.boasvindas.BoasVindasPrefs
 import br.com.jrlemedev.estagram.feed.FeedViewModel
+import br.com.jrlemedev.estagram.imagem.PerfilImagem
+import br.com.jrlemedev.estagram.instants.InstantsViewModel
 import br.com.jrlemedev.estagram.notificacoes.NotificacoesViewModel
 import br.com.jrlemedev.estagram.pessoas.ListaPessoasViewModel
 import br.com.jrlemedev.estagram.pessoas.PerfilViewModel
@@ -102,6 +104,9 @@ private fun Raiz(api: SupabaseApi, boasVindas: BoasVindasPrefs, acesso: Preferen
                         viewModel(key = "lista-${e.perfil.id}-$origem-$n", factory = fabrica { ListaPessoasViewModel(api, origem, sessao::sair) })
                     },
                     notificacoes = viewModel(key = "notificacoes-${e.perfil.id}", factory = fabrica { NotificacoesViewModel(api, sessao::sair) }),
+                    instants = viewModel(key = "instants-${e.perfil.id}", factory = fabrica {
+                        InstantsViewModel(api, api, ProcessadorImagemAndroid(contexto.applicationContext, PerfilImagem.INSTANT), sessao::sair)
+                    }),
                     perfil = { usuario, n ->
                         viewModel(key = "perfil-${e.perfil.id}-$usuario-$n", factory = fabrica { PerfilViewModel(api, usuario, e.perfil.id, sessao::sair) })
                     },

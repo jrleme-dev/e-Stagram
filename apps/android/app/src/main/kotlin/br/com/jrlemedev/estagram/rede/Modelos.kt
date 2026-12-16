@@ -195,6 +195,51 @@ interface FonteNotificacoes {
     suspend fun marcarTodasLidas()
 }
 
+@Serializable
+internal data class PerfilId(val id: String)
+
+@Serializable
+data class InstantRecebido(
+    val id: String,
+    @SerialName("autor_usuario") val autorUsuario: String,
+    @SerialName("autor_nome") val autorNome: String,
+    @SerialName("criado_em") val criadoEm: String,
+    @SerialName("expira_em") val expiraEm: String,
+)
+
+@Serializable
+data class InstantEnviado(
+    val id: String,
+    val legenda: String? = null,
+    @SerialName("criado_em") val criadoEm: String,
+    @SerialName("expira_em") val expiraEm: String,
+    val destinatarios: Int = 0,
+    val vistos: Int = 0,
+    val reacoes: Int = 0,
+)
+
+/** Resposta de `abrir_instant`: só quem abriu com sucesso (uma vez) recebe o caminho do arquivo. */
+@Serializable
+data class InstantAberto(
+    @SerialName("arquivo_path") val arquivoPath: String,
+    val legenda: String? = null,
+    @SerialName("autor_usuario") val autorUsuario: String,
+    @SerialName("autor_nome") val autorNome: String,
+)
+
+/** Instants: foto na hora, visualização única. Quem decide mútuos, limites e "já vi" é o banco. */
+interface FonteInstants {
+    suspend fun instantsRecebidos(): List<InstantRecebido>
+    suspend fun instantsEnviados(): List<InstantEnviado>
+    suspend fun abrirInstant(id: String): InstantAberto
+    /** Assina (30 s) e baixa a imagem na memória; nada vai para disco nem para cache. */
+    suspend fun baixarInstant(arquivoPath: String): ByteArray
+    suspend fun reagirInstant(id: String, reacao: String)
+    suspend fun enviarInstant(id: String, jpeg: ByteArray, legenda: String?): Int
+    suspend fun desfazerInstant(id: String)
+    suspend fun silenciarInstants(usuario: String)
+}
+
 /** O que o feed precisa da rede. Interface para testar o ViewModel sem servidor. */
 interface FonteFeed {
     suspend fun feed(aba: AbaFeed, cursor: CursorFeed?, tamanho: Int = TAMANHO_PAGINA_FEED): PaginaFeed

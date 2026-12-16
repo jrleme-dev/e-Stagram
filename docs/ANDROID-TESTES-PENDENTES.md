@@ -43,3 +43,19 @@ Como gerar o app (PowerShell, em `apps\android`, depois de `git pull` e `npm run
 - [ ] Post apagado depois do aviso: tocar mostra "Este post não está mais disponível".
 - [ ] Avisos de Instant e reação a Instant aparecem como texto (abrir fica para o ticket de Instants).
 - [ ] TalkBack lê "Nova. ..." nos não lidos e "Notificações, N não lidas" na barra.
+
+## Ticket 21: Instants
+Precisa de duas contas que se sigam mutuamente (A segue B e B segue A). Um aparelho com o app de cada uma, ou o app numa conta e a web na outra.
+- [ ] O ícone de câmera no topo abre a tela Instants. Sem seguidores mútuos, enviar mostra "Você ainda não tem seguidores mútuos...".
+- [ ] "Tirar uma foto" abre a câmera do celular; a foto aparece na prévia; legenda de até 100 caracteres; "Descartar" apaga a foto.
+- [ ] "Enviar..." mostra "Instant enviado para N pessoas" com a ação **Desfazer** (vale ~10 s). Desfazer remove o Instant do outro lado.
+- [ ] Na outra conta: bolinha no ícone da câmera (até 1 minuto) e aviso em Notificações; tocar no aviso abre a tela Instants.
+- [ ] "Ver" abre o Instant em tela cheia com a legenda. **Fechar e tentar abrir de novo: não aparece mais** (visualização única).
+- [ ] Com o Instant aberto, tirar print de tela ou ver os apps recentes: a imagem não aparece (tela preta/bloqueada). Fora do Instant, print funciona normal.
+- [ ] Reagir com um emoji (só uma vez); a pessoa que enviou recebe o aviso e vê "N reações" em "Enviados por você".
+- [ ] "Enviados por você" mostra quantos viram.
+- [ ] Denunciar um Instant (motivo + detalhe) e Silenciar o remetente (depois disso os próximos dele não chegam).
+- [ ] Instant com mais de 24 h ou já aberto em outro aparelho some da lista e mostra "não está mais disponível".
+- [ ] Botão Voltar do sistema durante a visualização fecha o Instant (e ele não volta).
+- [ ] Limite: o 21º Instant em 24 h mostra a mensagem de limite (opcional).
+- [ ] Conferir que não sobrou foto: Configurações do Android > Apps > e-Stagram > Armazenamento: o cache não cresce com fotos de Instants depois do envio.

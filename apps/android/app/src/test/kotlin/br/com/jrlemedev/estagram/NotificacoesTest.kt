@@ -60,7 +60,7 @@ class NotificacoesTest {
         assertEquals("comentou isso", TextoNotificacao.montar(n("comentario")).trecho)
         assertEquals("Ana (@ana) marcou você em um post", TextoNotificacao.montar(n("mencao")).frase)
         assertEquals("Ana (@ana) enviou 3 Instants para você", TextoNotificacao.montar(n("instant", qtd = 3, post = null)).frase)
-        assertEquals(DestinoNotificacao.Nenhum, TextoNotificacao.montar(n("instant", post = null)).destino)
+        assertEquals(DestinoNotificacao.Instants, TextoNotificacao.montar(n("instant", post = null)).destino)
     }
 
     @Test fun `reacao so aceita codigos conhecidos e conta removida tem frase propria`() {

@@ -28,6 +28,7 @@ import androidx.compose.runtime.collectAsState
 import br.com.jrlemedev.estagram.pessoas.ListaPessoasViewModel
 import br.com.jrlemedev.estagram.pessoas.OrigemPessoas
 import br.com.jrlemedev.estagram.pessoas.PerfilViewModel
+import br.com.jrlemedev.estagram.instants.InstantsViewModel
 import br.com.jrlemedev.estagram.post.PostViewModel
 import br.com.jrlemedev.estagram.notificacoes.DestinoNotificacao
 import br.com.jrlemedev.estagram.notificacoes.NotificacoesViewModel
@@ -63,6 +64,7 @@ class FabricaModelos(
     val lista: @Composable (OrigemPessoas, Int) -> ListaPessoasViewModel,
     val perfil: @Composable (String, Int) -> PerfilViewModel,
     val notificacoes: NotificacoesViewModel,
+    val instants: InstantsViewModel,
 )
 
 @Composable
@@ -82,10 +84,18 @@ fun TelaPrincipal(
     LaunchedEffect(estadoFeed.aviso) { estadoFeed.aviso?.let { snack.showSnackbar(it); feed.limparAviso() } }
     val notif = modelos.notificacoes
     val estadoNotif by notif.estado.collectAsState()
+    val instants = modelos.instants
+    val estadoInstants by instants.estado.collectAsState()
+    var instantsAberto by rememberSaveable { mutableStateOf(false) }
     // Selo da barra: consulta o número a cada 60 s, só com o app visível.
-    EnquantoVisivel { while (true) { notif.atualizarContador(); kotlinx.coroutines.delay(60_000) } }
+    EnquantoVisivel { while (true) { notif.atualizarContador(); instants.atualizarRecebidos(); kotlinx.coroutines.delay(60_000) } }
     fun abrirPerfil(usuario: String) { aberturas++; listaAberta = null; perfilAberto = usuario }
     val (acoes, janelas) = rememberAcoesDoPost(feed, aoAbrir = { postAberto = it.id }, aoAbrirAutor = { abrirPerfil(it.autorUsuario) })
+    // Instants por cima de tudo (tela cheia, protegida contra captura enquanto um Instant está aberto).
+    if (instantsAberto) {
+        Box(Modifier.fillMaxSize().background(c.bgCanvas).safeDrawingPadding()) { TelaInstants(instants) { instantsAberto = false } }
+        return
+    }
     // Tela do post: se o post sumiu da lista (excluído), volta para onde estava.
     val aberto = postAberto?.let { id ->
         (estadoFeed.abas.values.map { it.posts } + listOf(estadoFeed.autor.posts, listOfNotNull(estadoFeed.avulso))).firstNotNullOfOrNull { l -> l.firstOrNull { it.id == id } }
@@ -123,7 +133,7 @@ fun TelaPrincipal(
         return
     }
     Column(Modifier.fillMaxSize().background(c.bgCanvas).safeDrawingPadding()) {
-        TopoApp(perfil, aoVerBoasVindas, aoSair)
+        TopoApp(perfil, estadoInstants.pendentes, { instantsAberto = true }, aoVerBoasVindas, aoSair)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (destino) {
                 Destino.INICIO -> TelaFeed(feed, perfil.nome, imagens, acoes) { destino = Destino.PUBLICAR }
@@ -141,6 +151,7 @@ fun TelaPrincipal(
                     when (d) {
                         is DestinoNotificacao.Perfil -> abrirPerfil(d.usuario)
                         is DestinoNotificacao.Post -> feed.abrirPostPorId(d.postId) { postAberto = it }
+                        DestinoNotificacao.Instants -> instantsAberto = true
                         DestinoNotificacao.Nenhum -> Unit
                     }
                 }
@@ -153,7 +164,7 @@ fun TelaPrincipal(
 }
 
 @Composable
-private fun TopoApp(perfil: PerfilApp, aoAjuda: () -> Unit, aoSair: () -> Unit) {
+private fun TopoApp(perfil: PerfilApp, instantsPendentes: Int, aoInstants: () -> Unit, aoAjuda: () -> Unit, aoSair: () -> Unit) {
     val c = LocalCores.current
     var aberto by remember { mutableStateOf(false) }
     Row(
@@ -161,6 +172,19 @@ private fun TopoApp(perfil: PerfilApp, aoAjuda: () -> Unit, aoSair: () -> Unit) 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.weight(1f)) { LogoCompleto(32.dp) }
+        Box(
+            Modifier.size(EstagramBrand.targetDp.dp).clickable(
+                role = Role.Button,
+                onClickLabel = if (instantsPendentes > 0) "Abrir Instants, $instantsPendentes para ver" else "Abrir Instants",
+                onClick = aoInstants,
+            ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box {
+                Icon(Icones.Camera, null, tint = c.textPrimary, modifier = Modifier.size(24.dp))
+                if (instantsPendentes > 0) Box(Modifier.align(Alignment.TopEnd).size(10.dp).background(c.actionPrimary, androidx.compose.foundation.shape.CircleShape))
+            }
+        }
         Box {
             Box(
                 Modifier.size(EstagramBrand.targetDp.dp)

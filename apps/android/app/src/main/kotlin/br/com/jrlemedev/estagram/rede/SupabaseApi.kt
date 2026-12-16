@@ -33,7 +33,7 @@ class SupabaseApi(
     private val armazem: ArmazemSessao,
     private val agoraS: () -> Long = { System.currentTimeMillis() / 1000 },
     permitirHttpEmTeste: Boolean = false,
-) : FonteFeed, FontePosts, FontePublicar, FontePessoas, FonteNotificacoes {
+) : FonteFeed, FontePosts, FontePublicar, FontePessoas, FonteNotificacoes, FonteInstants {
     private val base: HttpUrl = baseUrl.toHttpUrl().also {
         require(it.isHttps || permitirHttpEmTeste) { "A URL do Supabase precisa ser https." }
     }
@@ -207,11 +207,69 @@ class SupabaseApi(
     }
 
     override suspend fun denunciar(tipo: String, alvo: String, motivo: MotivoDenuncia, detalhe: String?) {
-        require(tipo == "post" || tipo == "comentario")
+        require(tipo == "post" || tipo == "comentario" || tipo == "instant")
         rpc("denunciar", buildJsonObject {
             put("p_tipo", tipo); put("p_alvo", idValido(alvo)); put("p_motivo", motivo.valorApi)
             if (!detalhe.isNullOrBlank()) put("p_detalhe", detalhe)
         })
+    }
+
+    // --- Instants ---
+
+    override suspend fun instantsRecebidos(): List<InstantRecebido> =
+        decodificar(ListSerializer(InstantRecebido.serializer()), rpc("instants_recebidos", buildJsonObject { }))
+
+    override suspend fun instantsEnviados(): List<InstantEnviado> =
+        decodificar(ListSerializer(InstantEnviado.serializer()), rpc("instants_enviados", buildJsonObject { }))
+
+    override suspend fun abrirInstant(id: String): InstantAberto =
+        decodificar(InstantAberto.serializer(), rpc("abrir_instant", buildJsonObject { put("p_id", idValido(id)) }))
+
+    override suspend fun baixarInstant(arquivoPath: String): ByteArray {
+        if (!CAMINHO_INSTANT.matches(arquivoPath)) throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA)
+        val corpo = buildJsonObject { put("expiresIn", 30) }
+        val bruto = autenticado { acesso ->
+            requisicao("storage/v1/object/sign/instants/$arquivoPath").bearer(acesso).post(corpo.toString().toRequestBody(tipoJson)).build()
+        }
+        val relativo = decodificar(AssinaturaJson.serializer(), bruto).url ?: throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA)
+        if (!relativo.startsWith("/object/sign/instants/")) throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA)
+        val url = base.newBuilder().addPathSegments("storage/v1").build().toString().trimEnd('/') + relativo
+        return baixarImagem(url)
+    }
+
+    override suspend fun reagirInstant(id: String, reacao: String) {
+        require(reacao in REACOES_INSTANT)
+        rpc("reagir_instant", buildJsonObject { put("p_id", idValido(id)); put("p_reacao", reacao) })
+    }
+
+    /** Sobe o JPEG para `<usuário>/<id>.jpg` (nome gerado aqui) e chama `enviar_instant`; apaga o arquivo se o banco recusar. */
+    override suspend fun enviarInstant(id: String, jpeg: ByteArray, legenda: String?): Int {
+        val usuario = idValido(sessaoValida().usuarioId)
+        val caminho = "$usuario/${idValido(id)}.jpg"
+        autenticado { acesso ->
+            requisicao("storage/v1/object/instants/$caminho").bearer(acesso).header("x-upsert", "false")
+                .post(jpeg.toRequestBody("image/jpeg".toMediaType())).build()
+        }
+        try {
+            return contagem(rpc("enviar_instant", buildJsonObject { put("p_id", id); if (!legenda.isNullOrBlank()) put("p_legenda", legenda) }))
+        } catch (e: Exception) {
+            runCatching { apagarDoBalde("instants", listOf(caminho)) }
+            throw e
+        }
+    }
+
+    override suspend fun desfazerInstant(id: String) {
+        val caminho = rpc("desfazer_instant", buildJsonObject { put("p_id", idValido(id)) }).trim().trim('"')
+        if (CAMINHO_INSTANT.matches(caminho)) runCatching { apagarDoBalde("instants", listOf(caminho)) }
+    }
+
+    override suspend fun silenciarInstants(usuario: String) {
+        if (!USUARIO.matches(usuario)) throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA)
+        val linhas = autenticado { acesso ->
+            requisicao("rest/v1/perfil", "select" to "id", "usuario" to "eq.$usuario", "limit" to "1").bearer(acesso).get().build()
+        }
+        val id = decodificar(ListSerializer(PerfilId.serializer()), linhas).firstOrNull()?.id ?: throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA)
+        rpc("silenciar_instants", buildJsonObject { put("p_perfil", idValido(id)) })
     }
 
     // --- Notificações ---
@@ -319,10 +377,13 @@ class SupabaseApi(
         }
     }
 
-    private suspend fun apagarImagens(caminhos: List<String>) {
+    private suspend fun apagarImagens(caminhos: List<String>) = apagarDoBalde("posts", caminhos)
+
+    private suspend fun apagarDoBalde(balde: String, caminhos: List<String>) {
+        require(balde == "posts" || balde == "instants")
         val corpo = buildJsonObject { put("prefixes", kotlinx.serialization.json.buildJsonArray { caminhos.forEach { add(JsonPrimitive(it)) } }) }
         autenticado { acesso ->
-            requisicao("storage/v1/object/posts").bearer(acesso).delete(corpo.toString().toRequestBody(tipoJson)).build()
+            requisicao("storage/v1/object/$balde").bearer(acesso).delete(corpo.toString().toRequestBody(tipoJson)).build()
         }
     }
 
@@ -483,7 +544,10 @@ class SupabaseApi(
             "limite_acoes", "limite_comentarios", "limite_posts", "limite_denuncias", "janela_expirada", "post_nao_encontrado",
             "comentario_nao_encontrado", "texto_invalido", "comentario_vazio", "post_vazio", "alvo_nao_encontrado", "denuncia_propria",
             "imagens_invalidas", "mencoes_excesso", "limite_mencoes", "sem_permissao", "seguir_si_mesmo", "perfil_nao_encontrado",
+            "limite_instants", "sem_destinatarios", "arquivo_invalido", "instant_indisponivel", "ja_reagiu", "reacao_invalida", "perfil_invalido", "limite_silenciados",
         )
+        private val CAMINHO_INSTANT = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\.jpg$")
+        val REACOES_INSTANT = setOf("coracao", "riso", "surpresa", "triste", "joia", "fogo")
         private val USUARIO = Regex("^[a-z0-9_.]{3,30}$")
         private val CONSULTA_MENCAO = Regex("^[a-z0-9_.]{0,30}$")
         private val UUID = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")

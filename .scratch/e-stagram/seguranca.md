@@ -343,3 +343,12 @@ Pendente (só pelo painel, dono): SMTP, modelo "Reset Password", Site URL, MFA T
 - **Abuso (5)**: lista paginada (20, máx. 50 no banco); consulta do selo devolve só um número (teto 99) a cada 60 s e só com o app visível; "marcar tudo" é uma chamada só.
 - **Erros (6)**: só códigos fixos viram mensagem.
 - **LGPD (8)**: notificações não são salvas no aparelho (nem no cache do feed).
+
+## Verificado no ticket 21 (Android: Instants)
+- **Controle de acesso (1)**: nada decidido no app. Mútuos, limite diário (20), visualização única, expiração e "só o destinatário lê" ficam em `enviar_instant`, `abrir_instant` e na política do Storage (leitura só até 60 s depois de abrir). O app só chama a função e usa a URL assinada de 30 s que o próprio Storage entrega.
+- **Mídia (4)**: a foto vem da câmera do sistema gravada num arquivo do cache privado do app (FileProvider restrito à pasta `instants/`, não exportado); é relida, tem a rotação aplicada, é reduzida a 1280 px e recodificada em JPEG ≤ 1 MB (descarta EXIF/GPS); o arquivo temporário é apagado depois do envio ou ao descartar; nome gerado no app (`<usuário>/<uuid>.jpg`); o banco ainda confere existência e tamanho. O app não pede permissão de câmera (a câmera do sistema tira a foto).
+- **Cache e privacidade (7, 8)**: o Instant recebido é baixado direto para a memória (sem OkHttp cache, sem cache de imagens do feed, sem disco) e descartado ao fechar; `FLAG_SECURE` enquanto aberto; o caminho do arquivo só é aceito no formato `<uuid>/<uuid>.jpg` e a URL assinada só no balde `instants` do mesmo host.
+- **Entrada (3)**: legenda validada (100 pontos, sem controle) no app e no banco; reação só da lista de 6 códigos (testado); denúncia de tipo `instant` com motivo fixo e detalhe ≤ 300; silenciar resolve o id por `@usuario` validado.
+- **Abuso (5)**: botões travados durante envio e abertura; limites de 20/dia, 6 envios/h, 30 aberturas e 30 reações no banco; consulta da caixa (até 50) a cada 60 s só com o app visível.
+- **Erros (6)**: só códigos fixos viram mensagem.
+- **Residual**: "só pela câmera" é regra de interface (a câmera do sistema pode ser substituída por outro app; o servidor não prova a origem); `FLAG_SECURE` não impede fotografar a tela com outro aparelho. Se o app for fechado com o Instant aberto, ele já conta como visto (por desenho).

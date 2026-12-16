@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 sealed interface DestinoNotificacao {
     data class Perfil(val usuario: String) : DestinoNotificacao
     data class Post(val postId: String) : DestinoNotificacao
+    data object Instants : DestinoNotificacao
     data object Nenhum : DestinoNotificacao
 }
 
@@ -46,10 +47,10 @@ object TextoNotificacao {
             )
             "comentario" -> ResumoNotificacao("$ator comentou no seu post", limpar(n.comentarioTrecho), post)
             "mencao" -> ResumoNotificacao("$ator marcou você em um post", limpar(n.postTrecho), post)
-            "instant" -> ResumoNotificacao(if (n.qtd > 1) "$ator enviou ${n.qtd} Instants para você" else "$ator enviou um Instant para você", null, DestinoNotificacao.Nenhum)
+            "instant" -> ResumoNotificacao(if (n.qtd > 1) "$ator enviou ${n.qtd} Instants para você" else "$ator enviou um Instant para você", null, DestinoNotificacao.Instants)
             "reacao_instant" -> {
                 val r = REACOES[n.texto]
-                ResumoNotificacao(if (r != null) "$ator reagiu ao seu Instant: ${r.first} (${r.second})" else "$ator reagiu ao seu Instant", null, DestinoNotificacao.Nenhum)
+                ResumoNotificacao(if (r != null) "$ator reagiu ao seu Instant: ${r.first} (${r.second})" else "$ator reagiu ao seu Instant", null, DestinoNotificacao.Instants)
             }
             else -> ResumoNotificacao(limpar(n.texto) ?: "Aviso da administração", null, post)
         }
