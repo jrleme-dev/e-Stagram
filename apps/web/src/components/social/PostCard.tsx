@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Avatar, Card, IconComment } from "@/components/ui";
+import { BotaoDenunciar } from "@/features/governanca/BotaoDenunciar";
 import { MenuPost } from "@/features/posts/MenuPost";
 import type { PostView } from "@/features/feed/tipos";
 import { LikeButton } from "./LikeButton";
@@ -34,7 +35,11 @@ export function PostCard({ post, detalhe = false }: { post: PostView; detalhe?: 
               {post.editado ? <> · editado</> : null}
             </p>
           </div>
-          {post.meu ? <MenuPost id={post.id} texto={post.texto} podeEditar={post.podeEditar ?? false} aposExcluir={detalhe ? "feed" : "atualizar"} /> : null}
+          {post.meu ? (
+            <MenuPost id={post.id} texto={post.texto} podeEditar={post.podeEditar ?? false} aposExcluir={detalhe ? "feed" : "atualizar"} />
+          ) : real ? (
+            <div style={{ marginLeft: "auto", flexShrink: 0 }}><BotaoDenunciar tipo="post" alvo={post.id} /></div>
+          ) : null}
         </header>
         {/* Texto do usuário é sempre renderizado como texto (React escapa); nunca como HTML. */}
         {post.texto ? <p className={s.postBody}>{post.texto}</p> : null}

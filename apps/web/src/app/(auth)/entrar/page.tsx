@@ -19,6 +19,7 @@ export default async function Entrar({ searchParams }: PageProps<"/entrar">) {
     <>
       <h1 className={s.titulo}>Entrar</h1>
       {um(sp.criada) ? <Banner>Conta criada. Entre com seu e-mail e senha.</Banner> : null}
+      {um(sp.excluida) ? <Banner>Sua conta foi excluída por completo. Obrigado por ter participado.</Banner> : null}
       {um(sp.motivo) === "indisponivel" ? (
         <Banner tom="warning">Esta conta não está disponível. Fale com o operador do e-Stagram.</Banner>
       ) : null}

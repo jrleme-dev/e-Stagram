@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { Avatar, Button, Dialog, EmptyState, ErrorState, Spinner } from "@/components/ui";
+import { BotaoDenunciar } from "@/features/governanca/BotaoDenunciar";
 import { carregarMaisComentarios, enviarComentario, excluirComentario } from "./acoes";
 import { LIMITE_COMENTARIO, type ComentarioView } from "./tipos";
 import s from "./interacoes.module.css";
@@ -132,7 +133,9 @@ export function Comentarios({ postId, iniciais, proximo, eu }: Props) {
               </div>
               {c.meu ? (
                 <Button variant="ghost" onClick={() => { setErroExcluir(false); setExcluir(c); }} aria-label="Excluir meu comentário">Excluir</Button>
-              ) : null}
+              ) : (
+                <BotaoDenunciar tipo="comentario" alvo={c.id} />
+              )}
             </li>
           ))}
         </ul>

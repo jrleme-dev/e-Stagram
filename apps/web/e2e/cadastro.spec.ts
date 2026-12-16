@@ -241,7 +241,7 @@ test.describe("acessibilidade das telas autenticadas", () => {
       await page.getByRole("article").filter({ hasText: "E2E seed 25" }).getByRole("link", { name: /agora|há/ }).click();
       await expect(page).toHaveURL(/\/post\//);
       const detalhe = new URL(page.url()).pathname;
-      for (const rota of ["/feed", "/publicar", "/perfil", detalhe, "/pessoas", "/pessoas?q=Junior", "/notificacoes", "/u/junior.leme/seguidores"]) {
+      for (const rota of ["/feed", "/publicar", "/perfil", detalhe, "/pessoas", "/pessoas?q=Junior", "/notificacoes", "/u/junior.leme/seguidores", "/configuracoes"]) {
         await page.goto(rota);
         await expect(page.getByRole("main")).toBeVisible();
         await page.waitForLoadState("networkidle");
@@ -464,4 +464,91 @@ test("notificações: lista, não lidas no sino e marcar tudo como lido", async 
   await page.getByRole("link", { name: /Junior Leme começou a seguir você/ }).click();
   await expect(page).toHaveURL(/\/u\/junior\.leme/);
   await page.getByRole("button", { name: "Sair" }).click();
+});
+
+// Governança (fatia 5): denunciar post e perfil, sem botão no que é meu, e a área admin fechada para membros.
+test.describe("denunciar", () => {
+  test.use({ bypassCSP: true });
+  test("denunciar post e perfil; membro não acessa a administração", async ({ page }) => {
+    await entrar(page);
+    const post = page.getByRole("article").filter({ hasText: "E2E seed 24" });
+    await expect(post).toBeVisible();
+    await post.getByRole("button", { name: "Denunciar este post" }).click();
+    const dialogo = page.getByRole("dialog", { name: "Denunciar este post" });
+    await expect(dialogo).toBeVisible();
+    const enviar = dialogo.getByRole("button", { name: "Enviar denúncia" });
+    await expect(enviar).toBeDisabled();
+    await dialogo.getByLabel("Spam ou propaganda").check();
+    await dialogo.getByLabel(/Quer acrescentar algo/).fill("x".repeat(301));
+    await expect(dialogo.getByText("301/300 · acima do limite")).toBeVisible();
+    await expect(enviar).toBeDisabled();
+    await dialogo.getByLabel(/Quer acrescentar algo/).fill("<b>teste</b> do E2E");
+    await expect(enviar).toBeEnabled();
+
+    // o diálogo aberto não pode ter violação de acessibilidade
+    await page.addScriptTag({ path: axePath });
+    const violacoes = await page.evaluate(async () => {
+      // @ts-expect-error axe é injetado na página
+      const r = await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] } });
+      return r.violations.map((v: { id: string; nodes: Array<{ target: unknown }> }) => `${v.id}: ${v.nodes.map((n) => JSON.stringify(n.target)).join(" | ")}`);
+    });
+    expect(violacoes).toEqual([]);
+
+    await enviar.click();
+    await expect(page.getByRole("dialog", { name: "Denúncia enviada" })).toBeVisible();
+    await page.getByRole("dialog", { name: "Denúncia enviada" }).getByRole("button", { name: "Fechar" }).last().click();
+
+    // denunciar de novo o mesmo post é aceito sem duplicar (o banco trata)
+    await post.getByRole("button", { name: "Denunciar este post" }).click();
+    await page.getByRole("dialog", { name: "Denunciar este post" }).getByLabel("Assédio ou ofensa").check();
+    await page.getByRole("dialog", { name: "Denunciar este post" }).getByRole("button", { name: "Enviar denúncia" }).click();
+    await expect(page.getByRole("dialog", { name: "Denúncia enviada" })).toBeVisible();
+    await page.getByRole("dialog", { name: "Denúncia enviada" }).getByRole("button", { name: "Fechar" }).last().click();
+
+    // perfil de outra pessoa pode ser denunciado; o meu não tem o botão
+    await page.goto("/u/junior.leme");
+    await page.getByRole("button", { name: `Denunciar o perfil de ${ADMIN_NOME}` }).click();
+    const perfil = page.getByRole("dialog", { name: "Denunciar este perfil" });
+    await perfil.getByLabel("Outro motivo").check();
+    await perfil.getByRole("button", { name: "Enviar denúncia" }).click();
+    await expect(page.getByRole("dialog", { name: "Denúncia enviada" })).toBeVisible();
+    await page.goto("/perfil");
+    await page.waitForURL(/\/u\//);
+    await expect(page.getByRole("button", { name: /^Denunciar/ })).toHaveCount(0);
+
+    // área administrativa fechada para membro comum (o banco também nega)
+    for (const rota of ["/admin/denuncias", "/admin/membros", "/admin/auditoria"]) {
+      await page.goto(rota);
+      await expect(page).not.toHaveURL(/\/admin\//);
+    }
+    await page.getByRole("button", { name: "Sair" }).click();
+  });
+});
+
+// Exclusão da própria conta (imediata, com senha). Apaga a conta de teste: rode por último e só com E2E_EXCLUIR=1.
+test("excluir minha conta: confirma com senha e encerra tudo", async ({ page }) => {
+  test.skip(process.env.E2E_EXCLUIR !== "1", "defina E2E_EXCLUIR=1 (apaga a conta de teste)");
+  await entrar(page);
+  await page.goto("/configuracoes");
+  await page.getByRole("button", { name: "Excluir minha conta" }).click();
+  const dialogo = page.getByRole("dialog", { name: "Excluir minha conta?" });
+  await dialogo.getByLabel("Sua senha").fill(SENHA + "errada");
+  await dialogo.getByRole("checkbox").check();
+  await dialogo.getByRole("button", { name: "Excluir minha conta" }).click();
+  await expect(dialogo.getByText("Senha incorreta.")).toBeVisible();
+  // o formulário é limpo depois de cada envio: a senha e a confirmação precisam ser dadas de novo
+  await dialogo.getByLabel("Sua senha").fill(SENHA);
+  await dialogo.getByRole("button", { name: "Excluir minha conta" }).click();
+  await expect(dialogo.getByText("Marque a confirmação para continuar.")).toBeVisible();
+  await dialogo.getByLabel("Sua senha").fill(SENHA);
+  await dialogo.getByRole("checkbox").check();
+  await dialogo.getByRole("button", { name: "Excluir minha conta" }).click();
+  await expect(page).toHaveURL(/\/entrar\?excluida=1/);
+  await expect(page.getByText("Sua conta foi excluída por completo.")).toBeVisible();
+
+  // a conta não existe mais: o login falha com a mensagem genérica de sempre
+  await page.getByLabel("E-mail").fill(EMAIL);
+  await page.getByLabel("Senha", { exact: true }).fill(SENHA);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page.getByText("E-mail ou senha incorretos.")).toBeVisible();
 });

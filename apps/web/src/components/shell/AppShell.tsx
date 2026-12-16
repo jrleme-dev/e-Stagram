@@ -46,7 +46,7 @@ export function AppShell({ children, painel, usuario, naoLidas = 0, admin = fals
             <span>Novo post</span>
           </Link>
           <Link href="/configuracoes" className={s.sideLink}>Preferências</Link>
-          {admin ? <Link href="/admin/convites" className={s.sideLink}>Convites</Link> : null}
+          {admin ? <Link href="/admin/denuncias" className={s.sideLink}>Administração</Link> : null}
         </nav>
 
         <main id="conteudo" className={s.main} tabIndex={-1}>

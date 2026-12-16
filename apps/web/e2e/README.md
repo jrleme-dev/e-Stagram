@@ -12,3 +12,8 @@ O teste não usa o admin nem o 2FA (validados à mão). Nunca use o token do pri
 ## Dados de teste do feed (fatia 3)
 
 O teste do feed espera 25 posts de outra pessoa com texto `E2E seed 01` a `E2E seed 25` (criados direto no SQL do banco dev, com `criado_em` crescente). Depois do teste, apague: `delete from public.post where texto like 'E2E seed %'`.
+
+## Governança (fatia 5)
+
+O teste "denunciar" usa os mesmos posts `E2E seed NN` e cria 2 denúncias (post 24 e perfil do admin). Depois: `delete from public.denuncia; delete from public.post where texto like 'E2E seed %'; delete from public.convite where usuario_reservado = 'e2e.usuario';`.
+O teste "excluir minha conta" só roda com `E2E_EXCLUIR=1`, apaga a conta de teste e deve ser o último (depois dele, `E2E_JA_CADASTRADO` não serve mais).

@@ -1,0 +1,184 @@
+"use server";
+
+import { createClient } from "@supabase/supabase-js";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { ehUuid } from "@/features/interacoes/cursor";
+import { exigirMembro } from "@/lib/sessao";
+import { obterEnvSupabase } from "@/lib/supabase/env";
+import { criarClienteServidor } from "@/lib/supabase/servidor";
+import { textoCampo } from "@/lib/validacao";
+import {
+  LIMITE_DETALHE, MOTIVO_ADMIN_MAX, MOTIVO_ADMIN_MIN, ehAcaoMembro, ehMotivoDenuncia, ehTipoAlvo,
+  type EstadoAdmin,
+} from "./tipos";
+
+// Server Actions são endpoints públicos: validam o formato aqui; permissão, limite e estado são do banco (RPC).
+// Os erros do banco viram frases curtas; nunca devolvemos mensagem interna.
+
+const CONTROLE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
+
+// --- Denunciar (qualquer membro ativo) ---
+
+export type ResultadoDenuncia = { ok: true } | { ok: false; motivo: "limite" | "propria" | "inexistente" | "invalido" | "indisponivel" };
+
+export async function denunciar(tipo: unknown, alvo: unknown, motivo: unknown, detalhe: unknown): Promise<ResultadoDenuncia> {
+  if (!ehTipoAlvo(tipo) || !ehUuid(alvo) || !ehMotivoDenuncia(motivo)) return { ok: false, motivo: "invalido" };
+  if (detalhe !== undefined && detalhe !== null && typeof detalhe !== "string") return { ok: false, motivo: "invalido" };
+  const texto = (detalhe ?? "").trim();
+  if (Array.from(texto).length > LIMITE_DETALHE || CONTROLE.test(texto)) return { ok: false, motivo: "invalido" };
+
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.rpc("denunciar", { p_tipo: tipo, p_alvo: alvo, p_motivo: motivo, p_detalhe: texto === "" ? undefined : texto });
+  if (!error) return { ok: true };
+  const m = error.message;
+  if (m.includes("limite_denuncias")) return { ok: false, motivo: "limite" };
+  if (m.includes("denuncia_propria")) return { ok: false, motivo: "propria" };
+  if (m.includes("alvo_nao_encontrado")) return { ok: false, motivo: "inexistente" };
+  if (m.includes("texto_invalido")) return { ok: false, motivo: "invalido" };
+  return { ok: false, motivo: "indisponivel" };
+}
+
+// --- Administração ---
+
+function motivoAdmin(fd: FormData): string | null {
+  const t = textoCampo(fd, "motivo", 1000).trim();
+  const n = Array.from(t).length;
+  if (n < MOTIVO_ADMIN_MIN || n > MOTIVO_ADMIN_MAX || CONTROLE.test(t)) return null;
+  return t;
+}
+const ERRO_MOTIVO = `Explique o motivo (de ${MOTIVO_ADMIN_MIN} a ${MOTIVO_ADMIN_MAX} caracteres). Ele fica no registro de auditoria.`;
+
+function erroAdmin(msg: string): string {
+  if (msg.includes("estado_invalido")) return "A situação da pessoa mudou. Atualize a página e confira.";
+  if (msg.includes("acao_nao_permitida")) return "Essa ação não é permitida para esta conta (administradores e você mesmo ficam de fora).";
+  if (msg.includes("perfil_nao_encontrado")) return "Pessoa não encontrada.";
+  if (msg.includes("membro_anonimizado")) return "Esta conta já foi anonimizada e não pode ser reativada.";
+  if (msg.includes("denuncia_nao_encontrada")) return "Denúncia não encontrada ou já resolvida.";
+  if (msg.includes("post_nao_encontrado") || msg.includes("comentario_nao_encontrado")) return "O conteúdo não existe mais ou já foi removido.";
+  if (msg.includes("acao_invalida")) return "Essa decisão não combina com a ação escolhida.";
+  if (msg.includes("motivo_invalido")) return ERRO_MOTIVO;
+  if (msg.includes("arquivos_pendentes")) return "Ainda há arquivos desta pessoa no armazenamento. Tente de novo.";
+  if (msg.includes("sem_permissao")) return "Você não tem permissão para isso.";
+  return "Não foi possível concluir agora. Tente de novo.";
+}
+
+export async function resolverDenuncia(_: EstadoAdmin, fd: FormData): Promise<EstadoAdmin> {
+  await exigirMembro({ admin: true, proxima: "/admin/denuncias" });
+  const id = textoCampo(fd, "id", 60);
+  const decisao = textoCampo(fd, "decisao", 20);
+  const acao = textoCampo(fd, "acao", 30);
+  const motivo = motivoAdmin(fd);
+  if (!ehUuid(id) || (decisao !== "procedente" && decisao !== "improcedente")) return { erro: "Dados inválidos. Atualize a página." };
+  if (!["nenhuma", "remover_conteudo", "suspender_autor"].includes(acao)) return { erro: "Escolha uma ação válida." };
+  if (!motivo) return { erro: ERRO_MOTIVO };
+
+  const procedente = decisao === "procedente";
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.rpc("admin_resolver_denuncia", {
+    p_id: id, p_procedente: procedente, p_acao: procedente ? acao : "nenhuma", p_motivo: motivo,
+  });
+  if (error) return { erro: erroAdmin(error.message) };
+  revalidatePath("/admin/denuncias");
+  return { ok: "Denúncia resolvida." };
+}
+
+export async function moderarMembro(_: EstadoAdmin, fd: FormData): Promise<EstadoAdmin> {
+  await exigirMembro({ admin: true, proxima: "/admin/membros" });
+  const perfil = textoCampo(fd, "perfil", 60);
+  const acao = textoCampo(fd, "acao", 20);
+  const motivo = motivoAdmin(fd);
+  if (!ehUuid(perfil) || !ehAcaoMembro(acao)) return { erro: "Dados inválidos. Atualize a página." };
+  if (!motivo) return { erro: ERRO_MOTIVO };
+  // Ações sem volta exigem a confirmação marcada; o banco continua sendo a barreira real.
+  if ((acao === "anonimizar" || acao === "desativar") && fd.get("confirmar") !== "on") return { erro: "Marque a confirmação para continuar." };
+
+  const rpc = { suspender: "admin_suspender", reativar: "admin_reativar", desativar: "admin_desativar", anonimizar: "admin_anonimizar" }[acao];
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.rpc(rpc, { p_perfil: perfil, p_motivo: motivo });
+  if (error) return { erro: erroAdmin(error.message) };
+  revalidatePath("/admin/membros");
+  revalidatePath("/admin/denuncias");
+  return { ok: "Feito. A ação foi registrada na auditoria." };
+}
+
+// Remove os arquivos do Storage pela API (o banco não apaga o arquivo físico) até a lista esvaziar.
+// "estado": o banco recusou listar (conta não está desativada). "falha": algo deu errado; o chamador não conclui
+// a exclusão (o banco também recusa: arquivos_pendentes).
+async function esvaziarArquivos(supabase: Awaited<ReturnType<typeof criarClienteServidor>>, perfil: string): Promise<"ok" | "estado" | "falha"> {
+  for (let rodada = 0; rodada < 60; rodada++) {
+    const { data, error } = await supabase.rpc("listar_arquivos_membro", { p_perfil: perfil });
+    if (error) return error.message.includes("estado_invalido") ? "estado" : "falha";
+    const caminhos = (data ?? []) as string[];
+    if (caminhos.length === 0) return "ok";
+    for (let i = 0; i < caminhos.length; i += 100) {
+      const { error: e } = await supabase.storage.from("posts").remove(caminhos.slice(i, i + 100));
+      if (e) return "falha";
+    }
+  }
+  return "falha";
+}
+
+export async function apagarMembro(_: EstadoAdmin, fd: FormData): Promise<EstadoAdmin> {
+  await exigirMembro({ admin: true, proxima: "/admin/membros" });
+  const perfil = textoCampo(fd, "perfil", 60);
+  const motivo = motivoAdmin(fd);
+  if (!ehUuid(perfil)) return { erro: "Dados inválidos. Atualize a página." };
+  if (!motivo) return { erro: ERRO_MOTIVO };
+  if (textoCampo(fd, "confirmacao", 20).trim() !== "APAGAR") return { erro: "Digite APAGAR para confirmar." };
+
+  const supabase = await criarClienteServidor();
+  // O banco só lista arquivos de conta desativada (estado_invalido): nada é removido de quem está ativo.
+  const arquivos = await esvaziarArquivos(supabase, perfil);
+  if (arquivos === "estado") return { erro: "Só é possível apagar uma conta de membro que já esteja desativada. Desative primeiro." };
+  if (arquivos === "falha") return { erro: "Não foi possível remover os arquivos agora. Nada foi apagado; tente de novo." };
+  const { error } = await supabase.rpc("admin_apagar_membro", { p_perfil: perfil, p_motivo: motivo });
+  if (error) return { erro: erroAdmin(error.message) };
+  revalidatePath("/admin/membros");
+  revalidatePath("/admin/denuncias");
+  return { ok: "Conta apagada por completo. Ficou apenas o registro de auditoria, sem dados pessoais." };
+}
+
+export async function removerComoAdmin(tipo: unknown, id: unknown, motivo: unknown): Promise<EstadoAdmin> {
+  await exigirMembro({ admin: true });
+  if ((tipo !== "post" && tipo !== "comentario") || !ehUuid(id) || typeof motivo !== "string") return { erro: "Dados inválidos." };
+  const t = motivo.trim();
+  const n = Array.from(t).length;
+  if (n < MOTIVO_ADMIN_MIN || n > MOTIVO_ADMIN_MAX || CONTROLE.test(t)) return { erro: ERRO_MOTIVO };
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.rpc(tipo === "post" ? "admin_remover_post" : "admin_remover_comentario", { p_id: id, p_motivo: t });
+  if (error) return { erro: erroAdmin(error.message) };
+  revalidatePath("/admin/denuncias");
+  return { ok: "Conteúdo removido e autor avisado." };
+}
+
+// --- Exclusão da própria conta (imediata, confirmada com a senha) ---
+
+export async function excluirMinhaConta(_: EstadoAdmin, fd: FormData): Promise<EstadoAdmin> {
+  const eu = await exigirMembro({ proxima: "/configuracoes" });
+  if (eu.papel !== "membro") return { erro: "Contas de administrador não podem ser excluídas por aqui. Fale com o operador." };
+  const senha = textoCampo(fd, "senha", 200);
+  if (!senha) return { erro: "Digite sua senha para confirmar." };
+  if (fd.get("confirmar") !== "on") return { erro: "Marque a confirmação para continuar." };
+
+  const supabase = await criarClienteServidor();
+  const { data: claims } = await supabase.auth.getClaims();
+  const email = typeof claims?.claims?.email === "string" ? claims.claims.email : null;
+  if (!email) return { erro: "Não foi possível confirmar sua identidade. Entre de novo e tente outra vez." };
+
+  // A senha é conferida num cliente efêmero (sem cookies, sem persistência): não troca nem toca a sessão atual.
+  const { url, chave } = obterEnvSupabase();
+  const efemero = createClient(url, chave, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+  const { error: erroSenha } = await efemero.auth.signInWithPassword({ email, password: senha });
+  if (erroSenha) return { erro: "Senha incorreta." };
+  await efemero.auth.signOut({ scope: "local" }).catch(() => undefined);
+
+  const { error: ini } = await supabase.rpc("iniciar_exclusao_conta");
+  if (ini) return { erro: ini.message.includes("acao_nao_permitida") ? "Contas de administrador não podem ser excluídas por aqui." : "Não foi possível iniciar a exclusão. Tente de novo." };
+  if ((await esvaziarArquivos(supabase, eu.id)) !== "ok") return { erro: "Não foi possível remover seus arquivos agora. Sua conta continua ativa; tente de novo." };
+  const { error: fim } = await supabase.rpc("apagar_minha_conta");
+  if (fim) return { erro: "Não foi possível concluir a exclusão. Tente de novo." };
+
+  await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
+  redirect("/entrar?excluida=1");
+}

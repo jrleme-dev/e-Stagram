@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PostCard } from "@/components/social/PostCard";
 import { buscarPagina } from "@/features/feed/dados";
+import { BotaoRemoverAdmin } from "@/features/governanca/BotaoRemoverAdmin";
 import { Comentarios } from "@/features/interacoes/Comentarios";
 import { buscarComentarios } from "@/features/interacoes/dados";
 import { exigirMembro } from "@/lib/sessao";
@@ -25,6 +26,7 @@ export default async function PostPage({ params }: PageProps<"/post/[id]">) {
       <Link href="/feed" className={s.voltar}>← Voltar ao início</Link>
       <h1 className="sr-only">Post de {post.autor.nome}</h1>
       <PostCard post={post} detalhe />
+      {eu.papel === "admin" && !post.meu ? <BotaoRemoverAdmin tipo="post" id={post.id} /> : null}
       <Comentarios key={post.id} postId={post.id} iniciais={comentarios.comentarios} proximo={comentarios.proximo} eu={{ nome: eu.nome, usuario: eu.usuario }} />
     </>
   );

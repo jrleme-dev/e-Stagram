@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/ui";
 import { buscarPagina } from "@/features/feed/dados";
+import { BotaoDenunciar } from "@/features/governanca/BotaoDenunciar";
 import { BotaoSeguir } from "@/features/perfil/BotaoSeguir";
 import { buscarPerfil } from "@/features/perfil/dados";
 import { ListaPosts } from "@/features/perfil/ListaPosts";
@@ -34,7 +35,12 @@ export default async function PerfilPage({ params }: PageProps<"/u/[usuario]">) 
             <p className={s.usuario}>@{perfil.usuario}</p>
             {cargo ? <p className={s.cargo}>{cargo}</p> : null}
           </div>
-          {!perfil.ehEu ? <BotaoSeguir id={perfil.id} nome={perfil.nome} inicial={perfil.euSigo} /> : null}
+          {!perfil.ehEu ? (
+            <>
+              <BotaoSeguir id={perfil.id} nome={perfil.nome} inicial={perfil.euSigo} />
+              <BotaoDenunciar tipo="perfil" alvo={perfil.id} nome={perfil.nome} />
+            </>
+          ) : null}
         </div>
         {perfil.bio ? <p className={s.bio}>{perfil.bio}</p> : null}
         <p className={s.contagens}>
