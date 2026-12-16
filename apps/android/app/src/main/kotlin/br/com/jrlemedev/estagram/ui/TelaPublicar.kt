@@ -89,6 +89,7 @@ fun TelaPublicar(modelo: PublicarViewModel, aoPublicar: () -> Unit) {
             label = { Text("O que você quer compartilhar?") }, enabled = !s.enviando,
             isError = pontos > 280, supportingText = { Text("$pontos/280") },
         )
+        BotaoEmoji(aoEscolher = { modelo.mudarTexto(ListaEmoji.acrescentar(s.texto, it, 600)) }, enabled = !s.enviando)
         if (s.sugestoes.isNotEmpty()) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp)) {
                 s.sugestoes.forEach { m ->

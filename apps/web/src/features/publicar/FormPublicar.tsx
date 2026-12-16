@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef, useState, startTransition } from "react";
 import { Avatar, Button, IconCamera, IconImage, Input } from "@/components/ui";
 import { useOnline } from "@/lib/conectividade";
+import { SeletorEmoji } from "@/features/emoji/SeletorEmoji";
 import { sugerirMencoes, type Sugestao } from "@/features/mencoes/acoes";
 import { mencaoEmDigitacao } from "@/features/mencoes/texto";
 import m from "@/features/mencoes/mencoes.module.css";
@@ -267,6 +268,7 @@ export function FormPublicar({ nome }: { nome: string }) {
               <IconImage size={24} /> <span className={s.anexarRotulo}>Galeria</span>
             </button>
           </div>
+          <SeletorEmoji campo={areaTexto} valor={texto} aoMudar={setTexto} desabilitado={pendente} />
           <span id="publicar-contador" className={s.contador} data-alerta={perto || undefined} aria-live="off">
             {n}/{LIMITE}
             {passou ? <span> · acima do limite</span> : perto ? <span className="sr-only"> · perto do limite</span> : null}

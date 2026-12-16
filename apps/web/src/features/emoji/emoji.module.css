@@ -1,0 +1,10 @@
+.raiz { position: relative; display: inline-flex; }
+.botao { min-width: 44px; min-height: 44px; display: inline-grid; place-items: center; font-size: 22px; background: transparent; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); cursor: pointer; color: var(--text-primary); }
+.botao:hover:not(:disabled) { border-color: var(--action-primary); }
+.botao:focus-visible, .emoji:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.botao:disabled { opacity: 0.5; cursor: not-allowed; }
+.painel { position: absolute; z-index: 20; bottom: calc(100% + var(--space-2)); left: 0; width: min(320px, 86vw); max-height: 260px; overflow-y: auto; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-2); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); }
+.grupo { margin: var(--space-2) 0 var(--space-1); font-size: var(--text-caption-size); color: var(--text-secondary); font-weight: 600; }
+.grade { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; }
+.emoji { width: 100%; min-height: 36px; font-size: 22px; background: transparent; border: 0; border-radius: var(--radius-sm); cursor: pointer; }
+.emoji:hover { background: var(--bg-raised); }

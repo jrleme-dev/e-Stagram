@@ -228,7 +228,10 @@ private fun CaixaComentar(
             Modifier.fillMaxWidth().padding(EstagramSpacing.s3.dp),
             verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp),
         ) {
-            TextButton(onClick = aoEscolherFigurinha, enabled = !enviando, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp)) { Text("Figurinha") }
+            Column {
+                BotaoEmoji(aoEscolher = { aoMudar(ListaEmoji.acrescentar(texto, it, 600)) }, enabled = !enviando)
+                TextButton(onClick = aoEscolherFigurinha, enabled = !enviando, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp)) { Text("Figurinha") }
+            }
             OutlinedTextField(
                 value = texto, onValueChange = { aoMudar(it.take(600)) }, modifier = Modifier.weight(1f),
                 placeholder = { Text(if (respondendo != null) "Escreva uma resposta" else "Escreva um comentário") }, maxLines = 4,

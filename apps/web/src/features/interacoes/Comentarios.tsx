@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { SeletorEmoji } from "@/features/emoji/SeletorEmoji";
 import { Avatar, Button, Dialog, EmptyState, ErrorState, IconButton, IconTrash, Spinner } from "@/components/ui";
 import { BarraReacoes } from "@/components/social/LikeButton";
 import { CurtidaProvider } from "@/components/social/CurtidaContexto";
@@ -195,6 +196,7 @@ export function Comentarios({ postId, iniciais, proximo, eu }: Props) {
           </p>
         ) : null}
         <div className={s.barra}>
+          <SeletorEmoji campo={campo} valor={texto} aoMudar={setTexto} desabilitado={enviando} />
           <Button variant="secondary" onClick={() => setEscolhendo(true)} disabled={enviando || !online}>Figurinha</Button>
           <span id="contador-comentario" className={s.contador} data-alerta={n >= LIMITE_COMENTARIO - 40 || undefined}>
             {n}/{LIMITE_COMENTARIO}{passou ? " · acima do limite" : ""}
