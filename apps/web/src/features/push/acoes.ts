@@ -47,6 +47,7 @@ export async function obterEstadoPush(endpoint: unknown): Promise<Resultado<{ es
       curtida: d.curtida !== false,
       comentario: d.comentario !== false,
       instant: d.instant !== false,
+      mencao: d.mencao !== false,
     },
   };
 }
@@ -55,7 +56,7 @@ export async function salvarPreferenciasPush(prefs: unknown): Promise<Resultado<
   if (!preferenciasValidas(prefs)) return { ok: false, motivo: "invalido" };
   const supabase = await criarClienteServidor();
   const { error } = await supabase.rpc("push_definir_preferencias", {
-    p_seguidor: prefs.seguidor, p_curtida: prefs.curtida, p_comentario: prefs.comentario, p_instant: prefs.instant,
+    p_seguidor: prefs.seguidor, p_curtida: prefs.curtida, p_comentario: prefs.comentario, p_instant: prefs.instant, p_mencao: prefs.mencao,
   });
   if (error) return { ok: false, motivo: error.message.includes("limite_acoes") ? "limite" : "indisponivel" };
   return { ok: true, preferencias: prefs };

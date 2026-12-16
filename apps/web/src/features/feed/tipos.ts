@@ -6,6 +6,8 @@ export type PostView = {
   id: string;
   autor: { id?: string; nome: string; usuario: string; cargo?: string };
   texto: string;
+  /** Usuários marcados com @ que existem e estão ativos (viram link). */
+  mencionados?: string[];
   quando: string;
   quandoAbsoluto: string;
   editado?: boolean;

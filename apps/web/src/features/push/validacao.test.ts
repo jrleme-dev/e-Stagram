@@ -36,8 +36,8 @@ test("assinatura completa e preferências", () => {
   assert.equal(dadosAssinaturaValidos({ endpoint: FCM, p256dh: "curta", auth: "A".repeat(22) }), false);
   assert.equal(dadosAssinaturaValidos({ endpoint: FCM, p256dh, auth: "com espaço!!" }), false);
   assert.equal(dadosAssinaturaValidos(null), false);
-  assert.ok(preferenciasValidas({ seguidor: true, curtida: false, comentario: true, instant: true }));
-  assert.equal(preferenciasValidas({ seguidor: true, curtida: "sim", comentario: true, instant: true }), false);
+  assert.ok(preferenciasValidas({ seguidor: true, curtida: false, comentario: true, instant: true, mencao: true }));
+  assert.equal(preferenciasValidas({ seguidor: true, curtida: "sim", comentario: true, instant: true, mencao: true }), false);
   assert.equal(preferenciasValidas({ seguidor: true }), false);
 });
 

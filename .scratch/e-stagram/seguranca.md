@@ -254,3 +254,17 @@ Checklist: (1) acesso, (2) autenticação, (3) entrada/saída, (4) mídia, (5) a
 - **LGPD (8)**: o app guarda no aparelho só os tokens cifrados; nada de feed em disco; sem analytics nem SDK de terceiros.
 - **Testes**: 24 de unidade (servidor falso) + teste ao vivo no DEV com 2FA real. Build de release (R8) compila.
 - **Residuais**: (a) **nada foi executado em aparelho/emulador** (sem KVM no ambiente): UI, Keystore e acessibilidade precisam de teste manual; (b) sem fixação de certificado (certificate pinning): o Supabase troca certificados; fica a confiança nas autoridades do sistema; (c) aal2 no app é só para decidir telas; (d) a conta de teste `e2e11.usuario` pode continuar no DEV se a limpeza não foi confirmada (ver nota de entrega); (e) ícone padrão do Android.
+
+
+## Verificado na fatia 12 (menções @usuario)
+
+Checklist: (1) acesso, (2) autenticação, (3) entrada/saída, (4) mídia, (5) abuso, (6) config, (7) dependências, (8) LGPD, (9) auditoria.
+
+- **Acesso (1)**: `post_mencao` com RLS, sem política e sem privilégio; funções internas (`extrair_mencoes`, `registrar_mencoes`) sem `execute` para anon/membro (`permission denied`, testado). RPCs novas só para `authenticated` e validam `membro_ativo()` por dentro: anônimo e suspenso recebem erro. IDOR: aviso de menção só aparece para o destinatário (testado com terceiro).
+- **Entrada/saída (3)**: a marcação é decidida **no banco** a partir do texto salvo (o cliente só sugere); usuários inexistentes, suspensos, o próprio autor e duplicatas são ignorados; sugestão aceita só `[a-z0-9_.]{0,30}` (curinga `%` e injeção viram resultado vazio, testado). No texto, o `@` vira `Link` do React por trechos (sem `dangerouslySetInnerHTML`; HTML no texto continua texto, testado em unidade e E2E).
+- **Abuso (5)**: máx. 5 pessoas por post e 30 marcações novas por dia por autor (trava por autor, sem condição de corrida); um aviso por pessoa e por post; sugestões 120/min por pessoa, 8 por consulta; push já tem teto de 30/h por destinatário.
+- **Privacidade (8)**: sugestão devolve só `usuario`, `nome` e se eu sigo (sem e-mail/id); o push diz apenas "X marcou você em um post". Marcado pode desligar o push de menções; remover o `@` na edição tira o link. Apagar conta/post apaga `post_mencao` (cascata).
+- **Auditoria (9)**: nenhuma ação administrativa nova.
+- **Testes**: `supabase/tests/mencoes.test.sql` (`TESTES_OK`), 5 testes de unidade (42 no total), E2E `mencoes.spec.ts` (3, axe WCAG 2.2 AA). Advisors: só os achados esperados (RPCs `security definer` para `authenticated` e tabela sem política, por desenho). `npm audit` 0.
+- **Achado durante a entrega**: `sugerir_mencoes` foi criada `stable` mas grava o contador de limite; o PostgREST a rodaria somente leitura. Corrigida na migration `mencoes_sugerir_volatil`.
+- **Residuais**: (a) não há bloqueio/silêncio de pessoas na v1: quem é marcado repetidamente só pode desligar o push (o sino continua); denúncia do post existe. (b) A pessoa marcada recebe aviso mesmo sem seguir o autor (decisão do dono). (c) `push_web.test.sql` não foi reexecutado após a mudança de aridade de `push_definir_preferencias` (ajustado no arquivo). (d) Push de menção não testado em celular real. (e) Contas de teste `e2e15.usuario` e `e2e16.usuario` ficaram no DEV até a limpeza ser confirmada.

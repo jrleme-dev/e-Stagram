@@ -17,6 +17,8 @@ const MENSAGENS: Record<string, string> = {
   post_vazio: "Escreva algo ou adicione uma imagem.",
   texto_invalido: "O texto tem caracteres não permitidos ou passa de 280 caracteres.",
   imagens_invalidas: "Não foi possível anexar as imagens. Remova e adicione de novo.",
+  mencoes_excesso: "Marque no máximo 5 pessoas por publicação.",
+  limite_mencoes: "Você atingiu o limite de 30 marcações por dia. Tente de novo mais tarde.",
   sem_permissao: "Sua conta não pode publicar agora.",
 };
 const ERRO_GENERICO = "Não foi possível publicar agora. Tente de novo em instantes.";

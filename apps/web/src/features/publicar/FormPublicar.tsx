@@ -3,6 +3,9 @@
 import { useActionState, useEffect, useRef, useState, startTransition } from "react";
 import { Avatar, Button, IconImage, Input } from "@/components/ui";
 import { useOnline } from "@/lib/conectividade";
+import { sugerirMencoes, type Sugestao } from "@/features/mencoes/acoes";
+import { mencaoEmDigitacao } from "@/features/mencoes/texto";
+import m from "@/features/mencoes/mencoes.module.css";
 import { publicar } from "./acoes";
 import type { EstadoPublicar } from "./estado";
 import { reduzirImagem, tipoAceito, type Reduzida } from "./reduzir";
@@ -25,6 +28,12 @@ export function FormPublicar({ nome }: { nome: string }) {
   const idEnvio = useRef<string | null>(null);
   const urlsAtivas = useRef<Set<string>>(new Set());
   const seletor = useRef<HTMLInputElement>(null);
+  const areaTexto = useRef<HTMLTextAreaElement>(null);
+  const [sugestoes, setSugestoes] = useState<Sugestao[]>([]);
+  const [ativa, setAtiva] = useState(0);
+  const [alvo, setAlvo] = useState<{ inicio: number; fim: number } | null>(null);
+  const pedido = useRef(0);
+  const espera = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // O texto e as imagens ficam no estado do cliente, então um erro do servidor não perde nada.
   // Depois de um erro, a próxima tentativa usa um novo id (o anterior pode ter deixado rastro).
@@ -36,6 +45,50 @@ export function FormPublicar({ nome }: { nome: string }) {
     const urls = urlsAtivas.current;
     return () => urls.forEach((u) => URL.revokeObjectURL(u));
   }, []);
+
+  // Ao digitar "@trecho", pede sugestões ao servidor (quem eu sigo vem primeiro). Só o banco decide quem pode ser marcado.
+  function aoDigitar(valor: string, cursor: number) {
+    setTexto(valor);
+    const em = mencaoEmDigitacao(valor, cursor);
+    const meu = ++pedido.current;
+    if (espera.current) clearTimeout(espera.current);
+    if (!em) {
+      setSugestoes([]);
+      setAlvo(null);
+      return;
+    }
+    setAlvo({ inicio: em.inicio, fim: cursor });
+    espera.current = setTimeout(() => {
+      void sugerirMencoes(em.consulta).then((r) => {
+        if (meu !== pedido.current) return;
+        setSugestoes(r.ok ? r.itens : []);
+        setAtiva(0);
+      });
+    }, 150); // espera 150 ms sem digitar: poupa idas ao servidor
+  }
+
+  function escolherSugestao(s: Sugestao) {
+    if (!alvo) return;
+    const depois = texto.slice(alvo.fim);
+    const novo = `${texto.slice(0, alvo.inicio)}@${s.usuario}${depois.startsWith(" ") ? "" : " "}${depois}`;
+    const pos = alvo.inicio + s.usuario.length + 2;
+    setTexto(novo);
+    setSugestoes([]);
+    setAlvo(null);
+    pedido.current++;
+    requestAnimationFrame(() => {
+      areaTexto.current?.focus();
+      areaTexto.current?.setSelectionRange(pos, pos);
+    });
+  }
+
+  function aoTeclar(e: React.KeyboardEvent<HTMLTextAreaElement>) {
+    if (sugestoes.length === 0) return;
+    if (e.key === "ArrowDown") { e.preventDefault(); setAtiva((a) => (a + 1) % sugestoes.length); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); setAtiva((a) => (a - 1 + sugestoes.length) % sugestoes.length); }
+    else if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); escolherSugestao(sugestoes[ativa]); }
+    else if (e.key === "Escape") { e.preventDefault(); setSugestoes([]); pedido.current++; }
+  }
 
   const n = contar(texto);
   const passou = n > LIMITE;
@@ -100,17 +153,44 @@ export function FormPublicar({ nome }: { nome: string }) {
       <Avatar nome={nome} size={40} />
       <div className={s.main}>
         <label htmlFor="publicar-texto" className="sr-only">O que você quer compartilhar?</label>
-        <textarea
-          id="publicar-texto"
-          className={s.texto}
-          placeholder="O que você quer compartilhar?"
-          rows={4}
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-          aria-describedby="publicar-contador"
-          aria-invalid={passou || undefined}
-          disabled={pendente}
-        />
+        <div className={m.caixa}>
+          <textarea
+            ref={areaTexto}
+            id="publicar-texto"
+            className={s.texto}
+            placeholder="O que você quer compartilhar? Use @ para marcar alguém."
+            rows={4}
+            value={texto}
+            onChange={(e) => { aoDigitar(e.target.value, e.target.selectionStart); }}
+            onKeyDown={aoTeclar}
+            onBlur={() => setTimeout(() => setSugestoes([]), 150)}
+            role="combobox"
+            aria-expanded={sugestoes.length > 0}
+            aria-controls="publicar-sugestoes"
+            aria-autocomplete="list"
+            aria-activedescendant={sugestoes.length > 0 ? `sugestao-${ativa}` : undefined}
+            aria-describedby="publicar-contador"
+            aria-invalid={passou || undefined}
+            disabled={pendente}
+          />
+          {sugestoes.length > 0 ? (
+            <ul id="publicar-sugestoes" role="listbox" aria-label="Pessoas para marcar" className={m.lista}>
+              {sugestoes.map((sg, i) => (
+                <li
+                  key={sg.usuario}
+                  id={`sugestao-${i}`}
+                  role="option"
+                  aria-selected={i === ativa}
+                  className={m.opcao}
+                  onMouseDown={(e) => { e.preventDefault(); escolherSugestao(sg); }}
+                >
+                  <strong>@{sg.usuario}</strong>
+                  <span className={m.nomeOpcao}>{sg.nome}{sg.sigo ? " · você segue" : ""}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
 
         {anexos.length > 0 ? (
           <ul className={s.anexos} aria-label="Imagens do post">

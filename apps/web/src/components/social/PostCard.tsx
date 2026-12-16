@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Avatar, Card, IconComment } from "@/components/ui";
 import { BotaoDenunciar } from "@/features/governanca/BotaoDenunciar";
+import { TextoComMencoes } from "@/features/mencoes/TextoComMencoes";
 import { MenuPost } from "@/features/posts/MenuPost";
 import type { PostView } from "@/features/feed/tipos";
 import { LikeButton } from "./LikeButton";
@@ -42,7 +43,7 @@ export function PostCard({ post, detalhe = false }: { post: PostView; detalhe?: 
           ) : null}
         </header>
         {/* Texto do usuário é sempre renderizado como texto (React escapa); nunca como HTML. */}
-        {post.texto ? <p className={s.postBody}>{post.texto}</p> : null}
+        {post.texto ? <p className={s.postBody}><TextoComMencoes texto={post.texto} mencionados={post.mencionados} /></p> : null}
         {post.midias.length > 0 ? <MediaGrid midias={post.midias} /> : null}
         {comInteracoes ? (
           <footer className={s.actions}>

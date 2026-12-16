@@ -8,6 +8,8 @@ const MENSAGENS: Record<string, string> = {
   post_nao_encontrado: "Este post não está mais disponível.",
   post_vazio: "O post não pode ficar sem texto e sem imagem.",
   texto_invalido: "O texto tem caracteres não permitidos ou passa de 280 caracteres.",
+  mencoes_excesso: "Marque no máximo 5 pessoas por publicação.",
+  limite_mencoes: "Você atingiu o limite de 30 marcações por dia. Tente de novo mais tarde.",
 };
 const GENERICO = "Não foi possível concluir. Tente de novo em instantes.";
 

@@ -7,7 +7,7 @@ import { TAMANHO_NOTIFICACOES, type NotificacaoView, type PaginaNotificacoes } f
 
 type Linha = {
   id: string;
-  tipo: "seguidor" | "curtida" | "comentario" | "moderacao" | "instant" | "reacao_instant";
+  tipo: "seguidor" | "curtida" | "comentario" | "moderacao" | "instant" | "reacao_instant" | "mencao";
   qtd: number;
   criado_em: string;
   lida: boolean;
@@ -35,6 +35,8 @@ function montar(l: Linha, agora: Date): NotificacaoView {
       };
     case "comentario":
       return { ...base, frase: `${nome} comentou no seu post`, trecho: l.comentario_trecho ?? undefined, href: l.post_id ? `/post/${l.post_id}#comentarios` : undefined };
+    case "mencao":
+      return { ...base, frase: `${nome} marcou você em um post`, trecho: l.post_trecho ?? undefined, href: l.post_id ? `/post/${l.post_id}` : undefined };
     case "instant":
       return { ...base, frase: l.qtd > 1 ? `${nome} enviou ${l.qtd} Instants para você` : `${nome} enviou um Instant para você`, href: "/instants" };
     case "reacao_instant": {

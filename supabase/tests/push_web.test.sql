@@ -155,10 +155,10 @@ begin
   -- ===== Preferências =====
   perform teste.como(ana);
   perform teste.ok((public.push_estado() ->> 'curtida')::boolean, 'padrão: tudo ligado');
-  perform teste.erro('select public.push_definir_preferencias(null, true, true, true)', 'preferencia_invalida');
-  perform public.push_definir_preferencias(true, false, true, true);
+  perform teste.erro('select public.push_definir_preferencias(null, true, true, true, true)', 'preferencia_invalida');
+  perform public.push_definir_preferencias(true, false, true, true, true);
   perform teste.ok(not (public.push_estado() ->> 'curtida')::boolean and (public.push_estado() ->> 'seguidor')::boolean, 'preferência salva');
-  perform public.push_definir_preferencias(true, true, true, true);
+  perform public.push_definir_preferencias(true, true, true, true, true);
   perform teste.voltar();
 
   -- ===== Suspenso: nada =====
@@ -167,7 +167,7 @@ begin
   perform teste.erro('select public.push_chave_publica()', 'sem_permissao');
   perform teste.erro(format('select public.push_registrar(%L, %L, %L)', fcm1, p256, aut), 'sem_permissao');
   perform teste.erro('select public.push_estado()', 'sem_permissao');
-  perform teste.erro('select public.push_definir_preferencias(true,true,true,true)', 'sem_permissao');
+  perform teste.erro('select public.push_definir_preferencias(true,true,true,true,true)', 'sem_permissao');
   perform teste.voltar();
   update public.perfil set status = 'ativo' where id = cai;
 
@@ -191,7 +191,7 @@ begin
 
   -- Preferência desligada, já lida, antiga, sem aparelho, destinatário suspenso, ator suspenso: não envia.
   perform teste.como(ana);
-  perform public.push_definir_preferencias(true, false, true, true);
+  perform public.push_definir_preferencias(true, false, true, true, true);
   perform teste.voltar();
   perform set_config('role', 'service_role', true);
   v_ok := public.push_preparar(v_notif) is null;
@@ -199,7 +199,7 @@ begin
   perform set_config('request.jwt.claims', '', true);
   perform teste.ok(v_ok, 'curtida desligada nas preferências não envia');
   perform teste.como(ana);
-  perform public.push_definir_preferencias(true, true, true, true);
+  perform public.push_definir_preferencias(true, true, true, true, true);
   perform teste.voltar();
 
   update public.notificacao set lida_em = now() where id = v_notif;

@@ -15,7 +15,7 @@ Rede social fechada (só por convite), estilo Instagram/X. Especificação compl
 - Segredos: nunca no repositório nem no chat. `service_role`, senhas e tokens ficam só em segredos de servidor (Vercel e Supabase). A chave publicável pode ir no cliente.
 - O projeto Supabase `fcobditnjyivfesshxio` é o **dev**. Não aplique nada em produção; ela ainda não existe.
 - Instants (visualização única) foi aprovado pelo dono e entra como **fatia 7**, depois da 6; desenho e limites em `.scratch/e-stagram/issues/07-instants.md`. Não implementar antes.
-- Fora da v1 (não implementar sem pedir): DM, repost, hashtags, menções, busca de posts, vídeo/GIF/áudio, perfil privado, algoritmo, push, login corporativo, moderador, comentário encadeado, curtida em comentário.
+- Fora da v1 (não implementar sem pedir): DM, repost, hashtags, busca de posts, vídeo/GIF/áudio, perfil privado, algoritmo, push, login corporativo, moderador, comentário encadeado, curtida em comentário.
 - Referência de UI/UX: `docs/design/UI-UX-v1.0.md` (e o `.docx` original, mais a `prancha-conceitual.png`). A especificação funcional prevalece sobre detalhes ilustrativos da prancha; itens marcados como "proposta" não viram regra sem o dono aprovar.
 - Antes de concluir um ticket: `npm run lint`, `npm test`, `npm run typecheck`, `npm run build`. Sem force push nem reescrita de histórico.
 

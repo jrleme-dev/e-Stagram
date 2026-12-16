@@ -34,11 +34,11 @@ export function bytesParaBase64url(buf: ArrayBuffer | null): string {
   return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-export type PreferenciasPush = { seguidor: boolean; curtida: boolean; comentario: boolean; instant: boolean };
+export type PreferenciasPush = { seguidor: boolean; curtida: boolean; comentario: boolean; instant: boolean; mencao: boolean };
 export type EstadoPush = PreferenciasPush & { nesteAparelho: boolean; aparelhos: number };
 
 export function preferenciasValidas(v: unknown): v is PreferenciasPush {
   if (typeof v !== "object" || v === null) return false;
   const o = v as Record<string, unknown>;
-  return ["seguidor", "curtida", "comentario", "instant"].every((k) => typeof o[k] === "boolean");
+  return ["seguidor", "curtida", "comentario", "instant", "mencao"].every((k) => typeof o[k] === "boolean");
 }
