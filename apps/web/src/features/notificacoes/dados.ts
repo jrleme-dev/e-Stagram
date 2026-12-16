@@ -21,7 +21,8 @@ type Linha = {
 
 // Monta frase e destino no servidor: o cliente só recebe texto pronto (e escapado pelo React ao renderizar).
 function montar(l: Linha, agora: Date): NotificacaoView {
-  const nome = l.ator_nome ?? "Alguém";
+  // Mostra nome e @usuário de quem agiu. Sem ator (conta apagada ou anonimizada), diz isso em vez de "Alguém".
+  const nome = l.ator_nome ? (l.ator_usuario ? `${l.ator_nome} (@${l.ator_usuario})` : l.ator_nome) : "Uma conta removida";
   const base = { id: l.id, lida: l.lida, quando: quandoRelativo(l.criado_em, agora), quandoAbsoluto: quandoAbsoluto(l.criado_em), ator: l.ator_nome ?? undefined };
   switch (l.tipo) {
     case "seguidor":
