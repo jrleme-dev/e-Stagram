@@ -117,3 +117,9 @@ Abra pelo avatar no topo > "Configurações" ou pela aba Perfil > "Configuraçõ
 ## Modo manutenção
 - [ ] Com `MANUTENCAO=1` publicada na Vercel, abrir o app: aparece a tela animada (engrenagens e pontos).
 - [ ] Remover a variável e redeployar: em até 30 s o app volta ao normal sem reabrir.
+
+## Tickets 30 a 32 (figurinha, emoji, menção em comentário)
+- [ ] Criar figurinha (imagem + som opcional) e usar num comentário: sobe sem erro (depende da migration 30).
+- [ ] Botão 😊 no comentário e na publicação insere o emoji (no app, no fim do texto).
+- [ ] Digitar `@` no comentário mostra sugestões; escolher troca o trecho (depende da migration 32 para o aviso).
+- [ ] Quem foi marcado recebe aviso "marcou você em um comentário" e o @ vira link no web.
