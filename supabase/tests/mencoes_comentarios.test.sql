@@ -14,7 +14,7 @@ begin
   begin
     execute p_sql;
   exception when others then
-    if position(p_esperado in sqlerrm) = 0 then
+    if sqlerrm !~ p_esperado then  -- p_esperado é uma expressão regular (aceita a|b)
       raise exception 'FALHA: esperava erro "%" mas veio "%" em: %', p_esperado, sqlerrm, p_sql;
     end if;
     return;

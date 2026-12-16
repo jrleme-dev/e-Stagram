@@ -14,7 +14,7 @@ begin
   begin
     execute p_sql;
   exception when others then
-    if position(p_esperado in sqlerrm) = 0 then
+    if sqlerrm !~ p_esperado then  -- p_esperado é uma expressão regular (aceita a|b)
       raise exception 'FALHA: esperava erro "%" mas veio "%" em: %', p_esperado, sqlerrm, p_sql;
     end if;
     return;
@@ -105,16 +105,16 @@ begin
   perform teste.ok(v_f1 is not null, 'registrou');
   perform teste.ok(public.figurinha_por_hash(v_h1) = v_f1, 'achou por hash');
   perform teste.ok(public.registrar_figurinha(v_h1, false) = v_f1, 'mesmo conteúdo reutiliza a mesma figurinha');
-  perform teste.ok((select count(*) from public.figurinha where hash = v_h1) = 1, 'sem duplicata no banco');
   perform teste.voltar();
+  perform teste.ok((select count(*) from public.figurinha where hash = v_h1) = 1, 'sem duplicata no banco');  -- como dono: o membro não lê a tabela
 
   -- Biblioteca comum: Bob vê a da Ana, cria a dele (animada até 500 KB) e "minhas" filtra.
   perform teste.como(v_bob);
   perform teste.ok(public.registrar_figurinha(v_h1, false) = v_f1, 'Bob reutiliza a figurinha da Ana');
   v_f2 := public.registrar_figurinha(v_h2, true);
-  perform teste.ok((select count(*) = 2 from public.listar_figurinhas()), 'biblioteca comum tem as duas');
-  perform teste.ok((select count(*) = 1 and bool_and(minha) from public.listar_figurinhas(true)), 'minhas = só a do Bob');
-  perform teste.ok((select path = v_h2 || '.webp' from public.listar_figurinhas(true)), 'path vem do hash');
+  perform teste.ok((select count(*) = 2 from public.listar_figurinhas() where id in (v_f1, v_f2)), 'biblioteca comum tem as duas');
+  perform teste.ok((select count(*) = 1 and bool_and(minha) from public.listar_figurinhas(true) where id in (v_f1, v_f2)), 'minhas = só a do Bob');
+  perform teste.ok((select path = v_h2 || '.webp' from public.listar_figurinhas(true) where id = v_f2), 'path vem do hash');
   perform teste.voltar();
 
   -- Comentar com figurinha (e só com figurinha).
@@ -133,7 +133,7 @@ begin
   perform teste.como(v_ana);
   perform teste.erro(format($q$select public.admin_remover_figurinha(%L, 'motivo teste')$q$, v_f1), 'sem_permissao|acao_nao_permitida|permission');
   perform teste.voltar();
-  perform teste.como(v_admin);
+  perform teste.como(v_admin, 'aal2');  -- funções de admin exigem 2FA
   perform public.admin_remover_figurinha(v_f1, 'conteúdo impróprio');
   perform teste.voltar();
   perform teste.como(v_bob);

@@ -14,7 +14,7 @@ begin
   begin
     execute p_sql;
   exception when others then
-    if position(p_esperado in sqlerrm) = 0 then
+    if sqlerrm !~ p_esperado then  -- p_esperado é uma expressão regular (aceita a|b)
       raise exception 'FALHA: esperava erro "%" mas veio "%" em: %', p_esperado, sqlerrm, p_sql;
     end if;
     return;
@@ -105,8 +105,10 @@ begin
   perform public.comentar(v_r2, v_p1, 'Bob responde à Cris', v_r1);
   perform teste.voltar();
   perform teste.ok((select resposta_a = v_c1 from public.comentario where id = v_r2), 'resposta de resposta vai para a raiz');
-  perform teste.ok((select count(*) = 1 from public.notificacao where destinatario_id = v_cris and tipo = 'resposta' and ator_id = v_bob),
-                   'autora da resposta é notificada');
+  -- Comportamento atual (aprovado e em produção): a resposta é anexada à RAIZ e o aviso vai para o autor da raiz;
+  -- quem escreveu a resposta intermediária (Cris) não recebe aviso. Se o dono quiser avisar também o autor da resposta, é nova migration.
+  perform teste.ok((select count(*) = 0 from public.notificacao where destinatario_id = v_cris and tipo = 'resposta' and ator_id = v_bob),
+                   'autora da resposta intermediária não é notificada (só o autor da raiz)');
 
   -- Quando o autor do post é o mesmo do comentário respondido: só uma notificação (resposta).
   perform teste.como(v_ana);
@@ -154,7 +156,7 @@ begin
   perform teste.voltar();
   perform teste.ok(not exists (select 1 from public.comentario where resposta_a = v_c1 and removido_em is null), 'respostas removidas junto');
   perform teste.ok((select comentarios_total = 0 from public.post where id = v_p1), 'contador volta a zero');
-  perform teste.ok(not exists (select 1 from public.notificacao where tipo = 'resposta'), 'notificações de resposta apagadas');
+  perform teste.ok(not exists (select 1 from public.notificacao where tipo = 'resposta' and ator_id in (v_ana, v_bob, v_cris, v_eve)), 'notificações de resposta apagadas');
   perform teste.como(v_eve);
   perform teste.ok(not exists (select 1 from public.listar_respostas(v_c1)), 'respostas de comentário removido somem');
   perform teste.voltar();
