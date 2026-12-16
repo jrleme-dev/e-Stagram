@@ -24,6 +24,7 @@ const ROTULO_ACAO: Record<string, string> = {
   conta_excluida_pelo_titular: "Conta excluída pelo próprio titular",
   manutencao_ativada: "Manutenção ativada",
   manutencao_desativada: "Manutenção desativada",
+  ticket_atualizado: "Ticket atualizado",
 };
 
 export default async function Auditoria({ searchParams }: PageProps<"/admin/auditoria">) {

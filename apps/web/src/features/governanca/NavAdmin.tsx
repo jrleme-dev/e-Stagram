@@ -8,6 +8,7 @@ const LINKS = [
   { href: "/admin/denuncias", rotulo: "Denúncias" },
   { href: "/admin/membros", rotulo: "Membros" },
   { href: "/admin/convites", rotulo: "Convites" },
+  { href: "/admin/tickets", rotulo: "Tickets" },
   { href: "/admin/auditoria", rotulo: "Auditoria" },
   { href: "/admin/manutencao", rotulo: "Manutenção" },
 ] as const;

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Avatar, IconBell, IconPlus, IconSearch, Logo } from "@/components/ui";
 import { BadgeNaoLidas, ProvedorNaoLidas } from "@/features/notificacoes/ContadorNaoLidas";
 import { SalvarIdentidade } from "@/features/jogo/SalvarIdentidade";
+import { BotaoFeedback } from "@/features/feedback/BotaoFeedback";
 import { BannerOffline } from "@/features/offline/BannerOffline";
 import { NavLinks } from "./NavLinks";
 import s from "./shell.module.css";
@@ -59,6 +60,7 @@ export function AppShell({ children, painel, usuario, naoLidas = 0, admin = fals
       <nav className={s.bottom} aria-label="Principal (mobile)">
         <NavLinks variante="inferior" />
       </nav>
+      <BotaoFeedback />
     </div>
     </ProvedorNaoLidas>
   );
