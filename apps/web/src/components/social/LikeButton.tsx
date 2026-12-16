@@ -14,6 +14,7 @@ export function LikeButton({ inicial, total, postId }: Props) {
   const [curtido, setCurtido] = useState(inicial);
   const [n, setN] = useState(total);
   const [aviso, setAviso] = useState("");
+  const [pendente, setPendente] = useState(false);
   const ocupado = useRef(false);
   const online = useOnline();
 
@@ -26,6 +27,7 @@ export function LikeButton({ inicial, total, postId }: Props) {
     }
     if (ocupado.current) return;
     ocupado.current = true;
+    setPendente(true);
     const antes = { curtido, n };
     setAviso("");
     setCurtido(novo);
@@ -38,6 +40,7 @@ export function LikeButton({ inicial, total, postId }: Props) {
       setAviso(r.motivo === "limite" ? "Muitas ações seguidas. Aguarde um minuto." : "Não foi possível curtir agora. Tente de novo.");
     }
     ocupado.current = false;
+    setPendente(false);
   }
 
   return (
@@ -50,6 +53,8 @@ export function LikeButton({ inicial, total, postId }: Props) {
         onClick={() => void alternar()}
         disabled={!online && postId !== undefined}
         data-like={curtido || undefined}
+        data-pendente={pendente || undefined}
+        aria-busy={pendente || undefined}
       >
         {curtido ? <IconHeartFill size={20} /> : <IconHeart size={20} />}
         <span aria-hidden="true">{n}</span>

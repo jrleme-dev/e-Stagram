@@ -2,7 +2,7 @@
 
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { ehUuid } from "./cursor";
-import { buscarComentarios } from "./dados";
+import { buscarComentarios, buscarRespostas } from "./dados";
 import type { PaginaComentarios } from "./tipos";
 
 // Server Actions são endpoints públicos: validam o formato aqui; permissão, limite e contador são do banco (RPC).
@@ -24,13 +24,17 @@ export async function alternarCurtida(postId: unknown, curtir: unknown): Promise
 
 export type ResultadoComentar =
   | { ok: true }
-  | { ok: false; motivo: "vazio" | "invalido" | "limite" | "indisponivel" };
+  | { ok: false; motivo: "vazio" | "invalido" | "limite" | "sumiu" | "indisponivel" };
 
-export async function enviarComentario(id: unknown, postId: unknown, texto: unknown): Promise<ResultadoComentar> {
+// `respostaA` (opcional): id do comentário respondido; o banco confere post, estado e autor e anexa à raiz.
+export async function enviarComentario(id: unknown, postId: unknown, texto: unknown, respostaA?: unknown): Promise<ResultadoComentar> {
   if (!ehUuid(id) || !ehUuid(postId) || typeof texto !== "string") return { ok: false, motivo: "invalido" };
+  if (respostaA !== undefined && !ehUuid(respostaA)) return { ok: false, motivo: "invalido" };
   if (texto.length > 4000) return { ok: false, motivo: "invalido" };
   const supabase = await criarClienteServidor();
-  const { error } = await supabase.rpc("comentar", { p_id: id, p_post_id: postId, p_texto: texto });
+  const { error } = await supabase.rpc("comentar", {
+    p_id: id, p_post_id: postId, p_texto: texto, ...(respostaA !== undefined ? { p_resposta_a: respostaA } : {}),
+  });
   if (!error) return { ok: true };
   const m = error.message;
   // Reenvio com o mesmo id (clique duplo, rede lenta): o primeiro já valeu.
@@ -38,6 +42,7 @@ export async function enviarComentario(id: unknown, postId: unknown, texto: unkn
   if (m.includes("comentario_vazio")) return { ok: false, motivo: "vazio" };
   if (m.includes("texto_invalido") || m.includes("comentario_invalido")) return { ok: false, motivo: "invalido" };
   if (m.includes("limite_comentarios")) return { ok: false, motivo: "limite" };
+  if (m.includes("comentario_nao_encontrado")) return { ok: false, motivo: "sumiu" };
   return { ok: false, motivo: "indisponivel" };
 }
 
@@ -52,6 +57,15 @@ export async function carregarMaisComentarios(postId: unknown, cursor: unknown):
   if (!ehUuid(postId) || cursor === undefined) return { erro: true };
   try {
     return await buscarComentarios(postId, cursor);
+  } catch {
+    return { erro: true };
+  }
+}
+
+export async function carregarRespostas(comentarioId: unknown, cursor?: unknown): Promise<PaginaComentarios | { erro: true }> {
+  if (!ehUuid(comentarioId)) return { erro: true };
+  try {
+    return await buscarRespostas(comentarioId, cursor);
   } catch {
     return { erro: true };
   }

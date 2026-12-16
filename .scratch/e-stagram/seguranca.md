@@ -362,3 +362,10 @@ Pendente (só pelo painel, dono): SMTP, modelo "Reset Password", Site URL, MFA T
 - 5 Abuso: mesmo limite de 10 comentários/min; uma notificação não lida por par; sem cadeia (resposta de resposta vai para a raiz); listagem paginada e indexada (`comentario_resposta_idx`).
 - 3 Texto de resposta é texto puro, mesma validação de 500 caracteres no banco.
 - Residual: web ainda não mostra respostas (só a notificação). Cliente antigo continua chamando `comentar` com 3 argumentos (padrão null).
+
+## Verificado no ticket 24 (web: respostas, foto ampliada, câmera/galeria, carregamento)
+- 1/3 Server Actions `enviarComentario(…, respostaA?)` e `carregarRespostas` validam UUID e tamanho no servidor; permissão, raiz, limite e contadores continuam do banco (`comentar`, `listar_respostas`, RLS). Erro do banco vira código curto (`sumiu`, `limite`…), nunca mensagem interna.
+- 3 Texto de resposta renderizado como texto (React escapa), sem `dangerouslySetInnerHTML`. Cursor de respostas passa por `decodificarTempo` (validado).
+- 4 Câmera: `<input capture>` entrega um arquivo comum, validado por `tipoAceito` e reprocessado (`reduzirImagem`, JPEG sem EXIF) como a galeria; o servidor continua conferindo tipo real e tamanho no envio.
+- Visualizador usa só as URLs assinadas já presentes na página (nenhum pedido novo), `<dialog>` nativo com foco contido, `referrerPolicy="no-referrer"`.
+- Residual: câmera no desktop cai no seletor de arquivos (comportamento do navegador).

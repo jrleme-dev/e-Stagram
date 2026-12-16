@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState, startTransition } from "react";
-import { Avatar, Button, IconImage, Input } from "@/components/ui";
+import { Avatar, Button, IconCamera, IconImage, Input } from "@/components/ui";
 import { useOnline } from "@/lib/conectividade";
 import { sugerirMencoes, type Sugestao } from "@/features/mencoes/acoes";
 import { mencaoEmDigitacao } from "@/features/mencoes/texto";
@@ -28,6 +28,7 @@ export function FormPublicar({ nome }: { nome: string }) {
   const idEnvio = useRef<string | null>(null);
   const urlsAtivas = useRef<Set<string>>(new Set());
   const seletor = useRef<HTMLInputElement>(null);
+  const seletorCamera = useRef<HTMLInputElement>(null);
   const areaTexto = useRef<HTMLTextAreaElement>(null);
   const [sugestoes, setSugestoes] = useState<Sugestao[]>([]);
   const [ativa, setAtiva] = useState(0);
@@ -120,6 +121,7 @@ export function FormPublicar({ nome }: { nome: string }) {
     setAviso(problema);
     setLendo(false);
     if (seletor.current) seletor.current.value = "";
+    if (seletorCamera.current) seletorCamera.current.value = "";
   }
 
   function remover(chave: string) {
@@ -230,17 +232,41 @@ export function FormPublicar({ nome }: { nome: string }) {
             onChange={(e) => void escolher(e.target.files)}
             disabled={pendente || anexos.length >= MAX_IMAGENS}
           />
-          <button
-            type="button"
-            className={s.anexar}
-            aria-label={lendo ? "Preparando imagens…" : `Adicionar imagens (${anexos.length}/${MAX_IMAGENS})`}
-            title={`Adicionar imagens (${anexos.length}/${MAX_IMAGENS})`}
-            aria-busy={lendo || undefined}
-            onClick={() => seletor.current?.click()}
-            disabled={pendente || lendo || anexos.length >= MAX_IMAGENS}
-          >
-            <IconImage size={24} />
-          </button>
+          {/* Câmera: em celular abre o app de câmera; no computador cai no seletor de arquivos. A foto passa pela mesma validação e redução. */}
+          <input
+            ref={seletorCamera}
+            id="publicar-camera"
+            type="file"
+            accept="image/*"
+            capture="environment"
+            hidden
+            onChange={(e) => void escolher(e.target.files)}
+            disabled={pendente || anexos.length >= MAX_IMAGENS}
+          />
+          <div className={s.anexarGrupo}>
+            <button
+              type="button"
+              className={s.anexar}
+              aria-label={lendo ? "Preparando imagens…" : `Tirar foto com a câmera (${anexos.length}/${MAX_IMAGENS})`}
+              title="Tirar foto com a câmera"
+              aria-busy={lendo || undefined}
+              onClick={() => seletorCamera.current?.click()}
+              disabled={pendente || lendo || anexos.length >= MAX_IMAGENS}
+            >
+              <IconCamera size={24} /> <span className={s.anexarRotulo}>Câmera</span>
+            </button>
+            <button
+              type="button"
+              className={s.anexar}
+              aria-label={lendo ? "Preparando imagens…" : `Escolher da galeria (${anexos.length}/${MAX_IMAGENS})`}
+              title={`Escolher da galeria (${anexos.length}/${MAX_IMAGENS})`}
+              aria-busy={lendo || undefined}
+              onClick={() => seletor.current?.click()}
+              disabled={pendente || lendo || anexos.length >= MAX_IMAGENS}
+            >
+              <IconImage size={24} /> <span className={s.anexarRotulo}>Galeria</span>
+            </button>
+          </div>
           <span id="publicar-contador" className={s.contador} data-alerta={perto || undefined} aria-live="off">
             {n}/{LIMITE}
             {passou ? <span> · acima do limite</span> : perto ? <span className="sr-only"> · perto do limite</span> : null}

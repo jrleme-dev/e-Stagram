@@ -24,3 +24,8 @@
 .autor:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-sm); }
 .texto2 { white-space: pre-wrap; overflow-wrap: anywhere; }
 .mais { display: flex; justify-content: center; }
+.itemGrupo { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); }
+.linha { display: flex; gap: var(--space-3); align-items: flex-start; }
+.respostas { display: grid; gap: var(--space-2); margin-left: var(--space-6); padding-left: var(--space-3); border-left: 2px solid var(--border-subtle); }
+.verRespostas, .responder { justify-self: start; }
+.respondendo { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); font-size: var(--text-body-sm-size); color: var(--text-secondary); }

@@ -4,7 +4,7 @@ import { quandoAbsoluto, quandoRelativo } from "@/features/feed/tempo";
 import { codificarTempo, decodificarTempo } from "./cursor";
 import { TAMANHO_COMENTARIOS, type ComentarioView, type PaginaComentarios } from "./tipos";
 
-type LinhaComentario = { id: string; texto: string; criado_em: string; autor_id: string; autor_usuario: string; autor_nome: string; eh_meu: boolean };
+type LinhaComentario = { id: string; texto: string; criado_em: string; autor_id: string; autor_usuario: string; autor_nome: string; eh_meu: boolean; respostas?: number };
 
 // Ordem cronológica (mais antigo primeiro); pede uma linha a mais para saber se há próxima página.
 export async function buscarComentarios(postId: string, cursorBruto?: unknown): Promise<PaginaComentarios> {
@@ -18,7 +18,10 @@ export async function buscarComentarios(postId: string, cursorBruto?: unknown): 
     p_limite: TAMANHO_COMENTARIOS + 1,
   });
   if (error) throw new Error("falha_ao_carregar_comentarios");
-  const linhas = (data ?? []) as unknown as LinhaComentario[];
+  return montarPagina((data ?? []) as unknown as LinhaComentario[]);
+}
+
+function montarPagina(linhas: LinhaComentario[]): PaginaComentarios {
   const pagina = linhas.slice(0, TAMANHO_COMENTARIOS);
   const agora = new Date();
   const comentarios: ComentarioView[] = pagina.map((l) => ({
@@ -28,8 +31,24 @@ export async function buscarComentarios(postId: string, cursorBruto?: unknown): 
     quando: quandoRelativo(l.criado_em, agora),
     quandoAbsoluto: quandoAbsoluto(l.criado_em),
     meu: l.eh_meu,
+    respostas: l.respostas ?? 0,
   }));
   const ultimo = pagina[pagina.length - 1];
   const proximo = linhas.length > TAMANHO_COMENTARIOS && ultimo ? codificarTempo({ criadoEm: ultimo.criado_em, id: ultimo.id }) : null;
   return { comentarios, proximo };
+}
+
+// Respostas de um comentário (um nível), também em ordem cronológica e com cursor.
+export async function buscarRespostas(comentarioId: string, cursorBruto?: unknown): Promise<PaginaComentarios> {
+  const cursor = cursorBruto === undefined ? null : decodificarTempo(cursorBruto);
+  if (cursorBruto !== undefined && !cursor) throw new Error("cursor_invalido");
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.rpc("listar_respostas", {
+    p_comentario_id: comentarioId,
+    p_cursor_em: cursor?.criadoEm,
+    p_cursor_id: cursor?.id,
+    p_limite: TAMANHO_COMENTARIOS + 1,
+  });
+  if (error) throw new Error("falha_ao_carregar_respostas");
+  return montarPagina((data ?? []) as unknown as LinhaComentario[]);
 }

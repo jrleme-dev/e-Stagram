@@ -5,6 +5,8 @@ export type ComentarioView = {
   quando: string;
   quandoAbsoluto: string;
   meu: boolean;
+  /** Quantas respostas tem (0 numa resposta: só há um nível). */
+  respostas: number;
 };
 export type PaginaComentarios = { comentarios: ComentarioView[]; proximo: string | null };
 export const LIMITE_COMENTARIO = 500;
