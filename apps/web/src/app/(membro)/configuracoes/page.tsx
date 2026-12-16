@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Card } from "@/components/ui";
 import { ThemeSelect } from "@/components/shell/ThemeSelect";
+import { InstalarApp } from "@/features/pwa/InstalarApp";
 import { ExcluirConta } from "@/features/governanca/ExcluirConta";
 import s from "@/features/governanca/governanca.module.css";
 import { exigirMembro } from "@/lib/sessao";
@@ -17,6 +18,10 @@ export default async function ConfiguracoesPage() {
       <section aria-labelledby="aparencia">
         <h2 id="aparencia" style={{ fontSize: "var(--text-heading-md-size)", fontWeight: 600, marginBottom: "var(--space-3)" }}>Aparência</h2>
         <ThemeSelect />
+      </section>
+      <section aria-labelledby="aplicativo" style={{ marginTop: "var(--space-6)" }}>
+        <h2 id="aplicativo" style={{ fontSize: "var(--text-heading-md-size)", fontWeight: 600, marginBottom: "var(--space-3)" }}>Aplicativo</h2>
+        <InstalarApp />
       </section>
       <section aria-labelledby="excluir" className={s.zona} style={{ marginTop: "var(--space-6)" }}>
         <h2 id="excluir">Excluir minha conta</h2>

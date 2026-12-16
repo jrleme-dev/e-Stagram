@@ -29,3 +29,12 @@ test("rotaPublica", () => {
   assert.equal(rotaPublica("/feed"), false);
   assert.equal(rotaPublica("/convitex"), false);
 });
+
+test("rotas do modo offline e da instalação são públicas, e nunca viram destino de redirecionamento", () => {
+  for (const r of ["/offline", "/manifest.webmanifest", "/sw.js"]) {
+    assert.equal(rotaPublica(r), true, r);
+    assert.equal(destinoSeguro(r), "/", r);
+  }
+  assert.equal(rotaPublica("/offline/x"), false);
+  assert.equal(rotaPublica("/feed"), false);
+});

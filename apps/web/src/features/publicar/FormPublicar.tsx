@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState, startTransition } from "react";
 import { Avatar, Button, IconImage, Input } from "@/components/ui";
+import { useOnline } from "@/lib/conectividade";
 import { publicar } from "./acoes";
 import type { EstadoPublicar } from "./estado";
 import { reduzirImagem, tipoAceito, type Reduzida } from "./reduzir";
@@ -16,6 +17,7 @@ type Anexo = Reduzida & { chave: string; alt: string };
 
 export function FormPublicar({ nome }: { nome: string }) {
   const [estado, acao, pendente] = useActionState<EstadoPublicar, FormData>(publicar, {});
+  const online = useOnline();
   const [texto, setTexto] = useState("");
   const [anexos, setAnexos] = useState<Anexo[]>([]);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -160,7 +162,7 @@ export function FormPublicar({ nome }: { nome: string }) {
             {n}/{LIMITE}
             {passou ? <span> · acima do limite</span> : perto ? <span className="sr-only"> · perto do limite</span> : null}
           </span>
-          <Button type="submit" loading={pendente} disabled={vazio || passou || lendo}>Publicar</Button>
+          <Button type="submit" loading={pendente} disabled={vazio || passou || lendo || !online}>{online ? "Publicar" : "Sem conexão"}</Button>
         </div>
       </div>
     </form>

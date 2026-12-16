@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { IconHeart, IconHeartFill } from "@/components/ui";
 import { alternarCurtida } from "@/features/interacoes/acoes";
+import { useOnline } from "@/lib/conectividade";
 import s from "./social.module.css";
 
 type Props = { inicial: boolean; total: number; postId?: string };
@@ -14,6 +15,7 @@ export function LikeButton({ inicial, total, postId }: Props) {
   const [n, setN] = useState(total);
   const [aviso, setAviso] = useState("");
   const ocupado = useRef(false);
+  const online = useOnline();
 
   async function alternar() {
     const novo = !curtido;
@@ -46,6 +48,7 @@ export function LikeButton({ inicial, total, postId }: Props) {
         aria-pressed={curtido}
         aria-label={curtido ? `Descurtir, ${n} curtidas` : `Curtir, ${n} curtidas`}
         onClick={() => void alternar()}
+        disabled={!online && postId !== undefined}
         data-like={curtido || undefined}
       >
         {curtido ? <IconHeartFill size={20} /> : <IconHeart size={20} />}

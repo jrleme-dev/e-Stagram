@@ -17,3 +17,9 @@ O teste do feed espera 25 posts de outra pessoa com texto `E2E seed 01` a `E2E s
 
 O teste "denunciar" usa os mesmos posts `E2E seed NN` e cria 2 denúncias (post 24 e perfil do admin). Depois: `delete from public.denuncia; delete from public.post where texto like 'E2E seed %'; delete from public.convite where usuario_reservado = 'e2e.usuario';`.
 O teste "excluir minha conta" só roda com `E2E_EXCLUIR=1`, apaga a conta de teste e deve ser o último (depois dele, `E2E_JA_CADASTRADO` não serve mais).
+
+## PWA e offline (fatia 6)
+
+Os testes "pwa e offline" usam o Chrome de verdade (`E2E_CHANNEL=chrome`): conferem manifest, ícones e `/sw.js` públicos, instalabilidade (o aviso `in-incognito` do Playwright é ignorado), que o Cache Storage só tem estáticos e `/offline`, o feed salvo offline (só texto, sem erro de console), o bloqueio de escrita e a limpeza ao sair. O axe também cobre `/offline`.
+O teste de notificações só roda com `E2E_NOTIFICACOES=1` e exige 2 notificações não lidas criadas antes por SQL (admin seguindo e comentando); sem isso, não ligue a variável.
+Limpeza no fim (peça a confirmação ao dono, são `delete`): `delete from public.curtida where post_id in (select id from public.post where texto like 'E2E seed %'); delete from public.denuncia; delete from public.post where texto like 'E2E seed %'; delete from public.convite where usuario_reservado like 'e2e%';`.

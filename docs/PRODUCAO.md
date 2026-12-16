@@ -1,0 +1,60 @@
+# Checklist de produção (antes do primeiro convite real)
+
+Este roteiro é do **dono**: assinatura, cobrança e criação do projeto de produção são ações que só você faz. O desenvolvimento nunca aplica nada em produção; o projeto `fcobditnjyivfesshxio` é **dev** e continua só para teste.
+
+Marque cada item. Se algo falhar, não convide ninguém até resolver.
+
+## 1. Supabase (projeto novo, plano Pro)
+
+- [ ] Assinar o plano **Pro** da organização (necessário para a proteção contra senha vazada, backups diários e para o projeto não pausar por inatividade). Confirmar o preço na tela de assinatura.
+- [ ] Criar um **projeto novo** (não reutilizar o dev), com região próxima dos membros (América do Sul, se houver) e senha do banco forte, guardada só em gerenciador de senhas.
+- [ ] Aplicar as migrations **na ordem** (pasta `supabase/migrations`, 13 arquivos, de `..._base.sql` a `..._governanca_listar_arquivos_estado.sql`). Pelo painel: SQL Editor, um arquivo por vez. Nunca editar uma migration já aplicada: correção vira migration nova.
+- [ ] Rodar os testes de `supabase/tests/*.test.sql` no projeto de produção **só se** o script reverter a transação (eles revertem); caso tenha dúvida, rode apenas no dev.
+- [ ] Rodar os **advisors** (Security e Performance) e tratar o que aparecer. Aceitos e conhecidos: RPCs `security definer` intencionais (execução revogada de `public`), `convite` e `limite_uso` com RLS sem política (acesso só por função). A proteção contra senha vazada deve **deixar de aparecer** no Pro (ver item 2).
+- [ ] Conferir se o bucket de imagens existe, é **privado** e tem as políticas da migration `posts`.
+
+## 2. Authentication (painel do projeto de produção)
+
+Seguir `docs/SUPABASE-CONFIG.md` e conferir:
+
+- [ ] E-mail e senha ligados; todos os outros provedores e *Anonymous sign-ins* desligados.
+- [ ] **MFA TOTP** ligado (enroll e verify). Sem isso o admin não chega ao 2FA.
+- [ ] **Site URL** e **Redirect URLs** só com o domínio de produção (sem `localhost` e sem curingas amplos).
+- [ ] **Proteção contra senha vazada** ligada (só Pro).
+- [ ] Limites de taxa de autenticação nos padrões ou mais restritos.
+- [ ] **E-mail**: decidir entre manter *Confirm email* desligado (o link do convite já prova a posse) ou configurar um SMTP próprio. O SMTP padrão do Supabase tem limite baixo e não serve para uso real.
+
+## 3. Vercel
+
+- [ ] Variáveis de ambiente de **Production**: somente `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` do projeto **de produção**. A chave `service_role` não é usada pelo app e **não** deve ser cadastrada.
+- [ ] Conferir que **não existe** `PREVIEW_UI` em nenhum ambiente (ele liga rotas de prévia com dados fictícios).
+- [ ] Domínio: definir o domínio final e atualizar Site URL/Redirect URLs do Supabase. O cabeçalho HSTS já usa `includeSubDomains`; só deixe assim se **todos** os subdomínios do domínio escolhido tiverem HTTPS (se usar um subdomínio de um domínio compartilhado, rever).
+- [ ] Alertas da Vercel por e-mail ligados (falha de deploy e erros).
+- [ ] Após o deploy: abrir `/manifest.webmanifest` e `/sw.js` (devem abrir sem login) e `/feed` sem sessão (deve ir para `/entrar`).
+
+## 4. Primeiro administrador
+
+- [ ] No **SQL Editor** do projeto de produção, rodar uma vez `select private.criar_convite_inicial_admin('SEU_EMAIL', 'junior.leme');`.
+- [ ] Abrir `https://<domínio>/convite/<token>`, criar a conta e **configurar o 2FA** na hora. O token não passa por chat nem fica salvo em arquivo.
+- [ ] Entrar e conferir `/admin/denuncias`, `/admin/membros` e `/admin/auditoria` (exigem 2FA; não há E2E automatizado para essas telas).
+- [ ] Guardar os códigos/segredo do 2FA em local seguro. Sem eles, perder o aparelho trava o único admin.
+
+## 5. Verificação final com a conta real
+
+- [ ] Gerar um convite para outra pessoa de confiança e passar pelo fluxo completo: cadastro, publicar com imagem, curtir, comentar, seguir, notificação, denunciar, **sair** e entrar de novo.
+- [ ] No celular (Android/Chrome e iPhone/Safari): instalar o app (Android: botão em Preferências ou menu do Chrome; iPhone: Compartilhar, depois "Adicionar à Tela de Início"), abrir o feed, ligar o modo avião e abrir de novo: deve aparecer o último feed salvo, só texto, com o aviso de offline.
+- [ ] Sair do app e conferir que o feed salvo some do aparelho.
+- [ ] Apagar essa conta de teste pelo admin (e conferir que os arquivos dela saíram do Storage).
+
+## 6. Decisões e rotinas que ainda dependem de você
+
+- [ ] **Termos de uso e política de privacidade**: revisão final (LGPD) antes do primeiro convite real.
+- [ ] **Retenção de denúncias resolvidas**: definir prazo (hoje ficam sem prazo).
+- [ ] **Backups**: no Pro há backup diário; testar uma restauração em projeto separado ao menos uma vez.
+- [ ] **Arquivos órfãos no Storage**: não há rotina de limpeza. Com poucos membros basta conferir de tempos em tempos; automatizar se o grupo crescer.
+- [ ] **Acompanhar custos** (armazenamento de imagens e banda) no painel do Supabase e da Vercel nas primeiras semanas.
+
+## 7. Depois do lançamento
+
+- [ ] Revisar o painel de advisors do Supabase uma vez por mês.
+- [ ] `npm audit` e atualização de dependências antes de cada fatia nova.

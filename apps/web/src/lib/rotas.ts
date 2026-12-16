@@ -1,5 +1,7 @@
 // Rotas públicas (sem sessão) e validação de redirecionamento (anti open redirect).
-const PUBLICAS_EXATAS = new Set(["/entrar", "/termos", "/privacidade"]);
+// /offline, /manifest.webmanifest e /sw.js são públicos: o navegador os busca sem sessão (instalação e modo offline).
+// Nenhum deles contém dado de conta.
+const PUBLICAS_EXATAS = new Set(["/entrar", "/termos", "/privacidade", "/offline", "/manifest.webmanifest", "/sw.js"]);
 const PUBLICAS_PREFIXO = ["/convite/"];
 
 export function rotaPublica(caminho: string): boolean {

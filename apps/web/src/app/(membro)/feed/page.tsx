@@ -4,6 +4,7 @@ import { buscarPagina } from "@/features/feed/dados";
 import { FeedLista } from "@/features/feed/FeedLista";
 import { abaValida, COOKIE_ABA, type AbaFeed } from "@/features/feed/tipos";
 import { ErrorState } from "@/components/ui";
+import { criarClienteServidor } from "@/lib/supabase/servidor";
 
 export const metadata: Metadata = { title: "Início" };
 
@@ -17,6 +18,10 @@ export default async function FeedPage({ searchParams }: PageProps<"/feed">) {
   // Instante lido ANTES da consulta: um post publicado durante a leitura vira "novo", nunca se perde.
   const desde = new Date().toISOString();
   const pagina = await buscarPagina({ aba }).catch(() => null);
+  // Quem é a conta (do JWT já validado pelo proxy e pelo layout): isola o feed salvo no aparelho por conta.
+  const { data: claims } = await (await criarClienteServidor()).auth.getClaims();
+  const uid = claims?.claims?.sub;
   if (!pagina) return <ErrorState titulo="Não foi possível carregar o feed" texto="Atualize a página em instantes." />;
-  return <FeedLista key={`${aba}-${desde}`} aba={aba} iniciais={pagina.posts} proximo={pagina.proximo} desde={desde} />;
+  if (!uid) return <ErrorState titulo="Não foi possível carregar o feed" texto="Atualize a página em instantes." />;
+  return <FeedLista key={`${aba}-${desde}`} aba={aba} iniciais={pagina.posts} proximo={pagina.proximo} desde={desde} uid={uid} />;
 }

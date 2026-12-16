@@ -241,7 +241,7 @@ test.describe("acessibilidade das telas autenticadas", () => {
       await page.getByRole("article").filter({ hasText: "E2E seed 25" }).getByRole("link", { name: /agora|há/ }).click();
       await expect(page).toHaveURL(/\/post\//);
       const detalhe = new URL(page.url()).pathname;
-      for (const rota of ["/feed", "/publicar", "/perfil", detalhe, "/pessoas", "/pessoas?q=Junior", "/notificacoes", "/u/junior.leme/seguidores", "/configuracoes"]) {
+      for (const rota of ["/feed", "/publicar", "/perfil", detalhe, "/pessoas", "/pessoas?q=Junior", "/notificacoes", "/u/junior.leme/seguidores", "/configuracoes", "/offline"]) {
         await page.goto(rota);
         await expect(page.getByRole("main")).toBeVisible();
         await page.waitForLoadState("networkidle");
@@ -254,6 +254,7 @@ test.describe("acessibilidade das telas autenticadas", () => {
         expect(resultado, `${rota} (${nome})`).toEqual([]);
         if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/${rota.slice(1).replace(/[^a-z0-9]+/gi, "-")}-${nome}.png`, fullPage: true });
       }
+      await page.goto("/feed"); // /offline é pública e não tem o menu da conta
       await page.getByRole("button", { name: "Sair" }).click();
     });
   }
@@ -351,12 +352,27 @@ test("curtir e comentar: otimista, persistente, validado e sem HTML", async ({ p
   const post = () => page.getByRole("article").filter({ hasText: "E2E seed 25" });
   await expect(post()).toBeVisible();
 
+  // a ação do servidor termina depois da UI otimista: espera a resposta antes de recarregar
+  const acaoConcluida = () => page.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/feed"));
+  // se uma execução anterior interrompida deixou a curtida, desfaz antes de começar
+  const sobra = post().getByRole("button", { name: "Descurtir, 1 curtidas" });
+  if (await sobra.isVisible()) {
+    const espera = acaoConcluida();
+    await sobra.click();
+    await espera;
+    await page.reload();
+  }
+
+  let espera = acaoConcluida();
   await post().getByRole("button", { name: "Curtir, 0 curtidas" }).click();
   await expect(post().getByRole("button", { name: "Descurtir, 1 curtidas" })).toHaveAttribute("aria-pressed", "true");
+  await espera;
   await page.reload();
   await expect(post().getByRole("button", { name: "Descurtir, 1 curtidas" })).toBeVisible();
+  espera = acaoConcluida();
   await post().getByRole("button", { name: "Descurtir, 1 curtidas" }).click();
   await expect(post().getByRole("button", { name: "Curtir, 0 curtidas" })).toHaveAttribute("aria-pressed", "false");
+  await espera;
   await page.reload();
   await expect(post().getByRole("button", { name: "Curtir, 0 curtidas" })).toBeVisible();
 
@@ -522,6 +538,100 @@ test.describe("denunciar", () => {
       await expect(page).not.toHaveURL(/\/admin\//);
     }
     await page.getByRole("button", { name: "Sair" }).click();
+  });
+});
+
+// PWA e modo offline (fatia 6): instalável, service worker sem cache autenticado, último feed (só texto) offline.
+test.describe("pwa e offline", () => {
+  test("manifest, ícones e service worker públicos; app instalável; só estáticos em cache", async ({ page, context, request }) => {
+    // públicos: o navegador os busca sem sessão
+    const m = await request.get("/manifest.webmanifest");
+    expect(m.status()).toBe(200);
+    const manifesto = await m.json();
+    expect(manifesto).toMatchObject({ display: "standalone", start_url: "/feed", lang: "pt-BR" });
+    for (const i of manifesto.icons as Array<{ src: string }>) expect((await request.get(i.src)).status()).toBe(200);
+    const sw = await request.get("/sw.js");
+    expect(sw.status()).toBe(200);
+    expect(sw.headers()["content-type"]).toMatch(/javascript/);
+    expect((await request.get("/offline")).status()).toBe(200);
+    // rotas privadas continuam fechadas
+    expect((await request.get("/feed", { maxRedirects: 0 })).status()).toBe(307);
+
+    await entrar(page);
+    await page.waitForFunction(async () => (await navigator.serviceWorker.getRegistration())?.active?.state === "activated", null, { timeout: 15000 });
+    await page.reload();
+
+    // instalabilidade segundo o próprio Chrome
+    const cdp = await context.newCDPSession(page);
+    const { installabilityErrors } = await cdp.send("Page.getInstallabilityErrors");
+    // "in-incognito" é do próprio Playwright (contexto sempre anônimo), não do app; qualquer outro erro reprova
+    const reais = installabilityErrors.filter((e: { errorId: string }) => e.errorId !== "in-incognito");
+    expect(reais, JSON.stringify(reais)).toEqual([]);
+
+    // o cache só guarda arquivos estáticos e /offline: nunca HTML de feed, perfil, nem dados
+    await page.goto("/perfil");
+    await page.waitForURL(/\/u\//);
+    const guardados = await page.evaluate(async () => {
+      const r: string[] = [];
+      for (const n of await caches.keys()) for (const req of await (await caches.open(n)).keys()) r.push(new URL(req.url).pathname);
+      return r;
+    });
+    expect(guardados).toContain("/offline");
+    for (const p of guardados) expect(p, p).toMatch(/^(\/offline|\/_next\/static\/.+|\/icons\/.+)$/);
+    await page.getByRole("button", { name: "Sair" }).click();
+  });
+
+  test("offline: último feed salvo (só texto), escrita bloqueada e limpeza ao sair", async ({ page, context }) => {
+    await entrar(page);
+    await page.waitForFunction(async () => (await navigator.serviceWorker.getRegistration())?.active?.state === "activated", null, { timeout: 15000 });
+    await page.reload();
+    await expect(page.getByRole("article").filter({ hasText: "E2E seed 25" })).toBeVisible();
+
+    // o que fica no aparelho: texto e dados do post, sem URL de imagem e sem token
+    const bruto = await page.evaluate(() => localStorage.getItem("estagram.feed.offline.v1"));
+    expect(bruto).toBeTruthy();
+    expect(bruto).toContain("E2E seed 25");
+    expect(bruto).not.toMatch(/https?:|token|sb-|supabase|access_token/i);
+    expect(JSON.parse(bruto as string).posts.length).toBeLessThanOrEqual(20);
+
+    // cai a conexão com a página aberta: banner e botões de escrita desligados
+    await context.setOffline(true);
+    await expect(page.getByText(/Você está offline\. Dá para ler/)).toBeVisible();
+    await expect(page.getByRole("article").first().getByRole("button", { name: /Curtir/ })).toBeDisabled();
+
+    // abrir o feed sem conexão mostra o último feed salvo, sem erro de hidratação nem exceção na página
+    const erros: string[] = [];
+    page.on("pageerror", (e) => erros.push(e.message));
+    page.on("console", (m) => {
+      if (m.type() === "error" && !/Failed to load resource|net::ERR|Failed to fetch/i.test(m.text())) erros.push(m.text());
+    });
+    await page.goto("/feed").catch(() => undefined);
+    await expect(page.getByRole("heading", { name: "Sem conexão" })).toBeVisible();
+    await expect(page.getByText(/Exibindo o último feed salvo/)).toBeVisible();
+    await expect(page.getByText("E2E seed 25")).toBeVisible();
+    await expect(page.getByRole("button", { name: /Curtir|Publicar|Seguir|Comentar/ })).toHaveCount(0);
+    await expect(page.locator("img")).toHaveCount(0);
+    await page.waitForTimeout(1000);
+    expect(erros, erros.join("\n")).toEqual([]);
+
+    // sem nada salvo, estado específico
+    await page.evaluate(() => localStorage.removeItem("estagram.feed.offline.v1"));
+    await page.reload().catch(() => undefined);
+    await expect(page.getByText("Nada salvo para mostrar offline")).toBeVisible();
+
+    // salvo há mais de 24 h não aparece
+    await page.evaluate(() => localStorage.setItem("estagram.feed.offline.v1", JSON.stringify({ v: 1, uid: "x", aba: "geral", salvoEm: Date.now() - 25 * 3600 * 1000, posts: [] })));
+    await page.reload().catch(() => undefined);
+    await expect(page.getByText("Nada salvo para mostrar offline")).toBeVisible();
+
+    // volta a conexão e confirma que sair apaga o que foi salvo
+    await context.setOffline(false);
+    await page.goto("/feed");
+    await expect(page.getByRole("article").first()).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem("estagram.feed.offline.v1"))).toBeTruthy();
+    await page.getByRole("button", { name: "Sair" }).click();
+    await expect(page).toHaveURL(/\/entrar/);
+    await expect.poll(() => page.evaluate(() => localStorage.getItem("estagram.feed.offline.v1"))).toBeNull();
   });
 });
 

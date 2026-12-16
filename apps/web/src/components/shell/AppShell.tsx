@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { sair } from "@/features/acesso/acoes";
 import { Avatar, IconBell, IconPlus, IconSearch, Logo } from "@/components/ui";
 import { BadgeNaoLidas, ProvedorNaoLidas } from "@/features/notificacoes/ContadorNaoLidas";
+import { BannerOffline } from "@/features/offline/BannerOffline";
 import { NavLinks } from "./NavLinks";
 import s from "./shell.module.css";
 
@@ -50,6 +51,7 @@ export function AppShell({ children, painel, usuario, naoLidas = 0, admin = fals
         </nav>
 
         <main id="conteudo" className={s.main} tabIndex={-1}>
+          <BannerOffline />
           {children}
         </main>
 

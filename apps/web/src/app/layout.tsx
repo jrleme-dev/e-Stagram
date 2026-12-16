@@ -2,12 +2,14 @@ import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import "@fontsource-variable/inter";
 import "./globals.css";
+import { RegistrarSW } from "@/features/pwa/RegistrarSW";
 import { SCRIPT_TEMA } from "@/lib/tema";
 
 export const metadata: Metadata = {
   title: { default: "e-Stagram", template: "%s · e-Stagram" },
   description: "Rede social fechada, só por convite.",
   robots: { index: false, follow: false },
+  appleWebApp: { capable: true, title: "e-Stagram", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {
@@ -32,6 +34,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           Pular para o conteúdo
         </a>
         {children}
+        <RegistrarSW />
       </body>
     </html>
   );

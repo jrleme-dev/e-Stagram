@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { Button, EmptyState, ErrorState, Spinner, Tabs } from "@/components/ui";
 import { PostCard } from "@/components/social/PostCard";
+import { montarSnapshot, salvarSnapshot } from "@/features/offline/snapshot";
 import { carregarMais, contarNovos, lembrarAba } from "./acoes";
 import type { AbaFeed, PostView } from "./tipos";
 import s from "./feed.module.css";
@@ -14,10 +15,10 @@ const ABAS = [
 ];
 const INTERVALO_NOVOS_MS = 60_000;
 
-type Props = { aba: AbaFeed; iniciais: PostView[]; proximo: string | null; desde: string };
+type Props = { aba: AbaFeed; iniciais: PostView[]; proximo: string | null; desde: string; uid: string };
 
 // A página é remontada (key) a cada troca de aba ou atualização, então o estado nasce sempre dos dados do servidor.
-export function FeedLista({ aba, iniciais, proximo, desde }: Props) {
+export function FeedLista({ aba, iniciais, proximo, desde, uid }: Props) {
   const router = useRouter();
   const [posts, setPosts] = useState(iniciais);
   const [cursor, setCursor] = useState(proximo);
@@ -51,6 +52,11 @@ export function FeedLista({ aba, iniciais, proximo, desde }: Props) {
     setCarregando(false);
     ocupado.current = false;
   }, [aba, cursor]);
+
+  // Guarda a primeira página (só texto, 24 h) para o modo offline. Só os dados do servidor, nunca os otimistas.
+  useEffect(() => {
+    salvarSnapshot(montarSnapshot(uid, aba, iniciais, Date.now()));
+  }, [uid, aba, iniciais]);
 
   // "Ver novos posts": consulta só uma contagem (teto 99), apenas com a aba visível. Nunca insere sozinho na tela.
   useEffect(() => {

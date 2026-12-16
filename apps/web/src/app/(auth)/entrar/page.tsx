@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Banner } from "@/components/ui";
+import { LimparOffline } from "@/features/offline/LimparOffline";
 import { FormEntrar } from "@/features/acesso/FormEntrar";
 import s from "@/features/acesso/acesso.module.css";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
@@ -17,6 +18,7 @@ export default async function Entrar({ searchParams }: PageProps<"/entrar">) {
 
   return (
     <>
+      <LimparOffline />
       <h1 className={s.titulo}>Entrar</h1>
       {um(sp.criada) ? <Banner>Conta criada. Entre com seu e-mail e senha.</Banner> : null}
       {um(sp.excluida) ? <Banner>Sua conta foi excluída por completo. Obrigado por ter participado.</Banner> : null}

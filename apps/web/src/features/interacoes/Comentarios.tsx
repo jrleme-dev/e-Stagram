@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { Avatar, Button, Dialog, EmptyState, ErrorState, Spinner } from "@/components/ui";
 import { BotaoDenunciar } from "@/features/governanca/BotaoDenunciar";
+import { useOnline } from "@/lib/conectividade";
 import { carregarMaisComentarios, enviarComentario, excluirComentario } from "./acoes";
 import { LIMITE_COMENTARIO, type ComentarioView } from "./tipos";
 import s from "./interacoes.module.css";
@@ -21,6 +22,7 @@ const MENSAGENS = {
 type Props = { postId: string; iniciais: ComentarioView[]; proximo: string | null; eu: { nome: string; usuario: string } };
 
 export function Comentarios({ postId, iniciais, proximo, eu }: Props) {
+  const online = useOnline();
   const [lista, setLista] = useState(iniciais);
   const [cursor, setCursor] = useState(proximo);
   const [texto, setTexto] = useState("");
@@ -111,7 +113,7 @@ export function Comentarios({ postId, iniciais, proximo, eu }: Props) {
           <span id="contador-comentario" className={s.contador} data-alerta={n >= LIMITE_COMENTARIO - 40 || undefined}>
             {n}/{LIMITE_COMENTARIO}{passou ? " · acima do limite" : ""}
           </span>
-          <Button type="submit" loading={enviando} disabled={vazio || passou}>Comentar</Button>
+          <Button type="submit" loading={enviando} disabled={vazio || passou || !online}>{online ? "Comentar" : "Sem conexão"}</Button>
         </div>
         <p role="alert" className={erro ? s.erro : "sr-only"}>{erro}</p>
       </form>
