@@ -185,7 +185,7 @@ Checklist: 1 a 9 (todos). `npm audit` 0.
   5. "Silenciar remetente" é só proposta (precisa de aprovação do dono); hoje o recurso é denunciar ou deixar de seguir.
   6. Expiração por tempo (24 h) é coberta por teste SQL, não por E2E (exigiria esperar ou alterar dados).
   7. Instants desfeitos têm o arquivo apagado na hora pelo app e, se isso falhar, pela limpeza em até 15 min; arquivos de envios abandonados (sem Instant) saem na limpeza depois de 1 h.
-  8. (pré-existente, baixa) O balde `posts` não tem limpeza de arquivos enviados e não anexados (a política de leitura só enxerga os anexados), então um erro entre o envio e o RPC pode deixar arquivo órfão. Mesmo desenho da limpeza dos Instants serve; fica para uma fatia de manutenção.
+  8. ~~(pré-existente, baixa) O balde `posts` não tinha limpeza de arquivos órfãos.~~ **Resolvido em 16/12/2026** (migration `posts_limpeza_orfaos`; ver o adendo no fim deste arquivo).
 - Advisors depois das migrations: segurança só com os achados conhecidos e intencionais (RPCs `security definer` para `authenticated`, `instant` e `instant_destinatario` com RLS e sem política por desenho, `pre_cadastro`, proteção de senha vazada só no Pro); desempenho só avisos informativos de índices ainda sem uso.
 
 ### Adendo da fatia 7: silenciar remetente (aprovado pelo dono em 15/12/2026, opção "aparece como não visto")
@@ -211,3 +211,10 @@ Checklist: (1) acesso, (2) autenticação, (3) entrada/saída, (4) mídia, (5) a
 - **Auditoria (9)**: trocar a própria foto ou perfil não é ação administrativa; nada novo para `log_auditoria`.
 - Testes SQL `supabase/tests/perfil_foto.test.sql`: `TESTES_OK` (anônimo, membro, suspenso, IDOR, regex de caminho, cota, limite de ações, limpeza, guarda de `listar_arquivos_membro`). E2E `configuracoes.spec.ts` (4 testes, axe WCAG 2.2 AA sem violações). Advisors: segurança só com os achados conhecidos e intencionais (as duas RPCs novas aparecem como `security definer` para `authenticated`, por desenho); desempenho só índices ainda sem uso.
 - **Residuais**: (a) quem recebe uma URL de foto assinada pode repassá-la por até 5 min (mesmo desenho dos posts; a foto já é visível ao grupo). (b) O desligamento do 2FA depende do limite de tentativas do próprio Supabase Auth para códigos errados. (c) Em telas sem @usuario (ex.: feed salvo offline) o avatar continua sendo as iniciais. (d) Alterar o @usuario muda a URL `/avatar/...`; o cache de 60 s pode mostrar a foto antiga por esse tempo. (e) Termos/privacidade devem citar a foto de perfil (dado pessoal opcional, visível ao grupo).
+
+### Adendo (16/12/2026): limpeza de arquivos órfãos do balde `posts`
+
+- Função `public.posts_arquivos_para_limpar` (`security definer`, `search_path` vazio, **só `service_role`**; anônimo e membro recebem `permission denied`, testado). Lista arquivos do balde `posts` com mais de 1 h que nenhuma linha de `post_imagem` usa. Posts removidos de forma lógica mantêm a linha da imagem e **não** entram (o arquivo continua guardado para a moderação); arquivo recente (publicação em andamento) também não entra. Teste: `supabase/tests/posts_limpeza_orfaos.test.sql` (`TESTES_OK`).
+- A Edge Function `limpar-instants` (versão 3) remove esses arquivos pela API do Storage no mesmo ciclo de 15 min. A resposta continua só com contagens (`arquivos`, `marcados`, `avatares`, `posts`).
+- Efeito colateral útil: apagar uma conta direto no banco (como na limpeza de contas de teste) deixa os arquivos sem dono, e a limpeza os remove sozinha em até ~1 h 15 min. Não substitui a exclusão pelo app, que remove os arquivos na hora.
+- Advisors depois da migration: só os achados conhecidos; a função nova não aparece (nenhum papel de cliente a executa).
