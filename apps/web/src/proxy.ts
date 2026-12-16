@@ -33,7 +33,8 @@ export async function proxy(request: NextRequest) {
   }
 
   resposta.headers.set("Content-Security-Policy", csp);
-  resposta.headers.set("Cache-Control", "private, no-store");
+  // /avatar/<usuario> define o próprio cache (privado e curto); tudo o mais nunca é guardado.
+  if (!caminho.startsWith("/avatar/")) resposta.headers.set("Cache-Control", "private, no-store");
   return resposta;
 }
 

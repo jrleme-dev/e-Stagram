@@ -1,4 +1,4 @@
-// Limpeza dos Instants (fatia 7). Chamada só pelo pg_cron/pg_net do banco, com um token gerado no Vault do próprio banco.
+// Limpeza dos Instants (fatia 7) e das fotos de perfil sem uso (fatia 8). Chamada só pelo pg_cron/pg_net do banco, com um token gerado no Vault do próprio banco.
 // verify_jwt = false de propósito: a autenticação é o token abaixo, conferido por verificar_token_limpeza (só service_role).
 // A resposta nunca traz caminhos nem dados: só contagens.
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -38,5 +38,18 @@ Deno.serve(async (req: Request) => {
     }
     if (linhas.length < LOTE) break;
   }
-  return new Response(JSON.stringify({ arquivos, marcados }), { headers: { "Content-Type": "application/json" } });
+
+  // Fotos de perfil que nenhum perfil usa mais (trocadas, removidas ou de contas anonimizadas), com mais de 1 h.
+  let avatares = 0;
+  for (let rodada = 0; rodada < RODADAS_MAX; rodada++) {
+    const { data, error } = await supabase.rpc("avatares_para_limpar", { p_limite: LOTE });
+    if (error) return new Response(JSON.stringify({ erro: "falha_listar_avatares", arquivos, marcados, avatares }), { status: 500 });
+    const linhas = (data ?? []) as Array<{ caminho: string }>;
+    if (linhas.length === 0) break;
+    const { error: erroRemover } = await supabase.storage.from("avatares").remove(linhas.map((l) => l.caminho));
+    if (erroRemover) return new Response(JSON.stringify({ erro: "falha_remover_avatares", arquivos, marcados, avatares }), { status: 500 });
+    avatares += linhas.length;
+    if (linhas.length < LOTE) break;
+  }
+  return new Response(JSON.stringify({ arquivos, marcados, avatares }), { headers: { "Content-Type": "application/json" } });
 });

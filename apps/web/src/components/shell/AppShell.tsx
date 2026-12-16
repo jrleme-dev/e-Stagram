@@ -7,7 +7,7 @@ import { BannerOffline } from "@/features/offline/BannerOffline";
 import { NavLinks } from "./NavLinks";
 import s from "./shell.module.css";
 
-type Props = { children: ReactNode; painel?: ReactNode; usuario: { nome: string }; naoLidas?: number; admin?: boolean; atualizarNaoLidas?: boolean };
+type Props = { children: ReactNode; painel?: ReactNode; usuario: { nome: string; usuario?: string }; naoLidas?: number; admin?: boolean; atualizarNaoLidas?: boolean };
 
 // Composição muda por largura; o modelo mental e a ordem do conteúdo não mudam (spec §4).
 export function AppShell({ children, painel, usuario, naoLidas = 0, admin = false, atualizarNaoLidas = false }: Props) {
@@ -30,7 +30,7 @@ export function AppShell({ children, painel, usuario, naoLidas = 0, admin = fals
             <span className={s.bellBadge}><BadgeNaoLidas /></span>
           </Link>
           <Link href="/configuracoes" className={s.avatarLink}>
-            <Avatar nome={usuario.nome} size={40} />
+            <Avatar nome={usuario.nome} size={40} usuario={usuario.usuario} />
             <span className="sr-only">Preferências da conta</span>
           </Link>
           <form action={sair}>

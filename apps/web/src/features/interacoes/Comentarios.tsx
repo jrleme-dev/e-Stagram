@@ -124,7 +124,7 @@ export function Comentarios({ postId, iniciais, proximo, eu }: Props) {
         <ul className={s.lista}>
           {lista.map((c) => (
             <li key={c.id} className={s.item}>
-              <Avatar nome={c.autor.nome} size={32} />
+              <Avatar nome={c.autor.nome} size={32} usuario={c.autor.usuario} />
               <div className={s.corpo}>
                 <p className={s.quem}>
                   <Link href={`/u/${c.autor.usuario}`} className={s.autor}><strong>{c.autor.nome}</strong> <span className={s.muted}>@{c.autor.usuario}</span></Link>

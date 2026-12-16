@@ -24,6 +24,10 @@ Os testes "pwa e offline" usam o Chrome de verdade (`E2E_CHANNEL=chrome`): confe
 O teste de notificações só roda com `E2E_NOTIFICACOES=1` e exige 2 notificações não lidas criadas antes por SQL (admin seguindo e comentando); sem isso, não ligue a variável.
 Limpeza no fim (peça a confirmação ao dono, são `delete`): `delete from public.curtida where post_id in (select id from public.post where texto like 'E2E seed %'); delete from public.denuncia; delete from public.post where texto like 'E2E seed %'; delete from public.convite where usuario_reservado like 'e2e%';`.
 
+## Configurações (fatia 8)
+
+`e2e/configuracoes.spec.ts` só roda com `E2E_CONFIG=1` (mais `E2E_EMAIL` e `E2E_SENHA`). Edita perfil, troca e remove a foto (bucket `avatares`, fica vazio no fim) e confere a rota `/avatar/<usuario>` e o axe. Ligar o 2FA de verdade (QR + código) é manual: o teste só vai até o início do fluxo.
+
 ## Instants (fatia 7)
 
 `e2e/instants.spec.ts` só roda com `E2E_INSTANTS=1` (mais `E2E_EMAIL`, `E2E_SENHA` e `E2E_CHANNEL=chrome`). Usa a câmera falsa do Chrome (`--use-fake-device-for-media-stream`).

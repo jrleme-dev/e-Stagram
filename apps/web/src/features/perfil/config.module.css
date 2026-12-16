@@ -1,0 +1,12 @@
+.form { display: grid; gap: var(--space-3); max-width: 520px; }
+.erro { margin: 0; color: var(--status-error); font-size: var(--text-body-sm-size); }
+.ok { margin: 0; color: var(--text-primary); font-size: var(--text-body-sm-size); font-weight: 600; }
+.dica { margin: 0; color: var(--text-secondary); font-size: var(--text-body-sm-size); }
+.foto { display: flex; gap: var(--space-4); align-items: flex-start; flex-wrap: wrap; }
+.fotoAcoes { display: grid; gap: var(--space-2); justify-items: start; max-width: 420px; }
+.linkBotao {
+  display: inline-flex; align-items: center; justify-content: center; min-height: var(--target-size); padding: 0 var(--space-4);
+  border: 1px solid var(--border-control); border-radius: var(--radius-md); color: var(--text-primary); text-decoration: none;
+}
+.linkBotao:hover { background: var(--bg-raised); }
+.linkBotao:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }

@@ -100,7 +100,8 @@ export async function confirmarMfa(estado: EstadoForm, fd: FormData): Promise<Es
   const supabase = await criarClienteServidor();
   const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: fatorId, code: codigo });
   if (error) return { erro: "Código inválido ou expirado. Confira o relógio do aparelho e tente de novo.", ...manter };
-  redirect("/");
+  // "proxima" vem do formulário: só caminhos internos passam (sem open redirect).
+  redirect(destinoSeguro(textoCampo(fd, "proxima", 200)));
 }
 
 export async function verificarMfa(_: EstadoForm, fd: FormData): Promise<EstadoForm> {

@@ -9,7 +9,7 @@ export default async function MembroLayout({ children }: { children: ReactNode }
   const eu = await exigirMembro();
   const naoLidas = await contarNaoLidas().catch(() => 0);
   return (
-    <AppShell usuario={{ nome: eu.nome }} admin={eu.papel === "admin"} naoLidas={naoLidas} atualizarNaoLidas painel={<PainelSobre />}>
+    <AppShell usuario={{ nome: eu.nome, usuario: eu.usuario }} admin={eu.papel === "admin"} naoLidas={naoLidas} atualizarNaoLidas painel={<PainelSobre />}>
       {children}
     </AppShell>
   );

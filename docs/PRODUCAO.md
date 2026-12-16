@@ -8,15 +8,15 @@ Marque cada item. Se algo falhar, não convide ninguém até resolver.
 
 - [ ] Assinar o plano **Pro** da organização (necessário para a proteção contra senha vazada, backups diários e para o projeto não pausar por inatividade). Confirmar o preço na tela de assinatura.
 - [ ] Criar um **projeto novo** (não reutilizar o dev), com região próxima dos membros (América do Sul, se houver) e senha do banco forte, guardada só em gerenciador de senhas.
-- [ ] Aplicar as migrations **na ordem** (pasta `supabase/migrations`, 19 arquivos, de `..._base.sql` a `..._instants_silenciar.sql`). Pelo painel: SQL Editor, um arquivo por vez. Nunca editar uma migration já aplicada: correção vira migration nova.
+- [ ] Aplicar as migrations **na ordem** (pasta `supabase/migrations`, 20 arquivos, de `..._base.sql` a `..._perfil_foto.sql`). Pelo painel: SQL Editor, um arquivo por vez. Nunca editar uma migration já aplicada: correção vira migration nova.
 - [ ] Rodar os testes de `supabase/tests/*.test.sql` no projeto de produção **só se** o script reverter a transação (eles revertem); caso tenha dúvida, rode apenas no dev.
 - [ ] Rodar os **advisors** (Security e Performance) e tratar o que aparecer. Aceitos e conhecidos: RPCs `security definer` intencionais (execução revogada de `public`), `convite` e `limite_uso` com RLS sem política (acesso só por função). A proteção contra senha vazada deve **deixar de aparecer** no Pro (ver item 2).
-- [ ] Conferir se os baldes `posts` e `instants` existem, são **privados** e têm as políticas das migrations `posts` e `instants`.
+- [ ] Conferir se os baldes `posts`, `instants` e `avatares` existem, são **privados** e têm as políticas das migrations `posts`, `instants` e `perfil_foto`.
 
 ### Instants: limpeza automática (extensões, função e URL)
 
 - [ ] A migration `..._instants_agendamento_limpeza.sql` liga `pg_cron` e `pg_net` e **gera sozinha, dentro do banco, o token** da limpeza (Vault). Nada a copiar.
-- [ ] **Publicar a Edge Function** `limpar-instants` (código em `supabase/functions/limpar-instants/index.ts`) no projeto de produção, com *Verify JWT* **desligado** (ela confere o token do banco por conta própria). Pelo painel: Edge Functions, Deploy a new function, colar o arquivo.
+- [ ] **Publicar a Edge Function** `limpar-instants` (versão da fatia 8: também limpa fotos de perfil sem uso) (código em `supabase/functions/limpar-instants/index.ts`) no projeto de produção, com *Verify JWT* **desligado** (ela confere o token do banco por conta própria). Pelo painel: Edge Functions, Deploy a new function, colar o arquivo.
 - [ ] No SQL Editor, gravar a URL da função no Vault: `select vault.create_secret('https://<ref-do-projeto-de-producao>.supabase.co/functions/v1/limpar-instants', 'limpeza_instants_url');`. Sem esse segredo o job não faz nada e os arquivos expirados **não são apagados**.
 - [ ] Conferir: `curl -i -X POST https://<ref>.supabase.co/functions/v1/limpar-instants` deve devolver **401**; em `cron.job` deve existir `limpar-instants`; depois de 15 min, `select status_code from net._http_response order by created desc limit 1;` deve mostrar 200.
 
