@@ -167,6 +167,12 @@ begin
   perform teste.erro(format($q$select public.registrar_figurinha(%L, false)$q$, v_h2), 'sem_permissao');
   perform teste.ok(not exists (select 1 from public.listar_figurinhas()), 'suspenso não vê a biblioteca');
   perform teste.voltar();
+
+  -- Regressão: a policy de SELECT do Storage lê public.figurinha; sem a concessão, todo o Storage falhava.
+  perform teste.como(v_ana);
+  perform teste.ok(teste.contar('select 1 from storage.objects where bucket_id = ''posts''') >= 0, 'storage.objects legível para membro');
+  perform teste.erro('select hash from public.figurinha', 'permission denied');
+  perform teste.voltar();
 end
 $teste$;
 

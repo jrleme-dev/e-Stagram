@@ -401,3 +401,8 @@ Pendente (só pelo painel, dono): SMTP, modelo "Reset Password", Site URL, MFA T
 - Residual (baixo): a duração de 3 s é imposta só pelo gravador do cliente; o teto de 40 KB limita o abuso. Android pode enviar áudio qualquer dentro do teto (sem validação de assinatura no servidor) — fechar com Edge Function de verificação.
 - Residual (baixo): hash-poisoning no Android (hash declarado pelo cliente), igual ao T28.
 - LGPD: voz é dado pessoal; o som é gravado só por ação explícita, fica em figurinha de biblioteca comum e é removível por `admin_remover_figurinha`.
+
+## Incidente T28/T29 — imagens sem carregar (16/12/2026)
+- Causa: `figurinhas_storage_select` (storage.objects) lê `public.figurinha`, e `authenticated` não tinha SELECT na tabela; o Postgres avalia todas as policies permissivas, então a assinatura de URL de TODOS os buckets devolvia 400. Também quebrava `listar_figurinhas`.
+- Correção: `20261216200000_figurinha_grants.sql` (SELECT só nas colunas usadas; hash/bytes/removido_por fechados). Teste de regressão em `figurinhas.test.sql`.
+- Lição: toda policy de Storage que consulta tabela exige conferir `has_table_privilege`/SELECT do papel; testar leitura de TODOS os buckets após migration de Storage.
