@@ -172,9 +172,10 @@ private fun NovoInstant(uri: String, enviando: Boolean, aoCancelar: () -> Unit, 
             value = legenda, onValueChange = { legenda = it.take(150) }, modifier = Modifier.fillMaxWidth(), enabled = !enviando,
             label = { Text("Legenda (opcional)") }, isError = pontos > 100, supportingText = { Text("$pontos/100") },
         )
-        Button(onClick = { aoEnviar(legenda) }, enabled = !enviando && pontos <= 100, modifier = Modifier.fillMaxWidth().heightIn(min = EstagramBrand.targetDp.dp)) {
-            Text(if (enviando) "Enviando…" else "Enviar para seus seguidores mútuos")
-        }
+        BotaoCarregando(
+            "Enviar para seus seguidores mútuos", "Enviando…", enviando, enabled = pontos <= 100,
+            modifier = Modifier.fillMaxWidth().heightIn(min = EstagramBrand.targetDp.dp),
+        ) { aoEnviar(legenda) }
         OutlinedButton(
             onClick = { runCatching { contexto.contentResolver.delete(Uri.parse(uri), null, null) }; aoCancelar() }, enabled = !enviando,
             modifier = Modifier.fillMaxWidth().heightIn(min = EstagramBrand.targetDp.dp),

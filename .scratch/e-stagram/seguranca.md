@@ -352,3 +352,7 @@ Pendente (só pelo painel, dono): SMTP, modelo "Reset Password", Site URL, MFA T
 - **Abuso (5)**: botões travados durante envio e abertura; limites de 20/dia, 6 envios/h, 30 aberturas e 30 reações no banco; consulta da caixa (até 50) a cada 60 s só com o app visível.
 - **Erros (6)**: só códigos fixos viram mensagem.
 - **Residual**: "só pela câmera" é regra de interface (a câmera do sistema pode ser substituída por outro app; o servidor não prova a origem); `FLAG_SECURE` não impede fotografar a tela com outro aparelho. Se o app for fechado com o Instant aberto, ele já conta como visto (por desenho).
+
+## Verificado no ticket 22 (Android: ampliar foto, câmera na publicação)
+- 4 Mídia: foto da câmera passa pelo mesmo processador das da galeria (tipo real, tamanho, rotação, WebP, sem EXIF); arquivo temporário em cache privado, nome UUID gerado no app, FileProvider limitado a `instants/` e `publicar/`, apagado após o uso.
+- 3 Visualizador não baixa nada novo nem interpreta texto do usuário (alt só como descrição de acessibilidade).

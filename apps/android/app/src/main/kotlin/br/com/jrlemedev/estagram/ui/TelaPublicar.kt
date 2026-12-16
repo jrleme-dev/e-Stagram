@@ -1,6 +1,16 @@
 package br.com.jrlemedev.estagram.ui
 
 import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.FileProvider
+import java.io.File
+import java.util.UUID
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -31,6 +41,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,6 +65,16 @@ fun TelaPublicar(modelo: PublicarViewModel, aoPublicar: () -> Unit) {
     val s by modelo.estado.collectAsState()
     val escolher = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(PublicarViewModel.MAX_IMAGENS)) { uris ->
         modelo.adicionar(uris.map { it.toString() })
+    }
+    val contexto = LocalContext.current
+    var fotoPendente by rememberSaveable { mutableStateOf<String?>(null) }
+    // A foto da câmera vai para um arquivo temporário do cache privado; é apagado assim que a imagem é preparada.
+    val tirar = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        val u = fotoPendente; fotoPendente = null
+        if (u != null) {
+            val apagar = { runCatching { contexto.contentResolver.delete(Uri.parse(u), null, null) }; Unit }
+            if (ok) modelo.adicionar(listOf(u)) { apagar() } else apagar()
+        }
     }
     val pontos = Validacao.pontos(s.texto)
     val ocupado = s.enviando || s.preparando > 0
@@ -84,16 +105,28 @@ fun TelaPublicar(modelo: PublicarViewModel, aoPublicar: () -> Unit) {
                 Text("Preparando imagem…", color = c.textSecondary)
             }
         }
-        OutlinedButton(
-            onClick = { escolher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-            enabled = !ocupado && s.imagens.size < PublicarViewModel.MAX_IMAGENS,
-            modifier = Modifier.fillMaxWidth().heightIn(min = EstagramBrand.targetDp.dp),
-        ) { Text("Adicionar imagens (${s.imagens.size}/${PublicarViewModel.MAX_IMAGENS})") }
+        val podeAdicionar = !ocupado && s.imagens.size < PublicarViewModel.MAX_IMAGENS
+        Row(horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp), modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(
+                onClick = {
+                    val pasta = File(contexto.cacheDir, "publicar").apply { mkdirs() }
+                    val uri = FileProvider.getUriForFile(contexto, "${contexto.packageName}.arquivos", File(pasta, "${UUID.randomUUID()}.jpg"))
+                    fotoPendente = uri.toString()
+                    tirar.launch(uri)
+                },
+                enabled = podeAdicionar, modifier = Modifier.weight(1f).heightIn(min = EstagramBrand.targetDp.dp),
+            ) { Icon(Icones.Camera, null, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(EstagramSpacing.s2.dp)); Text("Câmera") }
+            OutlinedButton(
+                onClick = { escolher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                enabled = podeAdicionar, modifier = Modifier.weight(1f).heightIn(min = EstagramBrand.targetDp.dp),
+            ) { Icon(Icones.Imagem, null, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(EstagramSpacing.s2.dp)); Text("Galeria") }
+        }
+        Text("Imagens: ${s.imagens.size}/${PublicarViewModel.MAX_IMAGENS}", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
         s.erro?.let { Text(it, color = c.statusError, style = MaterialTheme.typography.bodyMedium) }
-        Button(
-            onClick = { modelo.publicar(aoPublicar) }, enabled = !ocupado && pontos <= 280,
+        BotaoCarregando(
+            "Publicar", "Publicando…", s.enviando, enabled = !ocupado && pontos <= 280,
             modifier = Modifier.fillMaxWidth().heightIn(min = EstagramBrand.targetDp.dp),
-        ) { Text(if (s.enviando) "Publicando…" else "Publicar") }
+        ) { modelo.publicar(aoPublicar) }
     }
 }
 

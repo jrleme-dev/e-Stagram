@@ -67,13 +67,14 @@ class PublicarViewModel(
     }
 
     /** Recebe as imagens escolhidas (uris `content://`). Só cabem 4 no total. */
-    fun adicionar(origens: List<String>) {
+    fun adicionar(origens: List<String>, aoTerminar: (String) -> Unit = {}) {
         val vagas = MAX_IMAGENS - _estado.value.imagens.size - _estado.value.preparando
-        if (vagas <= 0) { _estado.update { it.copy(erro = "No máximo 4 imagens por publicação.") }; return }
+        if (vagas <= 0) { _estado.update { it.copy(erro = "No máximo 4 imagens por publicação.") }; origens.forEach(aoTerminar); return }
+        origens.drop(vagas).forEach(aoTerminar)
         origens.take(vagas).forEach { origem ->
             _estado.update { it.copy(preparando = it.preparando + 1, erro = null) }
             viewModelScope.launch {
-                val pronta = processador.preparar(origem)
+                val pronta = try { processador.preparar(origem) } finally { aoTerminar(origem) }
                 _estado.update { s ->
                     val s2 = s.copy(preparando = s.preparando - 1)
                     if (pronta == null) s2.copy(erro = "Uma imagem não é válida. Use JPEG, PNG ou WebP.")

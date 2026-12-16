@@ -59,3 +59,9 @@ Precisa de duas contas que se sigam mutuamente (A segue B e B segue A). Um apare
 - [ ] Botão Voltar do sistema durante a visualização fecha o Instant (e ele não volta).
 - [ ] Limite: o 21º Instant em 24 h mostra a mensagem de limite (opcional).
 - [ ] Conferir que não sobrou foto: Configurações do Android > Apps > e-Stagram > Armazenamento: o cache não cresce com fotos de Instants depois do envio.
+
+## Ticket 22: foto ampliada, câmera/galeria, carregamento
+- [ ] No feed e na tela do post, tocar numa foto abre em tela cheia (tocar no resto do cartão continua abrindo o post).
+- [ ] Post com várias fotos: deslizar troca de foto ("2 de 4"); pinça e toque duplo ampliam; ampliada, arrastar move a foto; botão X e botão Voltar fecham.
+- [ ] Publicar: botões "Câmera" e "Galeria". Câmera tira a foto e ela entra na lista; Galeria permite escolher até 4; cancelar a câmera não deixa nada.
+- [ ] Publicar e Enviar comentário mostram o indicador girando e o texto "Publicando…/Enviando" enquanto rodam; o botão fica travado.

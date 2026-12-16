@@ -166,6 +166,8 @@ fun CartaoPost(p: PostFeed, agora: Instant, imagens: CarregadorImagens, acoes: A
         if (caminhos.isNotEmpty()) value = imagens.carregar(caminhos, larguraMaxPx = 1080)
     }
     val forma = RoundedCornerShape(EstagramRadius.md.dp)
+    var ampliada by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<Int?>(null) }
+    ampliada?.let { ImagemAmpliada(p.imagens, bitmaps, it) { ampliada = null } }
     Column(
         Modifier.fillMaxWidth().background(c.bgSurface, forma).clip(forma)
             .then(if (abrirAoToque) Modifier.clickable(role = Role.Button, onClickLabel = "Abrir o post e os comentários") { acoes.aoAbrir(p) } else Modifier)
@@ -191,7 +193,7 @@ fun CartaoPost(p: PostFeed, agora: Instant, imagens: CarregadorImagens, acoes: A
         }
         // Texto do post é sempre exibido como texto puro (Compose não interpreta HTML nem links).
         if (p.texto.isNotBlank()) Text(p.texto, color = c.textPrimary, style = MaterialTheme.typography.bodyLarge)
-        GradeImagens(p.imagens, bitmaps)
+        GradeImagens(p.imagens, bitmaps, aoAbrirImagem = { ampliada = it })
         Row(horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s3.dp), verticalAlignment = Alignment.CenterVertically) {
             BotaoContagem(
                 if (p.euCurti) Icones.CoracaoCheio else Icones.Coracao, p.curtidas, if (p.euCurti) c.socialLike else c.textSecondary,

@@ -155,10 +155,10 @@ private fun CaixaComentar(texto: String, aoMudar: (String) -> Unit, enviando: Bo
                 placeholder = { Text("Escreva um comentário") }, maxLines = 4,
                 isError = pontos > 500, supportingText = { Text("$pontos/500") },
             )
-            Button(
-                onClick = aoEnviar, enabled = !enviando && texto.isNotBlank() && pontos <= 500,
+            BotaoCarregando(
+                "Enviar", "Enviando", enviando, enabled = texto.isNotBlank() && pontos <= 500,
                 modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp),
-            ) { Text(if (enviando) "Enviando" else "Enviar") }
+            ) { aoEnviar() }
         }
     }
 }

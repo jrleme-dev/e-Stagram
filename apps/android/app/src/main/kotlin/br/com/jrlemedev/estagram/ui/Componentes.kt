@@ -70,7 +70,7 @@ fun AvatarIniciais(nome: String, tamanho: Dp = 40.dp) {
  * Sem a imagem carregada (ou sem rede), mostra um bloco neutro do degradê da marca.
  */
 @Composable
-fun GradeImagens(imagens: List<ImagemFeed>, bitmaps: List<ImageBitmap?>) {
+fun GradeImagens(imagens: List<ImagemFeed>, bitmaps: List<ImageBitmap?>, aoAbrirImagem: ((Int) -> Unit)? = null) {
     val n = imagens.size.coerceAtMost(4)
     if (n == 0) return
     val c = LocalCores.current
@@ -80,7 +80,8 @@ fun GradeImagens(imagens: List<ImagemFeed>, bitmaps: List<ImageBitmap?>) {
         val rotulo = imagens[i].alt ?: "Imagem ${i + 1} de $n da publicação"
         val bmp = bitmaps.getOrNull(i)
         if (bmp != null) {
-            Image(bmp, rotulo, modifier.background(c.bgRaised), contentScale = ContentScale.Crop)
+            val toque = if (aoAbrirImagem != null) Modifier.clickable(role = Role.Button, onClickLabel = "Ampliar a imagem") { aoAbrirImagem(i) } else Modifier
+            Image(bmp, rotulo, modifier.background(c.bgRaised).then(toque), contentScale = ContentScale.Crop)
         } else {
             Box(modifier.background(Brush.linearGradient(c.marca)).alpha(0.35f).semantics { contentDescription = rotulo })
         }
@@ -182,5 +183,17 @@ fun BarraInferior(atual: Destino, naoLidas: Int = 0, aoEscolher: (Destino) -> Un
                 }
             }
         }
+    }
+}
+
+/** Botão que mostra um indicador de carregamento (e um texto de andamento) enquanto a ação roda; fica desabilitado nesse tempo. */
+@Composable
+fun BotaoCarregando(texto: String, textoOcupado: String, carregando: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true, aoClicar: () -> Unit) {
+    androidx.compose.material3.Button(onClick = aoClicar, enabled = enabled && !carregando, modifier = modifier) {
+        if (carregando) {
+            androidx.compose.material3.CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = LocalCores.current.actionOnPrimary)
+            Spacer(Modifier.width(EstagramSpacing.s2.dp))
+            Text(textoOcupado)
+        } else Text(texto)
     }
 }
