@@ -153,10 +153,13 @@ export function FormPublicar({ nome }: { nome: string }) {
           <button
             type="button"
             className={s.anexar}
+            aria-label={lendo ? "Preparando imagens…" : `Adicionar imagens (${anexos.length}/${MAX_IMAGENS})`}
+            title={`Adicionar imagens (${anexos.length}/${MAX_IMAGENS})`}
+            aria-busy={lendo || undefined}
             onClick={() => seletor.current?.click()}
             disabled={pendente || lendo || anexos.length >= MAX_IMAGENS}
           >
-            <IconImage size={20} /> <span>{lendo ? "Preparando imagens…" : `Adicionar imagens (${anexos.length}/${MAX_IMAGENS})`}</span>
+            <IconImage size={24} />
           </button>
           <span id="publicar-contador" className={s.contador} data-alerta={perto || undefined} aria-live="off">
             {n}/{LIMITE}

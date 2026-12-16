@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { BotaoSair } from "@/features/push/BotaoSair";
 import { Avatar, IconBell, IconPlus, IconSearch, Logo } from "@/components/ui";
 import { BadgeNaoLidas, ProvedorNaoLidas } from "@/features/notificacoes/ContadorNaoLidas";
 import { BannerOffline } from "@/features/offline/BannerOffline";
@@ -33,7 +32,6 @@ export function AppShell({ children, painel, usuario, naoLidas = 0, admin = fals
             <Avatar nome={usuario.nome} size={40} usuario={usuario.usuario} />
             <span className="sr-only">Preferências da conta</span>
           </Link>
-          <BotaoSair className={s.sair} />
         </div>
       </header>
 

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { abrirSecao } from "./util";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import sharp from "sharp";
@@ -33,6 +34,7 @@ test("editar perfil: salva, valida e mostra no perfil", async ({ page }) => {
   await entrar(page);
   await page.goto("/configuracoes");
   await expect(page.getByRole("heading", { name: "Foto de perfil" })).toBeVisible();
+  await abrirSecao(page, "Perfil");
   await page.getByLabel("Bio").fill("Bio de teste e2e");
   await page.getByLabel("Cargo (opcional)").fill("Analista E2E");
   await page.getByLabel("Setor (opcional)").fill("Qualidade");
@@ -58,6 +60,7 @@ test("foto: trocar, aparecer em /avatar, remover; arquivo ruim é recusado", asy
   await entrar(page);
   await page.goto("/configuracoes");
   const usuario = await page.getByLabel("@usuario").inputValue();
+  await abrirSecao(page, "Foto de perfil");
 
   // Começa sem foto (o teste pode ter sido interrompido antes).
   const remover = page.getByRole("button", { name: "Remover foto" });
@@ -119,8 +122,8 @@ test("anônimo não acessa /avatar nem /configuracoes", async ({ browser }) => {
 test("2FA opcional: seção aparece, ligar leva ao fluxo com retorno seguro; acessibilidade", async ({ page }) => {
   await entrar(page);
   await page.goto("/configuracoes");
-  await expect(page.getByRole("heading", { name: "Verificação em duas etapas" })).toBeVisible();
-  await expect(page.getByText("desligada")).toBeVisible();
+  await abrirSecao(page, "Verificação em duas etapas");
+  await expect(page.getByText("desligada", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Ligar verificação em duas etapas" }).click();
   await expect(page).toHaveURL(/\/2fa\/configurar\?proxima=%2Fconfiguracoes/);
   await expect(page.getByRole("button", { name: "Começar" })).toBeVisible();

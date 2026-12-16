@@ -42,8 +42,8 @@ export function Composer({ nome }: { nome: string }) {
           aria-invalid={passou || undefined}
         />
         <div className={s.composerBar}>
-          <button type="button" className={s.attach} disabled title="Imagens chegam na fatia 3">
-            <IconImage size={20} /> <span>Adicionar imagens (até 4)</span>
+          <button type="button" className={s.attach} disabled title="Adicionar imagens (até 4)" aria-label="Adicionar imagens (até 4)">
+            <IconImage size={24} />
           </button>
           <span
             id="composer-contador"

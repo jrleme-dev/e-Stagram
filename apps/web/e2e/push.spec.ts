@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { abrirSecao, desconectar } from "./util";
 import { createRequire } from "node:module";
 import { createECDH, randomBytes } from "node:crypto";
 import { pathToFileURL } from "node:url";
@@ -63,6 +64,7 @@ test("a seção mostra desligado, liga neste aparelho e guarda as preferências"
   await simularPush(page);
   await entrar(page);
   await page.goto("/configuracoes");
+  await abrirSecao(page, "Notificações no aparelho");
   await expect(page.getByRole("heading", { name: "Notificações no aparelho" })).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "Neste aparelho: desligadas" })).toBeVisible();
   await page.getByRole("button", { name: "Ligar notificações neste aparelho" }).click();
@@ -74,7 +76,7 @@ test("a seção mostra desligado, liga neste aparelho e guarda as preferências"
   await page.waitForTimeout(500);
   await simularPush(page); // a página recarregada perde a assinatura falsa; o banco ainda a tem
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Notificações no aparelho" })).toBeVisible();
+  await abrirSecao(page, "Notificações no aparelho");
   await page.getByRole("button", { name: "Ligar notificações neste aparelho" }).click();
   await expect(page.getByLabel("Curtidas nos seus posts")).not.toBeChecked();
   await page.getByLabel("Curtidas nos seus posts").check();
@@ -85,6 +87,7 @@ test("desligar neste aparelho; ligar de novo; sair tira o aparelho do banco", as
   await simularPush(page);
   await entrar(page);
   await page.goto("/configuracoes");
+  await abrirSecao(page, "Notificações no aparelho");
   await page.getByRole("button", { name: "Ligar notificações neste aparelho" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Neste aparelho: ligadas" })).toBeVisible();
   await page.getByRole("button", { name: "Desligar notificações" }).click();
@@ -93,11 +96,12 @@ test("desligar neste aparelho; ligar de novo; sair tira o aparelho do banco", as
   await expect(page.getByRole("status").filter({ hasText: "Neste aparelho: ligadas" })).toBeVisible();
 
   // Sair: o aparelho é removido antes de encerrar a sessão.
-  await page.getByRole("button", { name: "Sair" }).click();
+  await desconectar(page);
   await expect(page).toHaveURL(/\/entrar/);
   await simularPush(page);
   await entrar(page);
   await page.goto("/configuracoes");
+  await abrirSecao(page, "Notificações no aparelho");
   await expect(page.getByRole("status").filter({ hasText: "Neste aparelho: desligadas" })).toBeVisible();
 });
 
@@ -106,6 +110,7 @@ test("deixa uma assinatura falsa registrada (para o teste do envio)", async ({ p
   await simularPush(page);
   await entrar(page);
   await page.goto("/configuracoes");
+  await abrirSecao(page, "Notificações no aparelho");
   await page.getByRole("button", { name: "Ligar notificações neste aparelho" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Neste aparelho: ligadas" })).toBeVisible();
 });

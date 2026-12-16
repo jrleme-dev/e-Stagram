@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { abrirSecao, desconectar } from "./util";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import sharp from "sharp";
@@ -103,7 +104,7 @@ test("convite usado não vale de novo; login errado é genérico; sair encerra a
   await page.getByLabel("Senha", { exact: true }).fill(SENHA);
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page.getByRole("tablist", { name: "Feed" })).toBeVisible();
-  await page.getByRole("button", { name: "Sair" }).click();
+  await desconectar(page);
   await expect(page).toHaveURL(/\/entrar/);
   await page.goto("/");
   await expect(page).toHaveURL(/\/entrar/);
@@ -147,7 +148,7 @@ test("feed: abre em Geral, pagina, lembra a aba e mostra vazio em Seguindo", asy
   await expect(page.getByRole("tablist", { name: "Feed" })).toBeVisible();
 
   expect(violacoes).toEqual([]);
-  await page.getByRole("button", { name: "Sair" }).click();
+  await desconectar(page);
   await expect(page).toHaveURL(/\/entrar/);
 });
 
@@ -227,7 +228,7 @@ test("publicar: contador, limites, imagem com alt e EXIF removido", async ({ pag
   await post.getByRole("button", { name: "Excluir este post" }).click();
   await page.getByRole("dialog", { name: "Excluir este post?" }).getByRole("button", { name: "Excluir" }).click();
   await expect(page.getByText("Meu primeiro post com imagem 📷")).toHaveCount(0);
-  await page.getByRole("button", { name: "Sair" }).click();
+  await desconectar(page);
 });
 
 // Acessibilidade (WCAG 2.2 AA) das telas reais, em celular e desktop. bypassCSP só aqui, para injetar o axe.
@@ -255,7 +256,7 @@ test.describe("acessibilidade das telas autenticadas", () => {
         if (process.env.E2E_SHOTS) await page.screenshot({ path: `${process.env.E2E_SHOTS}/${rota.slice(1).replace(/[^a-z0-9]+/gi, "-")}-${nome}.png`, fullPage: true });
       }
       await page.goto("/feed"); // /offline é pública e não tem o menu da conta
-      await page.getByRole("button", { name: "Sair" }).click();
+      await desconectar(page);
     });
   }
 });
@@ -306,7 +307,7 @@ test("perfil: seguir/deixar de seguir, detalhe do post e rotas inválidas", asyn
     await expect(page.getByRole("heading", { name: "Página não encontrada" }), ruim).toBeVisible();
     await expect(page.getByRole("article"), ruim).toHaveCount(0);
   }
-  await page.getByRole("button", { name: "Sair" }).click();
+  await desconectar(page);
 });
 
 test("editar e excluir o próprio post", async ({ page }) => {
@@ -340,7 +341,7 @@ test("editar e excluir o próprio post", async ({ page }) => {
   await page.getByRole("dialog", { name: "Excluir este post?" }).getByRole("button", { name: "Excluir" }).click();
   await expect(page.getByText("Texto corrigido ✏️")).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Sair" }).click();
+  await desconectar(page);
 });
 
 // Interações (fatia 4): curtir, comentar, diretório de pessoas e notificações.
@@ -411,7 +412,7 @@ test("curtir e comentar: otimista, persistente, validado e sem HTML", async ({ p
   await expect(page.getByText("Nenhum comentário ainda")).toBeVisible();
   await page.reload();
   await expect(page.getByText("Nenhum comentário ainda")).toBeVisible();
-  await page.getByRole("button", { name: "Sair" }).click();
+  await desconectar(page);
 });
 
 test("pessoas: busca, curingas, seguir pelo diretório e lista de seguidores", async ({ page }) => {
@@ -454,7 +455,7 @@ test("pessoas: busca, curingas, seguir pelo diretório e lista de seguidores", a
   await expect(page).toHaveURL(/\/u\/junior\.leme\/seguidores/);
   await page.goto("/u/nao.existe.mesmo/seguidores");
   await expect(page.getByRole("heading", { name: "Página não encontrada" })).toBeVisible();
-  await page.getByRole("button", { name: "Sair" }).click();
+  await desconectar(page);
 });
 
 // Precisa de notificações semeadas para a conta de teste (inseridas no banco antes desta execução).
@@ -479,7 +480,7 @@ test("notificações: lista, não lidas no sino e marcar tudo como lido", async 
 
   await page.getByRole("link", { name: /Junior Leme começou a seguir você/ }).click();
   await expect(page).toHaveURL(/\/u\/junior\.leme/);
-  await page.getByRole("button", { name: "Sair" }).click();
+  await desconectar(page);
 });
 
 // Governança (fatia 5): denunciar post e perfil, sem botão no que é meu, e a área admin fechada para membros.
@@ -537,7 +538,7 @@ test.describe("denunciar", () => {
       await page.goto(rota);
       await expect(page).not.toHaveURL(/\/admin\//);
     }
-    await page.getByRole("button", { name: "Sair" }).click();
+    await desconectar(page);
   });
 });
 
@@ -578,7 +579,7 @@ test.describe("pwa e offline", () => {
     });
     expect(guardados).toContain("/offline");
     for (const p of guardados) expect(p, p).toMatch(/^(\/offline|\/_next\/static\/.+|\/icons\/.+)$/);
-    await page.getByRole("button", { name: "Sair" }).click();
+    await desconectar(page);
   });
 
   test("offline: último feed salvo (só texto), escrita bloqueada e limpeza ao sair", async ({ page, context }) => {
@@ -629,7 +630,7 @@ test.describe("pwa e offline", () => {
     await page.goto("/feed");
     await expect(page.getByRole("article").first()).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem("estagram.feed.offline.v1"))).toBeTruthy();
-    await page.getByRole("button", { name: "Sair" }).click();
+    await desconectar(page);
     await expect(page).toHaveURL(/\/entrar/);
     await expect.poll(() => page.evaluate(() => localStorage.getItem("estagram.feed.offline.v1"))).toBeNull();
   });
@@ -640,6 +641,7 @@ test("excluir minha conta: confirma com senha e encerra tudo", async ({ page }) 
   test.skip(process.env.E2E_EXCLUIR !== "1", "defina E2E_EXCLUIR=1 (apaga a conta de teste)");
   await entrar(page);
   await page.goto("/configuracoes");
+  await abrirSecao(page, "Excluir minha conta");
   await page.getByRole("button", { name: "Excluir minha conta" }).click();
   const dialogo = page.getByRole("dialog", { name: "Excluir minha conta?" });
   await dialogo.getByLabel("Sua senha").fill(SENHA + "errada");

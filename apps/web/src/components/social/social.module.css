@@ -70,7 +70,7 @@ button.action:hover { background: var(--bg-raised); color: var(--text-primary); 
 }
 .composerText::placeholder { color: var(--text-muted); }
 .composerBar { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
-.attach { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--target-size); background: transparent; border: 0; color: var(--text-secondary); font-size: var(--text-body-sm-size); margin-right: auto; }
+.attach { display: inline-flex; align-items: center; justify-content: center; min-width: var(--target-size); min-height: var(--target-size); background: transparent; border: 0; color: var(--text-secondary); font-size: var(--text-body-sm-size); margin-right: auto; }
 .attach:disabled { opacity: 0.6; }
 .counter { font-size: var(--text-body-sm-size); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .counter[data-alerta] { color: var(--status-warning); font-weight: 600; }

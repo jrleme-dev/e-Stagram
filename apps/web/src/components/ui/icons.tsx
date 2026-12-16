@@ -49,3 +49,5 @@ export const IconFlag = (p: P) => <Base {...p}><path d="M5 21V4M5 4h11l-2 4 2 4H
 export const IconPencil = (p: P) => <Base {...p}><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1Z" /><path d="m14.5 6.5 3 3" /></Base>;
 export const IconTrash = (p: P) => <Base {...p}><path d="M4 7h16" /><path d="M9 7V4.5h6V7" /><path d="M6 7l1 13h10l1-13" /><path d="M10 11v6M14 11v6" /></Base>;
 export const IconSave = (p: P) => <Base {...p}><path d="M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" /><path d="M8 3v5h7V3" /><path d="M7 21v-8h10v8" /></Base>;
+export const IconChevronDown = (p: P) => <Base {...p}><path d="m6 9 6 6 6-6" /></Base>;
+export const IconLogOut = (p: P) => <Base {...p}><path d="M9 21H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h4" /><path d="m16 17 5-5-5-5" /><path d="M21 12H9" /></Base>;
