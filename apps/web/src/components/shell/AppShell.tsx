@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Avatar, IconBell, IconPlus, IconSearch, Logo } from "@/components/ui";
 import { BadgeNaoLidas, ProvedorNaoLidas } from "@/features/notificacoes/ContadorNaoLidas";
+import { SalvarIdentidade } from "@/features/jogo/SalvarIdentidade";
 import { BannerOffline } from "@/features/offline/BannerOffline";
 import { NavLinks } from "./NavLinks";
 import s from "./shell.module.css";
@@ -13,6 +14,7 @@ export function AppShell({ children, painel, usuario, naoLidas = 0, admin = fals
   return (
     <ProvedorNaoLidas inicial={naoLidas} ativo={atualizarNaoLidas}>
     <div className={s.root}>
+      {usuario.usuario ? <SalvarIdentidade usuario={usuario.usuario} nome={usuario.nome} /> : null}
       <header className={s.top}>
         <Link href="/feed" className={s.brand} aria-label="e-Stagram, ir para o início">
           <Logo size={32} />

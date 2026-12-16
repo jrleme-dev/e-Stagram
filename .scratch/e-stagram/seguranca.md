@@ -424,3 +424,9 @@ Pendente (só pelo painel, dono): SMTP, modelo "Reset Password", Site URL, MFA T
 - Validado na simulação revertida: INSERT como membro OK, leitura do próprio arquivo OK, posts/avatares seguem legíveis. Teste de regressão em `figurinhas.test.sql` (insere como membro, não como superusuário; não rodou, dev inacessível).
 - Lição: teste de policy de Storage precisa inserir COMO o papel `authenticated`; inserir como superusuário (como fiz no ticket 30) não passa pela RLS e esconde esse tipo de erro. Policy nunca consulta a própria tabela: usar função definer.
 - Aplicada em produção em 16/12/2026 por ordem do dono, com a manutenção ligada. Conferido: função definer, `search_path=''`, anon/public sem execute, authenticated com execute; policy nova sem consulta a storage.objects; INSERT simulado e revertido como membro OK, nome inválido barrado (42501), posts/avatares/instants legíveis; bucket figurinhas com 0 objetos; advisors sem novidade.
+
+## Ticket 34 — jogo na tela de manutenção
+- Verificado: 3 entrada: a cópia da foto lida do localStorage só vale se casar `data:image/(webp|png|jpeg);base64,…` com teto de tamanho (SVG e URL recusados; testes), @usuário e nome validados, sem `dangerouslySetInnerHTML`; 6 a resposta de manutenção (503) agora leva CSP com nonce (antes saía sem CSP) e nenhuma origem nova foi liberada; 8 LGPD: a foto fica só no aparelho, 24 h, apagada em /entrar, nunca enviada; 5 sem custo de servidor (tudo no cliente, nenhuma chamada ao banco na tela de manutenção).
+- CORS do Storage conferido (`*`), então a foto pode ser reduzida no navegador; sem CORS o jogo cairia nas iniciais.
+- Residual (baixo): em aparelho compartilhado, se a sessão expirar sem a pessoa abrir /entrar, a foto reduzida dela fica até 24 h (mesmo critério do feed offline). Quem tem XSS já lê o que a tela mostra; não amplia a superfície.
+- Residual (info): o service worker recebe 503 em `/sw.js` durante a manutenção (já ocorria); só gera ruído no console.

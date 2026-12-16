@@ -22,7 +22,13 @@ export async function proxy(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/manutencao";
     url.search = "";
-    return NextResponse.rewrite(url, { status: 503, headers: cab });
+    // Mesma CSP com nonce do resto do site (a tela tem um jogo em script). Sem sessão e sem consulta ao banco.
+    const nonce = gerarNonce();
+    const csp = montarCsp(nonce, process.env.NODE_ENV === "development");
+    const cabecalhos = new Headers(request.headers);
+    cabecalhos.set("x-nonce", nonce);
+    cabecalhos.set("Content-Security-Policy", csp);
+    return NextResponse.rewrite(url, { status: 503, headers: { ...cab, "Content-Security-Policy": csp }, request: { headers: cabecalhos } });
   }
   const nonce = gerarNonce();
   const csp = montarCsp(nonce, process.env.NODE_ENV === "development");

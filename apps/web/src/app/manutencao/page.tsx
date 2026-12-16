@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { Logo } from "@/components/ui";
+import { JogoEspera } from "@/features/jogo/JogoEspera";
 import s from "./manutencao.module.css";
 
 export const metadata: Metadata = { title: "Em manutenção", robots: { index: false, follow: false } };
 
-// Exibida pelo proxy (com status 503) enquanto MANUTENCAO=1. Só HTML e CSS: sem script, sem dado de conta.
+// Exibida pelo proxy (com status 503) enquanto MANUTENCAO=1. Sem dado de conta e sem chamar o banco (que pode estar em
+// migração). O jogo só começa quando a pessoa clica; ele usa o ícone guardado neste aparelho (features/jogo/identidade.ts).
 export default function Manutencao() {
   return (
     <main id="conteudo" className={s.pagina}>
@@ -18,6 +20,7 @@ export default function Manutencao() {
       <div className={s.pontos} role="status" aria-label="Atualização em andamento">
         <span /><span /><span />
       </div>
+      <JogoEspera />
     </main>
   );
 }
