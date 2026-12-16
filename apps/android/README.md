@@ -17,4 +17,4 @@ O projeto Supabase usado é o **dev**. Segredos nunca ficam no repositório; `go
 
 - `./gradlew :app:testDebugUnitTest`: testes de unidade com servidor falso (rodam no CI).
 - `AoVivoDevTest` roda contra o projeto **DEV** só com `ESTAGRAM_E2E_EMAIL` e `ESTAGRAM_E2E_SENHA` no ambiente (conta de teste criada por convite; nunca use conta real). Liga e remove um 2FA de verdade. Sem as variáveis, é ignorado.
-- Dependências: `gradle/verification-metadata.xml` guarda o hash de cada artefato. Ao mudar uma versão: `./gradlew --refresh-dependencies --write-verification-metadata sha256 :app:assembleDebug :app:assembleRelease :app:testDebugUnitTest :app:lintDebug` e revise o diff.
+- Dependências: `gradle/verification-metadata.xml` guarda o hash de cada artefato. Ao mudar uma versão: `./gradlew --refresh-dependencies --write-verification-metadata sha256 :app:assembleDebug :app:assembleRelease :app:testDebugUnitTest :app:lintDebug` e revise o diff. Atenção: confira que o bloco `<trusted-artifacts>` (fontes e javadoc, que o Android Studio baixa só para exibir) continua no arquivo depois de regenerar.
