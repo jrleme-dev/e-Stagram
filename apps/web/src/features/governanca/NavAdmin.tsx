@@ -9,6 +9,7 @@ const LINKS = [
   { href: "/admin/membros", rotulo: "Membros" },
   { href: "/admin/convites", rotulo: "Convites" },
   { href: "/admin/auditoria", rotulo: "Auditoria" },
+  { href: "/admin/manutencao", rotulo: "Manutenção" },
 ] as const;
 
 export function NavAdmin() {

@@ -83,6 +83,26 @@ export async function resolverDenuncia(_: EstadoAdmin, fd: FormData): Promise<Es
   return { ok: "Denúncia resolvida." };
 }
 
+// Liga ou desliga a manutenção do site (flag no banco; ver lib/manutencao.ts). Só administrador com 2FA: o banco confere de novo.
+export async function definirManutencao(_: EstadoAdmin, fd: FormData): Promise<EstadoAdmin> {
+  await exigirMembro({ admin: true, proxima: "/admin/manutencao" });
+  const quer = textoCampo(fd, "ativar", 2);
+  if (quer !== "1" && quer !== "0") return { erro: "Dados inválidos. Atualize a página." };
+  const motivo = motivoAdmin(fd);
+  if (!motivo) return { erro: ERRO_MOTIVO };
+  // Ligar tira o site do ar para todo mundo: exige a confirmação marcada (desligar não).
+  if (quer === "1" && fd.get("confirmar") !== "on") return { erro: "Marque a confirmação para continuar." };
+
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.rpc("admin_definir_manutencao", { p_ativa: quer === "1", p_motivo: motivo });
+  if (error) {
+    if (error.message.includes("estado_invalido")) return { erro: "A manutenção já estava nesse estado. Atualize a página." };
+    return { erro: erroAdmin(error.message) };
+  }
+  revalidatePath("/admin/manutencao");
+  return { ok: quer === "1" ? "Manutenção ativada. Em até 10 segundos o site inteiro passa a mostrar a tela de atualização." : "Manutenção desativada. Em até 10 segundos o site volta ao normal." };
+}
+
 export async function moderarMembro(_: EstadoAdmin, fd: FormData): Promise<EstadoAdmin> {
   await exigirMembro({ admin: true, proxima: "/admin/membros" });
   const perfil = textoCampo(fd, "perfil", 60);

@@ -22,6 +22,8 @@ const ROTULO_ACAO: Record<string, string> = {
   membro_anonimizado: "Membro anonimizado",
   membro_apagado: "Membro apagado",
   conta_excluida_pelo_titular: "Conta excluída pelo próprio titular",
+  manutencao_ativada: "Manutenção ativada",
+  manutencao_desativada: "Manutenção desativada",
 };
 
 export default async function Auditoria({ searchParams }: PageProps<"/admin/auditoria">) {
