@@ -406,3 +406,4 @@ Pendente (só pelo painel, dono): SMTP, modelo "Reset Password", Site URL, MFA T
 - Causa: `figurinhas_storage_select` (storage.objects) lê `public.figurinha`, e `authenticated` não tinha SELECT na tabela; o Postgres avalia todas as policies permissivas, então a assinatura de URL de TODOS os buckets devolvia 400. Também quebrava `listar_figurinhas`.
 - Correção: `20261216200000_figurinha_grants.sql` (SELECT só nas colunas usadas; hash/bytes/removido_por fechados). Teste de regressão em `figurinhas.test.sql`.
 - Lição: toda policy de Storage que consulta tabela exige conferir `has_table_privilege`/SELECT do papel; testar leitura de TODOS os buckets após migration de Storage.
+- Aplicada em produção em 16/12/2026 por ordem do dono, com a manutenção ligada. Conferido como membro: Storage lê posts (9) e avatares (6); `hash` segue com permission denied.
