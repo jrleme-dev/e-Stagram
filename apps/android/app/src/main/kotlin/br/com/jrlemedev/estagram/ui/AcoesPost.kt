@@ -40,7 +40,7 @@ sealed interface DialogoPost {
 
 /** Liga os cartões de post aos ViewModels e abre as janelas de editar, excluir e denunciar. */
 @Composable
-fun rememberAcoesDoPost(feed: FeedViewModel, aoAbrir: (PostFeed) -> Unit, aoExcluido: () -> Unit = {}): Pair<AcoesCartao, @Composable () -> Unit> {
+fun rememberAcoesDoPost(feed: FeedViewModel, aoAbrir: (PostFeed) -> Unit, aoAbrirAutor: (PostFeed) -> Unit = {}, aoExcluido: () -> Unit = {}): Pair<AcoesCartao, @Composable () -> Unit> {
     var dialogo by remember { mutableStateOf<DialogoPost?>(null) }
     val acoes = AcoesCartao(
         aoCurtir = { feed.alternarCurtida(it.id) },
@@ -48,6 +48,7 @@ fun rememberAcoesDoPost(feed: FeedViewModel, aoAbrir: (PostFeed) -> Unit, aoExcl
         aoEditar = { dialogo = DialogoPost.Editar(it) },
         aoExcluir = { dialogo = DialogoPost.Excluir(it) },
         aoDenunciar = { dialogo = DialogoPost.Denunciar(it) },
+        aoAbrirAutor = aoAbrirAutor,
     )
     val janelas: @Composable () -> Unit = {
         when (val d = dialogo) {

@@ -328,3 +328,11 @@ Pendente (só pelo painel, dono): SMTP, modelo "Reset Password", Site URL, MFA T
 - **Abuso (5)**: botão travado durante preparo e envio; limites de post, menção e Storage no banco; sugestões com limite de 120/h no banco e espera de 250 ms no app.
 - **Erros (6)**: só códigos da lista fixa viram mensagem; texto do servidor não aparece.
 - **Residual (média/baixa)**: no app a imagem sobe direto ao Storage, sem o reencode do servidor que a web faz (sharp). Um cliente adulterado da própria conta poderia guardar uma imagem sem limpeza de metadados no balde privado; só quem for autorizado a ver o post recebe URL assinada de 5 min. Para fechar de vez, mover o envio para uma Edge Function que reencoda (anotado para depois). Também: o fluxo ainda não foi visto em aparelho.
+
+## Verificado no ticket 19 (Android: pessoas e perfil)
+- **Controle de acesso (1)**: nenhuma regra nova no cliente. Perfis vêm de `perfil` sob RLS (só membro ativo; só perfis ativos ou o próprio, então suspenso/removido some); `perfil` não tem coluna de e-mail (fica em `auth.users`), e o app pede só `id,usuario,nome,bio,cargo,setor`. Seguir/deixar de seguir validam chamador, limite e "não seguir a si mesmo" dentro das funções. IDOR: pedir o perfil/posts de outro id só devolve o que a RLS já mostra a qualquer membro.
+- **Entrada (3)**: `@usuario` só entra na URL de consulta se casar `^[a-z0-9_.]{3,30}$` (nada de `&`, `=` ou `*`; testado) e ids são UUID validados; consulta de busca cortada em 40 caracteres, e o banco escapa `%`, `_` e `\`. Nome, bio, cargo e setor são exibidos como texto puro.
+- **Abuso (5)**: listas paginadas por cursor (20 por página, máx. 50 no banco); botões travados enquanto a ação roda; espera de 300 ms na busca; `limite_acoes` do banco com mensagem própria.
+- **Erros (6)**: só códigos fixos (`seguir_si_mesmo`, `perfil_nao_encontrado`, `limite_acoes`) viram mensagem.
+- **LGPD (8)**: o app não guarda lista de pessoas em disco (só o feed fica no cache cifrado, apagado ao sair).
+- **Observação (informativa)**: os contadores do perfil vêm de contagem exata na tabela `seguidor` (legível a qualquer membro ativo, como na web). É a mesma exposição que a web já tem; com poucas centenas de membros o custo é pequeno. Se crescer, trocar por colunas de contador mantidas por gatilho.

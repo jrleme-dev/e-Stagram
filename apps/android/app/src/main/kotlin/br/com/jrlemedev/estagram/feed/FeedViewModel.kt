@@ -40,6 +40,9 @@ data class EstadoFeed(
     val abas: Map<AbaFeed, EstadoAba> = emptyMap(),
     /** Aviso curto de uma ação (curtir, excluir, denunciar...). A tela mostra uma vez e chama [FeedViewModel.limparAviso]. */
     val aviso: String? = null,
+    /** Posts da pessoa cujo perfil está aberto (usa as mesmas ações de curtir, editar, excluir e denunciar do feed). */
+    val autor: EstadoAba = EstadoAba(),
+    val autorId: String? = null,
 ) {
     val atual get() = abas[aba] ?: EstadoAba()
 }
@@ -83,6 +86,47 @@ class FeedViewModel(
     }
 
     fun atualizar() = carregarPrimeira(_estado.value.aba)
+
+    // --- Posts de um perfil ---
+
+    private var jobAutor: kotlinx.coroutines.Job? = null
+
+    fun abrirAutor(autorId: String) {
+        if (_estado.value.autorId == autorId && _estado.value.autor.carregouUmaVez) return
+        jobAutor?.cancel()
+        _estado.update { it.copy(autorId = autorId, autor = EstadoAba()) }
+        buscarAutor(autorId, null, substituir = true)
+    }
+
+    fun recarregarAutor() { _estado.value.autorId?.let { jobAutor?.cancel(); buscarAutor(it, null, substituir = true) } }
+
+    fun maisDoAutor() {
+        val id = _estado.value.autorId ?: return
+        val a = _estado.value.autor
+        val cursor = a.proximo ?: return
+        if (a.carregando) return
+        buscarAutor(id, cursor, substituir = false)
+    }
+
+    fun fecharAutor() { jobAutor?.cancel(); _estado.update { it.copy(autorId = null, autor = EstadoAba()) } }
+
+    private fun buscarAutor(autorId: String, cursor: CursorFeed?, substituir: Boolean) {
+        _estado.update { it.copy(autor = it.autor.copy(carregando = true, erro = null)) }
+        jobAutor = viewModelScope.launch {
+            try {
+                val pagina = fonte.feedDoAutor(autorId, cursor)
+                _estado.update { e ->
+                    if (e.autorId != autorId) return@update e
+                    val base = if (substituir) emptyList() else e.autor.posts
+                    val vistos = base.mapTo(HashSet()) { p -> p.id }
+                    e.copy(autor = e.autor.copy(posts = base + pagina.posts.filter { p -> p.id !in vistos }, proximo = pagina.proximo, carregando = false, carregouUmaVez = true))
+                }
+            } catch (e: ErroApi) {
+                if (e.tipo == ErroApi.Tipo.SESSAO_EXPIRADA || e.tipo == ErroApi.Tipo.SEM_PERMISSAO) aoSessaoExpirar()
+                _estado.update { s -> if (s.autorId != autorId) s else s.copy(autor = s.autor.copy(carregando = false, erro = Mensagens.de(e))) }
+            }
+        }
+    }
 
     fun carregarMais() {
         val aba = _estado.value.aba
@@ -196,7 +240,13 @@ class FeedViewModel(
         viewModelScope.launch {
             try {
                 fonte.removerPost(postId)
-                _estado.update { e -> e.copy(abas = e.abas.mapValues { (_, a) -> a.copy(posts = a.posts.filter { it.id != postId }) }, aviso = "Post excluído.") }
+                _estado.update { e ->
+                    e.copy(
+                        abas = e.abas.mapValues { (_, a) -> a.copy(posts = a.posts.filter { it.id != postId }) },
+                        autor = e.autor.copy(posts = e.autor.posts.filter { it.id != postId }),
+                        aviso = "Post excluído.",
+                    )
+                }
                 aoConcluir()
             } catch (e: ErroApi) { falhou(e) }
         }
@@ -222,10 +272,16 @@ class FeedViewModel(
         avisar(Mensagens.dePost(e))
     }
 
-    private fun acharPost(id: String): PostFeed? = _estado.value.abas.values.firstNotNullOfOrNull { a -> a.posts.firstOrNull { it.id == id } }
+    private fun acharPost(id: String): PostFeed? =
+        (_estado.value.abas.values.map { it.posts } + listOf(_estado.value.autor.posts)).firstNotNullOfOrNull { l -> l.firstOrNull { it.id == id } }
 
     private fun alterarPost(id: String, f: (PostFeed) -> PostFeed) {
-        _estado.update { e -> e.copy(abas = e.abas.mapValues { (_, a) -> a.copy(posts = a.posts.map { if (it.id == id) f(it) else it }) }) }
+        _estado.update { e ->
+            e.copy(
+                abas = e.abas.mapValues { (_, a) -> a.copy(posts = a.posts.map { if (it.id == id) f(it) else it }) },
+                autor = e.autor.copy(posts = e.autor.posts.map { if (it.id == id) f(it) else it }),
+            )
+        }
     }
 
     private fun mudar(aba: AbaFeed, f: (EstadoAba) -> EstadoAba) {

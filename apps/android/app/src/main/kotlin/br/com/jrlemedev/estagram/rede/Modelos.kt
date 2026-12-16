@@ -130,9 +130,54 @@ interface FontePublicar {
     suspend fun sugerirMencoes(consulta: String): List<SugestaoMencao>
 }
 
+@Serializable
+data class PessoaApp(
+    val id: String,
+    val usuario: String,
+    val nome: String,
+    val cargo: String? = null,
+    val setor: String? = null,
+    @SerialName("nome_ordem") val nomeOrdem: String? = null,
+    @SerialName("criado_em") val criadoEm: String? = null,
+    @SerialName("eu_sigo") val euSigo: Boolean = false,
+    @SerialName("eh_eu") val ehEu: Boolean = false,
+)
+
+@Serializable
+data class PerfilPublico(
+    val id: String,
+    val usuario: String,
+    val nome: String,
+    val bio: String = "",
+    val cargo: String? = null,
+    val setor: String? = null,
+)
+
+/** Perfil + números e se eu sigo. Os números são só para exibir; quem manda é o banco. */
+data class PerfilCompleto(val perfil: PerfilPublico, val seguidores: Int, val seguindo: Int, val euSigo: Boolean, val ehEu: Boolean)
+
+/** Cursor do diretório (nome, id) ou das listas de seguidores (criado_em, id). */
+data class CursorPessoas(val nome: String?, val criadoEm: String?, val id: String)
+
+data class PaginaPessoas(val pessoas: List<PessoaApp>, val proximo: CursorPessoas?)
+
+enum class TipoLista(val valorApi: String) { SEGUIDORES("seguidores"), SEGUINDO("seguindo") }
+
+/** Diretório de pessoas, perfis e seguir. Permissão e limites ficam no banco. */
+interface FontePessoas {
+    suspend fun buscarPessoas(consulta: String, cursor: CursorPessoas?, tamanho: Int = TAMANHO_PAGINA_FEED): PaginaPessoas
+    suspend fun listarSeguidores(perfilId: String, tipo: TipoLista, cursor: CursorPessoas?, tamanho: Int = TAMANHO_PAGINA_FEED): PaginaPessoas
+    suspend fun perfilPorUsuario(usuario: String, meuId: String): PerfilCompleto?
+    suspend fun seguir(id: String)
+    suspend fun deixarDeSeguir(id: String)
+}
+
 /** O que o feed precisa da rede. Interface para testar o ViewModel sem servidor. */
 interface FonteFeed {
     suspend fun feed(aba: AbaFeed, cursor: CursorFeed?, tamanho: Int = TAMANHO_PAGINA_FEED): PaginaFeed
+
+    /** Posts de uma pessoa (perfil). */
+    suspend fun feedDoAutor(autorId: String, cursor: CursorFeed?, tamanho: Int = TAMANHO_PAGINA_FEED): PaginaFeed = PaginaFeed(emptyList(), null)
 }
 
 const val TAMANHO_PAGINA_FEED = 20

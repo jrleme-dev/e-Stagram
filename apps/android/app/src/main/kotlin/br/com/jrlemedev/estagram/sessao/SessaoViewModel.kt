@@ -65,6 +65,8 @@ fun Mensagens.dePost(e: ErroApi): String = when (e.codigo) {
     "alvo_nao_encontrado" -> "Este conteúdo não está mais disponível."
     "texto_invalido", "comentario_vazio", "post_vazio" -> "Confira o texto: ele não pode ficar vazio nem ter caracteres inválidos."
     "denuncia_propria" -> "Você não pode denunciar o seu próprio conteúdo."
+    "seguir_si_mesmo" -> "Você não pode seguir a si mesmo."
+    "perfil_nao_encontrado" -> "Esta pessoa não está mais disponível."
     "limite_posts" -> "Você atingiu o limite de publicações por hora. Tente de novo mais tarde."
     "imagens_invalidas" -> "Não foi possível anexar as imagens. Remova e adicione de novo."
     "mencoes_excesso" -> "Marque no máximo 5 pessoas por publicação."

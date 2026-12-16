@@ -18,6 +18,9 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import br.com.jrlemedev.estagram.boasvindas.BoasVindasPrefs
 import br.com.jrlemedev.estagram.feed.FeedViewModel
+import br.com.jrlemedev.estagram.pessoas.ListaPessoasViewModel
+import br.com.jrlemedev.estagram.pessoas.PerfilViewModel
+import br.com.jrlemedev.estagram.ui.FabricaModelos
 import br.com.jrlemedev.estagram.post.PostViewModel
 import br.com.jrlemedev.estagram.publicar.PublicarViewModel
 import br.com.jrlemedev.estagram.imagem.ProcessadorImagemAndroid
@@ -83,20 +86,25 @@ private fun Raiz(api: SupabaseApi, boasVindas: BoasVindasPrefs, acesso: Preferen
                 val feed: FeedViewModel = viewModel(key = "feed-${e.perfil.id}", factory = fabrica {
                     FeedViewModel(api, sessao::sair, usuarioId = e.perfil.id, cache = cache, conectado = conectado, acoes = api)
                 })
-                TelaPrincipal(
-                    e.perfil, feed, imagens,
-                    modeloDoPost = { postId ->
+                val modelos = FabricaModelos(
+                    post = { postId ->
                         viewModel(key = "post-${e.perfil.id}-$postId", factory = fabrica {
                             PostViewModel(api, postId, e.perfil, { d -> feed.ajustarComentarios(postId, d) }, sessao::sair)
                         })
                     },
-                    modeloPublicar = {
+                    publicar = {
                         viewModel(key = "publicar-${e.perfil.id}", factory = fabrica {
                             PublicarViewModel(api, ProcessadorImagemAndroid(contexto.applicationContext), sessao::sair)
                         })
                     },
-                    aoSair = sessao::sair, aoVerBoasVindas = { mostrarBoasVindas = true },
+                    lista = { origem, n ->
+                        viewModel(key = "lista-${e.perfil.id}-$origem-$n", factory = fabrica { ListaPessoasViewModel(api, origem, sessao::sair) })
+                    },
+                    perfil = { usuario, n ->
+                        viewModel(key = "perfil-${e.perfil.id}-$usuario-$n", factory = fabrica { PerfilViewModel(api, usuario, e.perfil.id, sessao::sair) })
+                    },
                 )
+                TelaPrincipal(e.perfil, feed, imagens, modelos, aoSair = sessao::sair, aoVerBoasVindas = { mostrarBoasVindas = true })
             }
         }
     }

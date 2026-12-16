@@ -25,7 +25,11 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import br.com.jrlemedev.estagram.pessoas.ListaPessoasViewModel
+import br.com.jrlemedev.estagram.pessoas.OrigemPessoas
+import br.com.jrlemedev.estagram.pessoas.PerfilViewModel
 import br.com.jrlemedev.estagram.post.PostViewModel
+import androidx.compose.runtime.mutableIntStateOf
 import br.com.jrlemedev.estagram.publicar.PublicarViewModel
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -50,28 +54,65 @@ import br.com.jrlemedev.estagram.rede.PerfilApp
  * escolhido e barra inferior com Início, Pessoas, Publicar, Notificações e Perfil.
  * Só o Início está pronto no Android; os outros destinos avisam e apontam para a versão web.
  */
+/** Constrói os ViewModels das telas (são criados dentro da composição, ligados à Activity). */
+class FabricaModelos(
+    val post: @Composable (String) -> PostViewModel,
+    val publicar: @Composable () -> PublicarViewModel,
+    val lista: @Composable (OrigemPessoas, Int) -> ListaPessoasViewModel,
+    val perfil: @Composable (String, Int) -> PerfilViewModel,
+)
+
 @Composable
 fun TelaPrincipal(
-    perfil: PerfilApp, feed: FeedViewModel, imagens: CarregadorImagens,
-    modeloDoPost: @Composable (String) -> PostViewModel,
-    modeloPublicar: @Composable () -> PublicarViewModel,
+    perfil: PerfilApp, feed: FeedViewModel, imagens: CarregadorImagens, modelos: FabricaModelos,
     aoSair: () -> Unit, aoVerBoasVindas: () -> Unit,
 ) {
     val c = LocalCores.current
     var destino by rememberSaveable { mutableStateOf(Destino.INICIO) }
     var postAberto by rememberSaveable { mutableStateOf<String?>(null) }
+    // Perfil aberto por cima das abas (@usuario) e lista de seguidores/seguindo ("tipo|perfilId|usuario").
+    var perfilAberto by rememberSaveable { mutableStateOf<String?>(null) }
+    var listaAberta by rememberSaveable { mutableStateOf<String?>(null) }
+    var aberturas by rememberSaveable { mutableIntStateOf(0) }
     val estadoFeed by feed.estado.collectAsState()
     val snack = remember { SnackbarHostState() }
     LaunchedEffect(estadoFeed.aviso) { estadoFeed.aviso?.let { snack.showSnackbar(it); feed.limparAviso() } }
-    val (acoes, janelas) = rememberAcoesDoPost(feed, aoAbrir = { postAberto = it.id })
-    // Tela do post: se o post sumiu da lista (excluído), volta ao feed.
-    val aberto = postAberto?.let { id -> estadoFeed.abas.values.firstNotNullOfOrNull { a -> a.posts.firstOrNull { it.id == id } } }
+    fun abrirPerfil(usuario: String) { aberturas++; listaAberta = null; perfilAberto = usuario }
+    val (acoes, janelas) = rememberAcoesDoPost(feed, aoAbrir = { postAberto = it.id }, aoAbrirAutor = { abrirPerfil(it.autorUsuario) })
+    // Tela do post: se o post sumiu da lista (excluído), volta para onde estava.
+    val aberto = postAberto?.let { id ->
+        (estadoFeed.abas.values.map { it.posts } + listOf(estadoFeed.autor.posts)).firstNotNullOfOrNull { l -> l.firstOrNull { it.id == id } }
+    }
     LaunchedEffect(postAberto, aberto == null) { if (postAberto != null && aberto == null) postAberto = null }
     if (aberto != null) {
         Box(Modifier.fillMaxSize().background(c.bgCanvas).safeDrawingPadding()) {
-            val modelo = modeloDoPost(aberto.id)
+            val modelo = modelos.post(aberto.id)
             TelaPost(aberto, feed, modelo, imagens) { postAberto = null }
         }
+        janelas()
+        return
+    }
+    val lista = listaAberta?.split("|", limit = 3)?.takeIf { it.size == 3 }
+    if (lista != null) {
+        val origem = if (lista[0] == "seguidores") OrigemPessoas.Seguidores(lista[1]) else OrigemPessoas.Seguindo(lista[1])
+        Box(Modifier.fillMaxSize().background(c.bgCanvas).safeDrawingPadding()) {
+            TelaListaSeguidores(
+                if (lista[0] == "seguidores") "Seguidores de @${lista[2]}" else "Seguindo: @${lista[2]}",
+                modelos.lista(origem, aberturas), ::abrirPerfil, aoVoltar = { listaAberta = null },
+            )
+        }
+        return
+    }
+    val usuarioPerfil = perfilAberto
+    if (usuarioPerfil != null) {
+        Box(Modifier.fillMaxSize().background(c.bgCanvas).safeDrawingPadding()) {
+            TelaPerfil(
+                modelos.perfil(usuarioPerfil, aberturas), feed, imagens, acoes,
+                aoLista = { tipo, p -> listaAberta = "${tipo.valorApi}|${p.perfil.id}|${p.perfil.usuario}" },
+                aoVoltar = { perfilAberto = null; feed.fecharAutor() },
+            )
+        }
+        janelas()
         return
     }
     Column(Modifier.fillMaxSize().background(c.bgCanvas).safeDrawingPadding()) {
@@ -79,9 +120,14 @@ fun TelaPrincipal(
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (destino) {
                 Destino.INICIO -> TelaFeed(feed, perfil.nome, imagens, acoes) { destino = Destino.PUBLICAR }
-                Destino.PERFIL -> TelaPerfilResumo(perfil, aoVerBoasVindas, aoSair)
-                Destino.PESSOAS -> EmBreve("Pessoas", "Em breve no app. Por enquanto, descubra e siga pessoas na versão web.")
-                Destino.PUBLICAR -> TelaPublicar(modeloPublicar()) {
+                Destino.PERFIL -> TelaPerfil(
+                    modelos.perfil(perfil.usuario, 0), feed, imagens, acoes,
+                    aoLista = { tipo, p -> listaAberta = "${tipo.valorApi}|${p.perfil.id}|${p.perfil.usuario}" },
+                    aoVoltar = null,
+                    rodape = { RodapePerfil(aoVerBoasVindas, aoSair) },
+                )
+                Destino.PESSOAS -> TelaPessoas(modelos.lista(OrigemPessoas.Diretorio, 0), ::abrirPerfil)
+                Destino.PUBLICAR -> TelaPublicar(modelos.publicar()) {
                     feed.atualizar(); feed.avisar("Publicado!"); destino = Destino.INICIO
                 }
                 Destino.NOTIFICACOES -> EmBreve("Notificações", "Em breve no app. Por enquanto, veja seus avisos na versão web.")
@@ -141,19 +187,10 @@ private fun EmBreve(titulo: String, texto: String) {
 }
 
 @Composable
-private fun TelaPerfilResumo(perfil: PerfilApp, aoAjuda: () -> Unit, aoSair: () -> Unit) {
+private fun RodapePerfil(aoAjuda: () -> Unit, aoSair: () -> Unit) {
     val c = LocalCores.current
-    Column(
-        Modifier.fillMaxSize().padding(EstagramSpacing.s6.dp),
-        verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s3.dp), horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Spacer(Modifier.height(EstagramSpacing.s4.dp))
-        AvatarIniciais(perfil.nome, 80.dp)
-        Text(perfil.nome, style = MaterialTheme.typography.headlineSmall, color = c.textPrimary, modifier = Modifier.semantics { heading() })
-        Text("@${perfil.usuario}", color = c.textSecondary)
-        Spacer(Modifier.height(EstagramSpacing.s4.dp))
-        Text("Edição de perfil, foto e 2FA: em breve no app. Por enquanto, use a versão web.", color = c.textSecondary)
-        Spacer(Modifier.height(EstagramSpacing.s4.dp))
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp)) {
+        Text("Edição de perfil, foto e 2FA: em breve no app. Por enquanto, use a versão web.", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
         OutlinedButton(onClick = aoAjuda, modifier = Modifier.fillMaxWidth().heightIn(min = EstagramBrand.targetDp.dp)) { Text("Ajuda") }
         Button(onClick = aoSair, modifier = Modifier.fillMaxWidth().heightIn(min = EstagramBrand.targetDp.dp)) { Text("Desconectar") }
     }

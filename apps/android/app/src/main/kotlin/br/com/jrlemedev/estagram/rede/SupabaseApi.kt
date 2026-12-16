@@ -33,7 +33,7 @@ class SupabaseApi(
     private val armazem: ArmazemSessao,
     private val agoraS: () -> Long = { System.currentTimeMillis() / 1000 },
     permitirHttpEmTeste: Boolean = false,
-) : FonteFeed, FontePosts, FontePublicar {
+) : FonteFeed, FontePosts, FontePublicar, FontePessoas {
     private val base: HttpUrl = baseUrl.toHttpUrl().also {
         require(it.isHttps || permitirHttpEmTeste) { "A URL do Supabase precisa ser https." }
     }
@@ -126,9 +126,15 @@ class SupabaseApi(
         return decodificar(ListSerializer(PerfilApp.serializer()), linhas).firstOrNull() ?: throw ErroApi(ErroApi.Tipo.SEM_PERMISSAO)
     }
 
-    override suspend fun feed(aba: AbaFeed, cursor: CursorFeed?, tamanho: Int): PaginaFeed {
+    override suspend fun feed(aba: AbaFeed, cursor: CursorFeed?, tamanho: Int): PaginaFeed = paginaDeFeed("p_aba" to aba.valorApi, null, cursor, tamanho)
+
+    override suspend fun feedDoAutor(autorId: String, cursor: CursorFeed?, tamanho: Int): PaginaFeed =
+        paginaDeFeed("p_aba" to "perfil", idValido(autorId), cursor, tamanho)
+
+    private suspend fun paginaDeFeed(aba: Pair<String, String>, autor: String?, cursor: CursorFeed?, tamanho: Int): PaginaFeed {
         val corpo: JsonObject = buildJsonObject {
-            put("p_aba", aba.valorApi)
+            put(aba.first, aba.second)
+            if (autor != null) put("p_autor", autor)
             if (cursor != null) {
                 put("p_cursor_em", JsonPrimitive(cursor.criadoEm))
                 put("p_cursor_id", JsonPrimitive(cursor.id))
@@ -203,6 +209,59 @@ class SupabaseApi(
             if (!detalhe.isNullOrBlank()) put("p_detalhe", detalhe)
         })
     }
+
+    // --- Pessoas e perfis ---
+
+    override suspend fun buscarPessoas(consulta: String, cursor: CursorPessoas?, tamanho: Int): PaginaPessoas {
+        val corpo = buildJsonObject {
+            put("p_q", consulta.trim().take(40))
+            if (cursor?.nome != null) { put("p_cursor_nome", cursor.nome); put("p_cursor_id", idValido(cursor.id)) }
+            put("p_limite", tamanho + 1)
+        }
+        val linhas = decodificar(ListSerializer(PessoaApp.serializer()), rpc("buscar_pessoas", corpo))
+        val pagina = linhas.take(tamanho)
+        val ultimo = pagina.lastOrNull()
+        return PaginaPessoas(pagina, if (linhas.size > tamanho && ultimo?.nomeOrdem != null) CursorPessoas(ultimo.nomeOrdem, null, ultimo.id) else null)
+    }
+
+    override suspend fun listarSeguidores(perfilId: String, tipo: TipoLista, cursor: CursorPessoas?, tamanho: Int): PaginaPessoas {
+        val corpo = buildJsonObject {
+            put("p_perfil", idValido(perfilId)); put("p_tipo", tipo.valorApi)
+            if (cursor?.criadoEm != null) { put("p_cursor_em", cursor.criadoEm); put("p_cursor_id", idValido(cursor.id)) }
+            put("p_limite", tamanho + 1)
+        }
+        val linhas = decodificar(ListSerializer(PessoaApp.serializer()), rpc("listar_seguidores", corpo))
+        val pagina = linhas.take(tamanho)
+        val ultimo = pagina.lastOrNull()
+        return PaginaPessoas(pagina, if (linhas.size > tamanho && ultimo?.criadoEm != null) CursorPessoas(null, ultimo.criadoEm, ultimo.id) else null)
+    }
+
+    override suspend fun perfilPorUsuario(usuario: String, meuId: String): PerfilCompleto? {
+        if (!USUARIO.matches(usuario)) return null
+        val linhas = autenticado { acesso ->
+            requisicao("rest/v1/perfil", "select" to "id,usuario,nome,bio,cargo,setor", "usuario" to "eq.$usuario", "limit" to "1")
+                .bearer(acesso).get().build()
+        }
+        val p = decodificar(ListSerializer(PerfilPublico.serializer()), linhas).firstOrNull() ?: return null
+        val seguidores = contar("seguidor", "seguido_id" to "eq.${idValido(p.id)}")
+        val seguindo = contar("seguidor", "seguidor_id" to "eq.${p.id}")
+        val sigo = if (p.id == meuId) 0 else contar("seguidor", "seguidor_id" to "eq.${idValido(meuId)}", "seguido_id" to "eq.${p.id}")
+        return PerfilCompleto(p, seguidores, seguindo, sigo > 0, p.id == meuId)
+    }
+
+    /** Conta linhas pelo cabeçalho Content-Range (sem baixar as linhas). */
+    private suspend fun contar(tabela: String, vararg filtros: Pair<String, String>): Int {
+        var total: Int? = null
+        autenticado(cabecalhos = { h -> total = h["Content-Range"]?.substringAfter('/')?.toIntOrNull() }) { acesso ->
+            requisicao("rest/v1/$tabela", "select" to "seguidor_id", *filtros).bearer(acesso)
+                .header("Prefer", "count=exact").header("Range-Unit", "items").header("Range", "0-0").get().build()
+        }
+        return total?.takeIf { it >= 0 } ?: throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA)
+    }
+
+    override suspend fun seguir(id: String) { rpc("seguir", buildJsonObject { put("p_id", idValido(id)) }) }
+
+    override suspend fun deixarDeSeguir(id: String) { rpc("deixar_de_seguir", buildJsonObject { put("p_id", idValido(id)) }) }
 
     // --- Publicar ---
 
@@ -325,16 +384,16 @@ class SupabaseApi(
         nova
     }
 
-    private suspend fun autenticado(montar: (String) -> Request): String {
+    private suspend fun autenticado(cabecalhos: ((okhttp3.Headers) -> Unit)? = null, montar: (String) -> Request): String {
         var s = sessaoValida()
         try {
-            return executar(montar(s.acesso)) { if (it == 401) ErroApi.Tipo.SESSAO_EXPIRADA else if (it == 403) ErroApi.Tipo.SEM_PERMISSAO else null }
+            return executar(montar(s.acesso), cabecalhos) { if (it == 401) ErroApi.Tipo.SESSAO_EXPIRADA else if (it == 403) ErroApi.Tipo.SEM_PERMISSAO else null }
         } catch (e: ErroApi) {
             if (e.tipo != ErroApi.Tipo.SESSAO_EXPIRADA) throw e
         }
         // 401: o token pode ter sido invalidado no servidor. Uma tentativa de renovar e repetir; depois, desiste.
         s = renovar(s)
-        return executar(montar(s.acesso)) { if (it == 401) ErroApi.Tipo.SESSAO_EXPIRADA else if (it == 403) ErroApi.Tipo.SEM_PERMISSAO else null }
+        return executar(montar(s.acesso), cabecalhos) { if (it == 401) ErroApi.Tipo.SESSAO_EXPIRADA else if (it == 403) ErroApi.Tipo.SEM_PERMISSAO else null }
     }
 
     private fun requisicao(caminho: String, vararg consulta: Pair<String, String>): Request.Builder {
@@ -361,7 +420,7 @@ class SupabaseApi(
      * Executa fora da thread principal e traduz o resultado. [mapa] diz que erro um código HTTP representa
      * neste contexto; o que não for mapeado vira SERVIDOR (5xx), LIMITE (429) ou SEM_PERMISSAO.
      */
-    private suspend fun executar(req: Request, mapa: (Int) -> ErroApi.Tipo?): String = withContext(Dispatchers.IO) {
+    private suspend fun executar(req: Request, cabecalhos: ((okhttp3.Headers) -> Unit)? = null, mapa: (Int) -> ErroApi.Tipo?): String = withContext(Dispatchers.IO) {
         val resp: Response = try {
             http.newCall(req).execute()
         } catch (_: IOException) {
@@ -369,7 +428,7 @@ class SupabaseApi(
         }
         resp.use {
             val texto = lerLimitado(it)
-            if (it.isSuccessful) return@use texto
+            if (it.isSuccessful) { cabecalhos?.invoke(it.headers); return@use texto }
             val tipo = mapa(it.code) ?: if (it.code == 429) ErroApi.Tipo.LIMITE else ErroApi.Tipo.SERVIDOR
             throw ErroApi(tipo, codigoDoBanco(texto))
         }
@@ -402,8 +461,9 @@ class SupabaseApi(
         val CODIGOS_DO_BANCO = setOf(
             "limite_acoes", "limite_comentarios", "limite_posts", "limite_denuncias", "janela_expirada", "post_nao_encontrado",
             "comentario_nao_encontrado", "texto_invalido", "comentario_vazio", "post_vazio", "alvo_nao_encontrado", "denuncia_propria",
-            "imagens_invalidas", "mencoes_excesso", "limite_mencoes", "sem_permissao",
+            "imagens_invalidas", "mencoes_excesso", "limite_mencoes", "sem_permissao", "seguir_si_mesmo", "perfil_nao_encontrado",
         )
+        private val USUARIO = Regex("^[a-z0-9_.]{3,30}$")
         private val CONSULTA_MENCAO = Regex("^[a-z0-9_.]{0,30}$")
         private val UUID = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
     }

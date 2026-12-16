@@ -154,6 +154,7 @@ class AcoesCartao(
     val aoEditar: (PostFeed) -> Unit,
     val aoExcluir: (PostFeed) -> Unit,
     val aoDenunciar: (PostFeed) -> Unit,
+    val aoAbrirAutor: (PostFeed) -> Unit = {},
 )
 
 @Composable
@@ -176,7 +177,10 @@ fun CartaoPost(p: PostFeed, agora: Instant, imagens: CarregadorImagens, acoes: A
             Spacer(Modifier.width(EstagramSpacing.s3.dp))
             Column(Modifier.weight(1f)) {
                 // Só o @usuário, como na web (o nome fica no perfil).
-                Text("@${p.autorUsuario}", style = MaterialTheme.typography.titleSmall, color = c.textPrimary)
+                Text(
+                    "@${p.autorUsuario}", style = MaterialTheme.typography.titleSmall, color = c.textPrimary,
+                    modifier = Modifier.heightIn(min = 24.dp).clickable(role = Role.Button, onClickLabel = "Abrir o perfil de @${p.autorUsuario}") { acoes.aoAbrirAutor(p) },
+                )
                 val cargo = p.autorCargo?.let { "$it · " }.orEmpty()
                 Text(
                     cargo + Tempo.relativo(p.criadoEm, agora) + if (p.editadoEm != null) " · editado" else "",
