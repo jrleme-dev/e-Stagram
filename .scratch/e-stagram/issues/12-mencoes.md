@@ -20,6 +20,6 @@ Viável, com limites. Riscos e respostas:
 - [x] Unidade (42) e E2E `mencoes.spec.ts` (sugestão por teclado, link, sino, axe, HTML/SQL inertes)
 - [x] Advisors, `npm audit`, lint/typecheck/build
 - [ ] Push de menção em celular real (dono)
-- [ ] Reexecutar `push_web.test.sql` (só mudou a aridade de `push_definir_preferencias`)
+- [x] `push_web.test.sql` reexecutado após a mudança de aridade (TESTES_OK, 16/12)
 
 Segurança: `.scratch/e-stagram/seguranca.md`, seção "Verificado na fatia 12".
