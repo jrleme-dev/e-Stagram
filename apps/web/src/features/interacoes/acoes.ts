@@ -25,16 +25,19 @@ export async function alternarCurtida(postId: unknown, curtir: unknown): Promise
 
 export type ResultadoComentar =
   | { ok: true }
-  | { ok: false; motivo: "vazio" | "invalido" | "limite" | "sumiu" | "indisponivel" };
+  | { ok: false; motivo: "vazio" | "invalido" | "limite" | "sumiu" | "figurinha" | "limiteFigurinha" | "indisponivel" };
 
 // `respostaA` (opcional): id do comentário respondido; o banco confere post, estado e autor e anexa à raiz.
-export async function enviarComentario(id: unknown, postId: unknown, texto: unknown, respostaA?: unknown): Promise<ResultadoComentar> {
+export async function enviarComentario(id: unknown, postId: unknown, texto: unknown, respostaA?: unknown, figurinhaId?: unknown): Promise<ResultadoComentar> {
   if (!ehUuid(id) || !ehUuid(postId) || typeof texto !== "string") return { ok: false, motivo: "invalido" };
   if (respostaA !== undefined && !ehUuid(respostaA)) return { ok: false, motivo: "invalido" };
+  if (figurinhaId !== undefined && !ehUuid(figurinhaId)) return { ok: false, motivo: "invalido" };
   if (texto.length > 4000) return { ok: false, motivo: "invalido" };
   const supabase = await criarClienteServidor();
   const { error } = await supabase.rpc("comentar", {
-    p_id: id, p_post_id: postId, p_texto: texto, ...(respostaA !== undefined ? { p_resposta_a: respostaA } : {}),
+    p_id: id, p_post_id: postId, p_texto: texto,
+    ...(respostaA !== undefined ? { p_resposta_a: respostaA } : {}),
+    ...(figurinhaId !== undefined ? { p_figurinha_id: figurinhaId } : {}),
   });
   if (!error) return { ok: true };
   const m = error.message;
@@ -43,6 +46,8 @@ export async function enviarComentario(id: unknown, postId: unknown, texto: unkn
   if (m.includes("comentario_vazio")) return { ok: false, motivo: "vazio" };
   if (m.includes("texto_invalido") || m.includes("comentario_invalido")) return { ok: false, motivo: "invalido" };
   if (m.includes("limite_comentarios")) return { ok: false, motivo: "limite" };
+  if (m.includes("limite_figurinhas")) return { ok: false, motivo: "limiteFigurinha" };
+  if (m.includes("figurinha_nao_encontrada")) return { ok: false, motivo: "figurinha" };
   if (m.includes("comentario_nao_encontrado")) return { ok: false, motivo: "sumiu" };
   return { ok: false, motivo: "indisponivel" };
 }

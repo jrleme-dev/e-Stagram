@@ -137,9 +137,25 @@ data class ComentarioApp(
     val respostas: Int = 0,
     val reacoes: List<ContagemReacao> = emptyList(),
     @SerialName("minha_reacao") val minhaReacao: String? = null,
+    /** Figurinha do comentário; [figurinhaPath] nulo com [figurinhaId] preenchido = removida pela administração. */
+    @SerialName("figurinha_id") val figurinhaId: String? = null,
+    @SerialName("figurinha_path") val figurinhaPath: String? = null,
+    @SerialName("figurinha_animada") val figurinhaAnimada: Boolean? = null,
 ) {
     val resumo: ResumoReacoes get() = ResumoReacoes(reacoes, minhaReacao)
 }
+
+/** Figurinha da biblioteca comum (o arquivo é `<hash>.webp` no balde privado "figurinhas"). */
+@Serializable
+data class FigurinhaApp(
+    val id: String,
+    val path: String,
+    val animada: Boolean = false,
+    val minha: Boolean = false,
+    @SerialName("criado_em") val criadoEm: String = "",
+)
+
+data class PaginaFigurinhas(val itens: List<FigurinhaApp>, val proximo: CursorFeed?)
 
 data class PaginaComentarios(val comentarios: List<ComentarioApp>, val proximo: CursorFeed?)
 
@@ -155,6 +171,12 @@ enum class MotivoDenuncia(val valorApi: String, val rotulo: String) {
 interface FontePosts {
     suspend fun curtir(postId: String): Int
     suspend fun descurtir(postId: String): Int
+    /** Comentário (ou resposta, se [respostaA]) com figurinha; o texto pode ser vazio. */
+    suspend fun comentarComFigurinha(id: String, postId: String, texto: String, respostaA: String?, figurinhaId: String) { throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA) }
+    /** Biblioteca comum (ou só as minhas), mais novas primeiro. */
+    suspend fun listarFigurinhas(minhas: Boolean, cursor: CursorFeed?, tamanho: Int = 30): PaginaFigurinhas = PaginaFigurinhas(emptyList(), null)
+    /** Cria (ou reaproveita, se o conteúdo já existe) uma figurinha estática a partir de um WebP já processado. */
+    suspend fun criarFigurinha(webp: ByteArray): FigurinhaApp { throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA) }
     /** Reage ao post (ou troca a reação); devolve o total de reações do post. */
     suspend fun reagir(postId: String, reacao: Reacao): Int { throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA) }
     suspend fun reagirComentario(id: String, reacao: Reacao) { throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA) }

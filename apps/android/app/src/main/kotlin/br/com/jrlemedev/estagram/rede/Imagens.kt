@@ -19,7 +19,18 @@ class CarregadorImagens(private val api: SupabaseApi, tamanhoCacheBytes: Int = 2
         override fun sizeOf(chave: String, valor: ImageBitmap) = valor.width * valor.height * 4
     }
 
-    fun limpar() = cache.evictAll()
+    // Figurinhas ficam em bytes (o WebP animado precisa do arquivo inteiro); só em memória, até 6 MB.
+    private val cacheFigurinhas = object : LruCache<String, ByteArray>(6 * 1024 * 1024) {
+        override fun sizeOf(chave: String, valor: ByteArray) = valor.size
+    }
+
+    fun limpar() { cache.evictAll(); cacheFigurinhas.evictAll() }
+
+    /** Arquivo de uma figurinha (null se falhar ou se tiver sido removida). */
+    suspend fun figurinha(caminho: String): ByteArray? {
+        cacheFigurinhas.get(caminho)?.let { return it }
+        return try { api.baixarFigurinha(caminho).also { cacheFigurinhas.put(caminho, it) } } catch (_: ErroApi) { null }
+    }
 
     /** Uma entrada por caminho pedido, na mesma ordem. */
     suspend fun carregar(caminhos: List<String>, larguraMaxPx: Int): List<ImageBitmap?> {

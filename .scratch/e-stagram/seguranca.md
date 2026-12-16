@@ -386,3 +386,12 @@ Pendente (só pelo painel, dono): SMTP, modelo "Reset Password", Site URL, MFA T
 - Entrada: código validado na lista fixa no cliente, na Server Action e no banco; ids validados como UUID.
 - Abuso: limite `consumir_limite('curtir', 60)` por minuto em reagir/remover.
 - Residual: o limite compartilha a ação `curtir` (60/min somando posts e comentários); aceitável.
+
+## Ticket 28: figurinhas
+- Acesso: `figurinha` com RLS (só leitura a membro ativo de não removidas; escrita só por funções definer, `search_path` vazio, execute só authenticated). Storage: inserir só nome `<64 hex>.webp`, sem sobrescrever, 20 envios/hora; ler só figurinha registrada e não removida; apagar só envio próprio ainda não registrado. Testes SQL: anônimo, membro, suspenso, admin, hash/tamanho inválidos, removida.
+- Entrada (web): tipo decidido pelo conteúdo (libvips), 2 MB de entrada, limite de pixels, quadros e duração (bomba de descompressão), reencode sem metadados, hash calculado no servidor.
+- Abuso: 30 criadas por pessoa + 20/dia + 20 usos/hora (banco); biblioteca paginada (≤50).
+- Moderação: denúncia do comentário que contém a figurinha (já existe) e `admin_remover_figurinha` com auditoria; figurinha removida some de todos os comentários e o hash fica bloqueado (o mesmo conteúdo não volta).
+- Dedupe por hash: **risco residual (baixo)**: no Android o hash é calculado pelo aparelho. Um cliente adulterado poderia registrar uma figurinha cujo arquivo não corresponde ao hash e "envenenar" um hash popular antes de alguém usá-lo. O banco confere só existência e tamanho do objeto. Mitigação: contas nomeadas e convidadas, limite de criações, remoção administrativa. Correção completa (futura): Edge Function que baixa o objeto, confere assinatura WebP e SHA-256 antes de registrar.
+- Residual: a UI administrativa para remover figurinha ainda não existe (a função existe; por ora pelo SQL do painel Supabase ou removendo o comentário). O arquivo de figurinha removida permanece no balde (inacessível por política).
+- LGPD: figurinha é conteúdo escolhido pela pessoa; se a conta é apagada, `criador_id` vira nulo e a figurinha segue na biblioteca comum (dado não identifica a pessoa). Se for preciso apagar, o admin remove.

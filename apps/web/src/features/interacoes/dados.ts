@@ -1,11 +1,12 @@
 import "server-only";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { quandoAbsoluto, quandoRelativo } from "@/features/feed/tempo";
+import { urlsDeFigurinhas } from "@/features/figurinhas/urls";
 import { reacoesDe } from "./reacoes-dados";
 import { codificarTempo, decodificarTempo } from "./cursor";
 import { TAMANHO_COMENTARIOS, type ComentarioView, type PaginaComentarios } from "./tipos";
 
-type LinhaComentario = { id: string; texto: string; criado_em: string; autor_id: string; autor_usuario: string; autor_nome: string; eh_meu: boolean; respostas?: number };
+type LinhaComentario = { id: string; texto: string; criado_em: string; autor_id: string; autor_usuario: string; autor_nome: string; eh_meu: boolean; respostas?: number; figurinha_id?: string | null; figurinha_path?: string | null; figurinha_animada?: boolean | null };
 
 // Ordem cronológica (mais antigo primeiro); pede uma linha a mais para saber se há próxima página.
 export async function buscarComentarios(postId: string, cursorBruto?: unknown): Promise<PaginaComentarios> {
@@ -25,7 +26,10 @@ export async function buscarComentarios(postId: string, cursorBruto?: unknown): 
 async function montarPagina(linhas: LinhaComentario[], supabase: Awaited<ReturnType<typeof criarClienteServidor>>): Promise<PaginaComentarios> {
   const pagina = linhas.slice(0, TAMANHO_COMENTARIOS);
   const agora = new Date();
-  const reacoes = await reacoesDe(supabase, "comentario", pagina.map((l) => l.id));
+  const [reacoes, urls] = await Promise.all([
+    reacoesDe(supabase, "comentario", pagina.map((l) => l.id)),
+    urlsDeFigurinhas(supabase, pagina.flatMap((l) => (l.figurinha_path ? [l.figurinha_path] : []))),
+  ]);
   const comentarios: ComentarioView[] = pagina.map((l) => ({
     id: l.id,
     texto: l.texto,
@@ -35,6 +39,7 @@ async function montarPagina(linhas: LinhaComentario[], supabase: Awaited<ReturnT
     meu: l.eh_meu,
     respostas: l.respostas ?? 0,
     reacoes: reacoes.get(l.id),
+    figurinha: l.figurinha_id ? { id: l.figurinha_id, url: l.figurinha_path ? urls.get(l.figurinha_path) : undefined, animada: l.figurinha_animada ?? false } : undefined,
   }));
   const ultimo = pagina[pagina.length - 1];
   const proximo = linhas.length > TAMANHO_COMENTARIOS && ultimo ? codificarTempo({ criadoEm: ultimo.criado_em, id: ultimo.id }) : null;

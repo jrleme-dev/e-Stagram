@@ -93,7 +93,10 @@ private fun Raiz(api: SupabaseApi, boasVindas: BoasVindasPrefs, acesso: Preferen
                 val modelos = FabricaModelos(
                     post = { postId ->
                         viewModel(key = "post-${e.perfil.id}-$postId", factory = fabrica {
-                            PostViewModel(api, postId, e.perfil, { d -> feed.ajustarComentarios(postId, d) }, sessao::sair)
+                            PostViewModel(
+                                api, postId, e.perfil, { d -> feed.ajustarComentarios(postId, d) }, sessao::sair,
+                                processador = ProcessadorImagemAndroid(contexto.applicationContext, PerfilImagem.FIGURINHA),
+                            )
                         })
                     },
                     publicar = {

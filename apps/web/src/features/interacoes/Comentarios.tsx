@@ -8,6 +8,10 @@ import { CurtidaProvider } from "@/components/social/CurtidaContexto";
 import { BotaoDenunciar } from "@/features/governanca/BotaoDenunciar";
 import { useOnline } from "@/lib/conectividade";
 import { carregarMaisComentarios, carregarRespostas, enviarComentario, excluirComentario } from "./acoes";
+import { FigurinhaImg } from "@/features/figurinhas/FigurinhaImg";
+import { SeletorFigurinhas } from "@/features/figurinhas/SeletorFigurinhas";
+import type { FigurinhaView } from "@/features/figurinhas/tipos";
+import fs from "@/features/figurinhas/figurinhas.module.css";
 import { LIMITE_COMENTARIO, type ComentarioView } from "./tipos";
 import s from "./interacoes.module.css";
 
@@ -18,6 +22,8 @@ const MENSAGENS = {
   vazio: "Escreva algo antes de enviar.",
   invalido: "Esse comentário não pode ser enviado. Confira o tamanho e os caracteres.",
   limite: "Muitos comentários seguidos. Aguarde um minuto e tente de novo.",
+  figurinha: "Essa figurinha não está mais disponível. Escolha outra.",
+  limiteFigurinha: "Limite de figurinhas por hora atingido. Tente mais tarde.",
   sumiu: "O comentário que você ia responder não está mais disponível.",
   indisponivel: "Não foi possível enviar agora. Seu texto continua aqui; tente de novo.",
 } as const;
@@ -42,6 +48,8 @@ export function Comentarios({ postId, iniciais, proximo, eu }: Props) {
   // Respostas por comentário de origem (um nível). `respondendo` guarda o alvo e a raiz onde a resposta vai entrar.
   const [respostas, setRespostas] = useState<Record<string, Respostas>>({});
   const [respondendo, setRespondendo] = useState<{ alvo: ComentarioView; raiz: string } | null>(null);
+  const [figurinha, setFigurinha] = useState<FigurinhaView | null>(null);
+  const [escolhendo, setEscolhendo] = useState(false);
   const campo = useRef<HTMLTextAreaElement>(null);
   // O mesmo id vale até o envio dar certo: reenviar após falha de rede não duplica o comentário.
   const idPendente = useRef<string | null>(null);
@@ -49,7 +57,7 @@ export function Comentarios({ postId, iniciais, proximo, eu }: Props) {
 
   const n = contar(texto);
   const passou = n > LIMITE_COMENTARIO;
-  const vazio = texto.trim().length === 0;
+  const vazio = texto.trim().length === 0 && !figurinha;
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
@@ -59,10 +67,10 @@ export function Comentarios({ postId, iniciais, proximo, eu }: Props) {
     idPendente.current ??= crypto.randomUUID();
     const id = idPendente.current;
     const alvo = respondendo;
-    const r = await enviarComentario(id, postId, texto, alvo?.alvo.id).catch(() => ({ ok: false as const, motivo: "indisponivel" as const }));
+    const r = await enviarComentario(id, postId, texto, alvo?.alvo.id, figurinha?.id).catch(() => ({ ok: false as const, motivo: "indisponivel" as const }));
     if (r.ok) {
       const limpo = texto.replace(/\r\n?/g, "\n").trim();
-      const novo: ComentarioView = { id, texto: limpo, autor: eu, quando: "agora", quandoAbsoluto: "", meu: true, respostas: 0 };
+      const novo: ComentarioView = { id, texto: limpo, autor: eu, quando: "agora", quandoAbsoluto: "", meu: true, respostas: 0, figurinha: figurinha ?? undefined };
       if (alvo) {
         setLista((l) => l.map((c) => (c.id === alvo.raiz ? { ...c, respostas: c.respostas + 1 } : c)));
         setRespostas((m) => {
@@ -74,6 +82,7 @@ export function Comentarios({ postId, iniciais, proximo, eu }: Props) {
         setLista((l) => [...l, novo]);
       }
       setTexto("");
+      setFigurinha(null);
       idPendente.current = null;
     } else {
       setErro(MENSAGENS[r.motivo]);
@@ -179,7 +188,14 @@ export function Comentarios({ postId, iniciais, proximo, eu }: Props) {
           aria-describedby="contador-comentario"
           aria-invalid={passou || undefined}
         />
+        {figurinha ? (
+          <p className={fs.previa}>
+            {figurinha.url ? <FigurinhaImg url={figurinha.url} alt="Figurinha escolhida" /> : null}
+            <Button variant="ghost" onClick={() => setFigurinha(null)} disabled={enviando}>Remover figurinha</Button>
+          </p>
+        ) : null}
         <div className={s.barra}>
+          <Button variant="secondary" onClick={() => setEscolhendo(true)} disabled={enviando || !online}>Figurinha</Button>
           <span id="contador-comentario" className={s.contador} data-alerta={n >= LIMITE_COMENTARIO - 40 || undefined}>
             {n}/{LIMITE_COMENTARIO}{passou ? " · acima do limite" : ""}
           </span>
@@ -187,6 +203,8 @@ export function Comentarios({ postId, iniciais, proximo, eu }: Props) {
         </div>
         <p role="alert" className={erro ? s.erro : "sr-only"}>{erro}</p>
       </form>
+
+      {escolhendo ? <SeletorFigurinhas onFechar={() => setEscolhendo(false)} onEscolher={(f) => { setFigurinha(f); setEscolhendo(false); idPendente.current = null; }} /> : null}
 
       {lista.length === 0 ? (
         <EmptyState titulo="Nenhum comentário ainda" texto="Comece a conversa." />
@@ -260,7 +278,12 @@ function ItemComentario({ c, aoResponder, aoExcluir }: { c: ComentarioView; aoRe
           <span className={s.muted}> · <time title={c.quandoAbsoluto || undefined}>{c.quando}</time></span>
         </p>
         {/* Texto do usuário sempre como texto (React escapa); nunca como HTML. */}
-        <p className={s.texto2}>{c.texto}</p>
+        {c.texto ? <p className={s.texto2}>{c.texto}</p> : null}
+        {c.figurinha ? (
+          c.figurinha.url
+            ? <FigurinhaImg url={c.figurinha.url} alt="Figurinha" />
+            : <p className={fs.removida}>Figurinha removida</p>
+        ) : null}
         <div className={s.acoesComentario}>
           <CurtidaProvider tipo="comentario" alvoId={c.id} curtido={c.reacoes?.minha != null} total={c.reacoes?.contagens.reduce((a, x) => a + x.qtd, 0) ?? 0} reacoes={c.reacoes ?? { contagens: [], minha: null }}>
             <BarraReacoes temAlvo compacta />

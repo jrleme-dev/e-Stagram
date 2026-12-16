@@ -97,3 +97,12 @@ Abra pelo avatar no topo > "Configurações" ou pela aba Perfil > "Configuraçõ
 - [ ] Nos comentários e respostas: mesmo botão (toque e toque longo).
 - [ ] Sem internet ou com erro: a reação volta ao que era e aparece um aviso.
 - [ ] Na web: botão ❤️ e a seta ▾ ao lado abrindo o seletor (Esc fecha).
+
+## Ticket 28: figurinhas em comentários (depende da migration `20261216180000_figurinhas.sql`, ainda não aplicada)
+- [ ] Na tela do post, "Figurinha" abre a biblioteca (Todas / Minhas). Escolher uma coloca a prévia na caixa; dá para enviar só a figurinha, sem texto, ou com texto.
+- [ ] "Criar figurinha": escolher uma imagem (de preferência PNG com fundo transparente). Ela vira figurinha e já é selecionada. Criar a mesma imagem de novo reaproveita a existente (aparece só uma vez em "Todas").
+- [ ] Responder a um comentário também aceita figurinha.
+- [ ] Figurinha animada criada pelo site anima no Android 9 ou mais novo; com "remover animações" ligado no sistema fica parada.
+- [ ] Limites: depois de 20 usos na hora ou 30 criadas, aparece a mensagem de limite.
+- [ ] Figurinha removida pela administração aparece como "Figurinha removida" no comentário.
+- [ ] Na web: botão "Figurinha" ao lado de "Comentar"; criar a partir de PNG, JPEG, WebP ou GIF (inclusive animado).

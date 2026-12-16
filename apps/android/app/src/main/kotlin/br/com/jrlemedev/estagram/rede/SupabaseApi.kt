@@ -230,6 +230,63 @@ class SupabaseApi(
         })
     }
 
+    override suspend fun comentarComFigurinha(id: String, postId: String, texto: String, respostaA: String?, figurinhaId: String) {
+        rpc("comentar", buildJsonObject {
+            put("p_id", idValido(id)); put("p_post_id", idValido(postId)); put("p_texto", texto); put("p_figurinha_id", idValido(figurinhaId))
+            if (respostaA != null) put("p_resposta_a", idValido(respostaA))
+        })
+    }
+
+    override suspend fun listarFigurinhas(minhas: Boolean, cursor: CursorFeed?, tamanho: Int): PaginaFigurinhas {
+        val corpo = buildJsonObject {
+            put("p_minhas", minhas)
+            if (cursor != null) { put("p_cursor_em", JsonPrimitive(cursor.criadoEm)); put("p_cursor_id", JsonPrimitive(cursor.id)) }
+            put("p_limite", tamanho + 1)
+        }
+        val linhas = decodificar(ListSerializer(FigurinhaApp.serializer()), rpc("listar_figurinhas", corpo))
+            .filter { UUID.matches(it.id) && CAMINHO_FIGURINHA.matches(it.path) }
+        val pagina = linhas.take(tamanho)
+        val ultimo = pagina.lastOrNull()
+        return PaginaFigurinhas(pagina, if (linhas.size > tamanho && ultimo != null) CursorFeed(ultimo.criadoEm, ultimo.id) else null)
+    }
+
+    /**
+     * O nome do arquivo é o SHA-256 do próprio conteúdo (calculado aqui). Se a figurinha já existe na biblioteca comum,
+     * nada é enviado; senão sobe o arquivo (se outra pessoa subiu o mesmo um instante antes, o erro de duplicado é ignorado)
+     * e o banco confere o objeto (tamanho, balde) antes de registrar.
+     */
+    override suspend fun criarFigurinha(webp: ByteArray): FigurinhaApp {
+        require(webp.size in 1..TAMANHO_MAX_FIGURINHA_ESTATICA)
+        val hash = java.security.MessageDigest.getInstance("SHA-256").digest(webp).joinToString("") { "%02x".format(it) }
+        val caminho = "$hash.webp"
+        var id = rpc("figurinha_por_hash", buildJsonObject { put("p_hash", hash) }).trim().trim('"').takeIf { UUID.matches(it) }
+        if (id == null) {
+            try {
+                autenticado { acesso ->
+                    requisicao("storage/v1/object/figurinhas/$caminho").bearer(acesso).header("x-upsert", "false")
+                        .post(webp.toRequestBody("image/webp".toMediaType())).build()
+                }
+            } catch (e: ErroApi) {
+                if (e.tipo == ErroApi.Tipo.SEM_REDE || e.tipo == ErroApi.Tipo.SESSAO_EXPIRADA) throw e
+            }
+            id = rpc("registrar_figurinha", buildJsonObject { put("p_hash", hash); put("p_animada", false) }).trim().trim('"')
+            if (!UUID.matches(id)) throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA)
+        }
+        return FigurinhaApp(id, caminho, animada = false, minha = true)
+    }
+
+    /** URL assinada (curta) de uma figurinha; só aceita o formato `<hash>.webp` e só devolve URL do próprio balde. */
+    suspend fun baixarFigurinha(caminho: String): ByteArray {
+        if (!CAMINHO_FIGURINHA.matches(caminho)) throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA)
+        val bruto = autenticado { acesso ->
+            requisicao("storage/v1/object/sign/figurinhas/$caminho").bearer(acesso)
+                .post(buildJsonObject { put("expiresIn", 60) }.toString().toRequestBody(tipoJson)).build()
+        }
+        val relativo = decodificar(AssinaturaJson.serializer(), bruto).url ?: throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA)
+        if (!relativo.startsWith("/object/sign/figurinhas/")) throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA)
+        return baixarImagem(base.newBuilder().addPathSegments("storage/v1").build().toString().trimEnd('/') + relativo)
+    }
+
     override suspend fun respostas(comentarioId: String, cursor: CursorFeed?, tamanho: Int): PaginaComentarios {
         val corpo = buildJsonObject {
             put("p_comentario_id", idValido(comentarioId))
@@ -657,10 +714,13 @@ class SupabaseApi(
             "comentario_nao_encontrado", "texto_invalido", "comentario_vazio", "post_vazio", "alvo_nao_encontrado", "denuncia_propria",
             "imagens_invalidas", "mencoes_excesso", "limite_mencoes", "sem_permissao", "seguir_si_mesmo", "perfil_nao_encontrado",
             "limite_instants", "sem_destinatarios", "arquivo_invalido", "instant_indisponivel", "ja_reagiu", "reacao_invalida", "perfil_invalido", "limite_silenciados",
+            "figurinha_nao_encontrada", "figurinha_invalida", "figurinha_indisponivel", "limite_figurinhas",
             "nome_invalido", "bio_invalida", "cargo_setor_invalido", "usuario_formato", "usuario_reservado", "usuario_indisponivel", "usuario_troca_recente", "usuario_invalido",
         )
         private val CAMINHO_INSTANT = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\.jpg$")
         private val CAMINHO_AVATAR = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\.webp$")
+        private val CAMINHO_FIGURINHA = Regex("^[0-9a-f]{64}\\.webp$")
+        const val TAMANHO_MAX_FIGURINHA_ESTATICA = 102_400
         val REACOES_INSTANT = setOf("coracao", "riso", "surpresa", "triste", "joia", "fogo")
         private val USUARIO = Regex("^[a-z0-9_.]{3,30}$")
         private val CONSULTA_MENCAO = Regex("^[a-z0-9_.]{0,30}$")

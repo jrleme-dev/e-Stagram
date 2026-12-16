@@ -4,7 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.jrlemedev.estagram.rede.ComentarioApp
 import br.com.jrlemedev.estagram.rede.CursorFeed
+import br.com.jrlemedev.estagram.imagem.ProcessadorImagem
 import br.com.jrlemedev.estagram.rede.ErroApi
+import br.com.jrlemedev.estagram.rede.FigurinhaApp
 import br.com.jrlemedev.estagram.rede.FontePosts
 import br.com.jrlemedev.estagram.rede.MotivoDenuncia
 import br.com.jrlemedev.estagram.rede.PerfilApp
@@ -35,6 +37,16 @@ data class EstadoPost(
     val aviso: String? = null,
 )
 
+/** Seletor de figurinhas (biblioteca comum): lista paginada, aba "Minhas" e criação a partir de uma imagem. */
+data class EstadoFigurinhas(
+    val itens: List<FigurinhaApp> = emptyList(),
+    val proximo: CursorFeed? = null,
+    val minhas: Boolean = false,
+    val carregando: Boolean = false,
+    val criando: Boolean = false,
+    val erro: String? = null,
+)
+
 /**
  * Comentários de um post. [aoMudarContagem] avisa o feed (+1 ao comentar, -1 ao apagar) para o número da lista
  * acompanhar. Limites (500 caracteres, 10 comentários por minuto) são do banco; aqui só se evita enviar o óbvio.
@@ -46,6 +58,7 @@ class PostViewModel(
     private val aoMudarContagem: (Int) -> Unit,
     private val aoSessaoExpirar: () -> Unit,
     private val agoraIso: () -> String = { java.time.Instant.now().toString() },
+    private val processador: ProcessadorImagem? = null,
 ) : ViewModel() {
     private val _estado = MutableStateFlow(EstadoPost())
     val estado: StateFlow<EstadoPost> = _estado.asStateFlow()
@@ -87,10 +100,13 @@ class PostViewModel(
     fun comentar(bruto: String, aoEnviar: () -> Unit) = comentar(bruto, null, aoEnviar)
 
     /** Com [respondendo], a resposta entra na lista de respostas do comentário de origem. */
-    fun comentar(bruto: String, respondendo: ComentarioApp?, aoEnviar: () -> Unit) {
+    fun comentar(bruto: String, respondendo: ComentarioApp?, aoEnviar: () -> Unit) = comentar(bruto, respondendo, null, aoEnviar)
+
+    /** Com [figurinha], o texto pode ficar vazio (o banco confere tudo de novo). */
+    fun comentar(bruto: String, respondendo: ComentarioApp?, figurinha: FigurinhaApp?, aoEnviar: () -> Unit) {
         val texto = bruto.trim()
         if (_estado.value.enviando) return
-        if (!Validacao.textoComentario(texto)) {
+        if (!(texto.isEmpty() && figurinha != null) && !Validacao.textoComentario(texto)) {
             _estado.update { it.copy(aviso = "Escreva de 1 a 500 caracteres, sem caracteres de controle.") }
             return
         }
@@ -98,12 +114,15 @@ class PostViewModel(
         _estado.update { it.copy(enviando = true, aviso = null) }
         viewModelScope.launch {
             try {
-                val novo = ComentarioApp(id, texto, agoraIso(), eu.id, eu.usuario, eu.nome, ehMeu = true)
+                val novo = ComentarioApp(
+                    id, texto, agoraIso(), eu.id, eu.usuario, eu.nome, ehMeu = true,
+                    figurinhaId = figurinha?.id, figurinhaPath = figurinha?.path, figurinhaAnimada = figurinha?.animada,
+                )
                 if (respondendo == null) {
-                    fonte.comentar(id, postId, texto)
+                    if (figurinha == null) fonte.comentar(id, postId, texto) else fonte.comentarComFigurinha(id, postId, texto, null, figurinha.id)
                     _estado.update { it.copy(comentarios = it.comentarios + novo, enviando = false) }
                 } else {
-                    fonte.responder(id, postId, texto, respondendo.id)
+                    if (figurinha == null) fonte.responder(id, postId, texto, respondendo.id) else fonte.comentarComFigurinha(id, postId, texto, respondendo.id, figurinha.id)
                     val raiz = raizDe(respondendo.id)
                     _estado.update { e ->
                         e.copy(
@@ -158,6 +177,67 @@ class PostViewModel(
             } catch (e: ErroApi) {
                 expirou(e)
                 _estado.update { it.copy(carregandoRespostas = it.carregandoRespostas - id, abertos = it.abertos - id, aviso = Mensagens.dePost(e)) }
+            }
+        }
+    }
+
+    // --- Figurinhas ---
+
+    private val _figurinhas = MutableStateFlow(EstadoFigurinhas())
+    val figurinhas: StateFlow<EstadoFigurinhas> = _figurinhas.asStateFlow()
+    private var jobFigurinhas: kotlinx.coroutines.Job? = null
+
+    fun abrirFigurinhas() { _figurinhas.update { EstadoFigurinhas(minhas = it.minhas) }; carregarFigurinhas(null) }
+
+    fun trocarAbaFigurinhas(minhas: Boolean) {
+        _figurinhas.update { EstadoFigurinhas(minhas = minhas) }
+        carregarFigurinhas(null)
+    }
+
+    fun maisFigurinhas() {
+        val e = _figurinhas.value
+        val cursor = e.proximo ?: return
+        if (!e.carregando) carregarFigurinhas(cursor)
+    }
+
+    private fun carregarFigurinhas(cursor: CursorFeed?) {
+        val minhas = _figurinhas.value.minhas
+        jobFigurinhas?.cancel()
+        _figurinhas.update { it.copy(carregando = true, erro = null) }
+        jobFigurinhas = viewModelScope.launch {
+            try {
+                val p = fonte.listarFigurinhas(minhas, cursor)
+                _figurinhas.update { e ->
+                    if (e.minhas != minhas) return@update e
+                    val base = if (cursor == null) emptyList() else e.itens
+                    val vistos = base.mapTo(HashSet()) { it.id }
+                    e.copy(itens = base + p.itens.filter { it.id !in vistos }, proximo = p.proximo, carregando = false)
+                }
+            } catch (e: ErroApi) {
+                expirou(e)
+                _figurinhas.update { it.copy(carregando = false, erro = Mensagens.dePost(e)) }
+            }
+        }
+    }
+
+    /** Cria a figurinha a partir da imagem escolhida (WebP até 100 KB com transparência) ou reaproveita a que já existe. */
+    fun criarFigurinha(origem: String, aoCriada: (FigurinhaApp) -> Unit) {
+        val proc = processador ?: return
+        if (_figurinhas.value.criando) return
+        _figurinhas.update { it.copy(criando = true, erro = null) }
+        viewModelScope.launch {
+            try {
+                val img = proc.preparar(origem)
+                if (img == null || img.bytes.size > 102_400) {
+                    _figurinhas.update { it.copy(criando = false, erro = "Não foi possível usar essa imagem. Use PNG, JPEG ou WebP.") }
+                    return@launch
+                }
+                val f = fonte.criarFigurinha(img.bytes)
+                _figurinhas.update { it.copy(criando = false) }
+                aoCriada(f)
+            } catch (e: ErroApi) {
+                expirou(e)
+                _figurinhas.update { it.copy(criando = false, erro = Mensagens.dePost(e)) }
             }
         }
     }

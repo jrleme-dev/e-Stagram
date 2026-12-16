@@ -8,6 +8,8 @@ export type ComentarioView = {
   /** Quantas respostas tem (0 numa resposta: só há um nível). */
   respostas: number;
   reacoes?: import("./reacoes-tipos").ResumoReacoes;
+  /** Figurinha do comentário: `id` com `url` ausente = removida pela administração. */
+  figurinha?: import("@/features/figurinhas/tipos").FigurinhaView;
 };
 export type PaginaComentarios = { comentarios: ComentarioView[]; proximo: string | null };
 export const LIMITE_COMENTARIO = 500;
