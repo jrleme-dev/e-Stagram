@@ -16,5 +16,6 @@ Pedido do dono: um único cenário virtual onde quem espera na manutenção entr
 - E2E local (dois Chrome headless + Realtime falso em protocolo Phoenix v2): entrada, lista de jogadores nos dois lados, contagem, "Valendo!", comando do convidado, bomba machucando, host saindo e o outro assumindo, sem violação de CSP.
 - Probe cru no Realtime real (navegador do dono): join, presença e broadcast OK.
 
-## Pendente
-- Teste real pelo dono em produção depois do deploy (duas abas/aparelhos com a manutenção ligada).
+## Produção
+- Deploy `dpl_8XQQCAM2wHFnZn6u1t3wm6p1ueJH` (commit `f90a3f2`) em 16/12/2026, a pedido do dono; CSP em produção já com `wss://`.
+- Teste real pelo dono em produção (manutenção ligada, sala com várias pessoas): funcionou.
