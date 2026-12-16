@@ -19,6 +19,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import br.com.jrlemedev.estagram.boasvindas.BoasVindasPrefs
 import br.com.jrlemedev.estagram.feed.FeedViewModel
 import br.com.jrlemedev.estagram.post.PostViewModel
+import br.com.jrlemedev.estagram.publicar.PublicarViewModel
+import br.com.jrlemedev.estagram.imagem.ProcessadorImagemAndroid
 import br.com.jrlemedev.estagram.rede.SupabaseApi
 import br.com.jrlemedev.estagram.sessao.EstadoSessao
 import br.com.jrlemedev.estagram.sessao.SessaoViewModel
@@ -86,6 +88,11 @@ private fun Raiz(api: SupabaseApi, boasVindas: BoasVindasPrefs, acesso: Preferen
                     modeloDoPost = { postId ->
                         viewModel(key = "post-${e.perfil.id}-$postId", factory = fabrica {
                             PostViewModel(api, postId, e.perfil, { d -> feed.ajustarComentarios(postId, d) }, sessao::sair)
+                        })
+                    },
+                    modeloPublicar = {
+                        viewModel(key = "publicar-${e.perfil.id}", factory = fabrica {
+                            PublicarViewModel(api, ProcessadorImagemAndroid(contexto.applicationContext), sessao::sair)
                         })
                     },
                     aoSair = sessao::sair, aoVerBoasVindas = { mostrarBoasVindas = true },

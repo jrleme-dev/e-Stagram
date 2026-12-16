@@ -33,7 +33,7 @@ class SupabaseApi(
     private val armazem: ArmazemSessao,
     private val agoraS: () -> Long = { System.currentTimeMillis() / 1000 },
     permitirHttpEmTeste: Boolean = false,
-) : FonteFeed, FontePosts {
+) : FonteFeed, FontePosts, FontePublicar {
     private val base: HttpUrl = baseUrl.toHttpUrl().also {
         require(it.isHttps || permitirHttpEmTeste) { "A URL do Supabase precisa ser https." }
     }
@@ -204,6 +204,53 @@ class SupabaseApi(
         })
     }
 
+    // --- Publicar ---
+
+    /**
+     * Sobe as imagens para o balde privado (caminho `<usuário>/<post>/<posição>.webp`, gerado aqui, nunca vindo do usuário)
+     * e só então chama `publicar_post`. Se qualquer passo falhar, apaga o que já subiu. A decisão final é do banco.
+     */
+    override suspend fun publicar(texto: String, imagens: List<ImagemParaPublicar>) {
+        require(imagens.size <= 4)
+        val usuario = idValido(sessaoValida().usuarioId)
+        val postId = java.util.UUID.randomUUID().toString()
+        val enviados = mutableListOf<String>()
+        try {
+            for ((i, item) in imagens.withIndex()) {
+                val caminho = "$usuario/$postId/$i.webp"
+                autenticado { acesso ->
+                    requisicao("storage/v1/object/posts/$caminho").bearer(acesso).header("x-upsert", "false")
+                        .post(item.imagem.bytes.toRequestBody("image/webp".toMediaType())).build()
+                }
+                enviados += caminho
+            }
+            val lista = kotlinx.serialization.json.buildJsonArray {
+                imagens.forEachIndexed { i, item ->
+                    add(buildJsonObject {
+                        put("path", enviados[i]); put("largura", item.imagem.largura); put("altura", item.imagem.altura)
+                        if (!item.alt.isNullOrBlank()) put("alt", item.alt)
+                    })
+                }
+            }
+            rpc("publicar_post", buildJsonObject { put("p_id", postId); put("p_texto", texto); put("p_imagens", lista) })
+        } catch (e: Exception) {
+            if (enviados.isNotEmpty()) runCatching { apagarImagens(enviados) }
+            throw e
+        }
+    }
+
+    private suspend fun apagarImagens(caminhos: List<String>) {
+        val corpo = buildJsonObject { put("prefixes", kotlinx.serialization.json.buildJsonArray { caminhos.forEach { add(JsonPrimitive(it)) } }) }
+        autenticado { acesso ->
+            requisicao("storage/v1/object/posts").bearer(acesso).delete(corpo.toString().toRequestBody(tipoJson)).build()
+        }
+    }
+
+    override suspend fun sugerirMencoes(consulta: String): List<SugestaoMencao> {
+        if (!CONSULTA_MENCAO.matches(consulta)) return emptyList()
+        return decodificar(ListSerializer(SugestaoMencao.serializer()), rpc("sugerir_mencoes", buildJsonObject { put("p_q", consulta) })).take(8)
+    }
+
     // --- Imagens (Storage) ---
 
     /**
@@ -355,7 +402,9 @@ class SupabaseApi(
         val CODIGOS_DO_BANCO = setOf(
             "limite_acoes", "limite_comentarios", "limite_posts", "limite_denuncias", "janela_expirada", "post_nao_encontrado",
             "comentario_nao_encontrado", "texto_invalido", "comentario_vazio", "post_vazio", "alvo_nao_encontrado", "denuncia_propria",
+            "imagens_invalidas", "mencoes_excesso", "limite_mencoes", "sem_permissao",
         )
+        private val CONSULTA_MENCAO = Regex("^[a-z0-9_.]{0,30}$")
         private val UUID = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
     }
 }

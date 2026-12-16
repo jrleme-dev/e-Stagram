@@ -65,6 +65,11 @@ fun Mensagens.dePost(e: ErroApi): String = when (e.codigo) {
     "alvo_nao_encontrado" -> "Este conteúdo não está mais disponível."
     "texto_invalido", "comentario_vazio", "post_vazio" -> "Confira o texto: ele não pode ficar vazio nem ter caracteres inválidos."
     "denuncia_propria" -> "Você não pode denunciar o seu próprio conteúdo."
+    "limite_posts" -> "Você atingiu o limite de publicações por hora. Tente de novo mais tarde."
+    "imagens_invalidas" -> "Não foi possível anexar as imagens. Remova e adicione de novo."
+    "mencoes_excesso" -> "Marque no máximo 5 pessoas por publicação."
+    "limite_mencoes" -> "Você atingiu o limite de 30 marcações por dia. Tente de novo mais tarde."
+    "sem_permissao" -> "Sua conta não pode publicar agora."
     else -> de(e)
 }
 
@@ -79,6 +84,7 @@ object Validacao {
     private val CONTROLE = Regex("[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F]")
     fun pontos(v: String) = v.codePointCount(0, v.length)
     fun textoComentario(v: String): Boolean { val t = v.trim(); return t.isNotEmpty() && pontos(t) <= 500 && !CONTROLE.containsMatchIn(t) }
+    fun textoAlternativo(v: String) = pontos(v) <= 200 && !CONTROLE.containsMatchIn(v)
     fun textoPost(v: String): Boolean { val t = v.trim(); return pontos(t) <= 280 && !CONTROLE.containsMatchIn(t) }
 }
 

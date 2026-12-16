@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import br.com.jrlemedev.estagram.post.PostViewModel
+import br.com.jrlemedev.estagram.publicar.PublicarViewModel
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +54,7 @@ import br.com.jrlemedev.estagram.rede.PerfilApp
 fun TelaPrincipal(
     perfil: PerfilApp, feed: FeedViewModel, imagens: CarregadorImagens,
     modeloDoPost: @Composable (String) -> PostViewModel,
+    modeloPublicar: @Composable () -> PublicarViewModel,
     aoSair: () -> Unit, aoVerBoasVindas: () -> Unit,
 ) {
     val c = LocalCores.current
@@ -79,7 +81,9 @@ fun TelaPrincipal(
                 Destino.INICIO -> TelaFeed(feed, perfil.nome, imagens, acoes) { destino = Destino.PUBLICAR }
                 Destino.PERFIL -> TelaPerfilResumo(perfil, aoVerBoasVindas, aoSair)
                 Destino.PESSOAS -> EmBreve("Pessoas", "Em breve no app. Por enquanto, descubra e siga pessoas na versão web.")
-                Destino.PUBLICAR -> EmBreve("Publicar", "Em breve no app. Por enquanto, publique textos e imagens na versão web.")
+                Destino.PUBLICAR -> TelaPublicar(modeloPublicar()) {
+                    feed.atualizar(); feed.avisar("Publicado!"); destino = Destino.INICIO
+                }
                 Destino.NOTIFICACOES -> EmBreve("Notificações", "Em breve no app. Por enquanto, veja seus avisos na versão web.")
             }
         }

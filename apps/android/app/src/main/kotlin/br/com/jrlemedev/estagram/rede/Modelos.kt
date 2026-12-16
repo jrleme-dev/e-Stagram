@@ -112,6 +112,24 @@ interface FontePosts {
     suspend fun denunciar(tipo: String, alvo: String, motivo: MotivoDenuncia, detalhe: String?)
 }
 
+/** Imagem já reduzida e sem metadados (WebP), pronta para subir. */
+class ImagemPreparada(val bytes: ByteArray, val largura: Int, val altura: Int)
+
+class ImagemParaPublicar(val imagem: ImagemPreparada, val alt: String?)
+
+@Serializable
+data class SugestaoMencao(
+    val usuario: String,
+    val nome: String,
+    @SerialName("eu_sigo") val sigo: Boolean = false,
+)
+
+/** Publicar um post. O banco decide permissão, limites e valida as menções; o app só sugere. */
+interface FontePublicar {
+    suspend fun publicar(texto: String, imagens: List<ImagemParaPublicar>)
+    suspend fun sugerirMencoes(consulta: String): List<SugestaoMencao>
+}
+
 /** O que o feed precisa da rede. Interface para testar o ViewModel sem servidor. */
 interface FonteFeed {
     suspend fun feed(aba: AbaFeed, cursor: CursorFeed?, tamanho: Int = TAMANHO_PAGINA_FEED): PaginaFeed
