@@ -72,6 +72,6 @@ Seguir `docs/SUPABASE-CONFIG.md` e conferir:
 O projeto atual é o **dev** e está no plano gratuito. Enquanto for assim, **não convide membros reais** que dependam do que postarem: não há backup automático e o projeto pausa após 1 semana sem atividade. Se convidar mesmo assim, aceite e comunique que os dados podem ser perdidos.
 
 - [ ] Ficar de olho no e-mail do Supabase: ele avisa cerca de 1 semana antes de pausar. Depois de pausado, há 90 dias para restaurar pelo painel.
-- [ ] Exportar o banco toda semana (`supabase db dump`, ou pelo painel) e guardar em lugar privado fora do repositório. Isso **não cobre** os arquivos do Storage (fotos).
+- [ ] Configurar o backup semanal automático (`.github/workflows/backup-banco.yml`, passo a passo em `docs/BACKUP.md`: chave age, usuário de leitura e dois segredos no GitHub). Ele **não cobre** os arquivos do Storage (fotos).
 - [ ] Sem o Pro, a proteção contra senha vazada fica desligada (já listado nos advisors). Mitigação atual: senha de no mínimo 8 caracteres e 2FA opcional; recomende o 2FA aos membros.
 - [ ] Ao assinar o Pro, siga a lista acima desta seção (projeto de produção, migrations, função de limpeza, URL no Vault).

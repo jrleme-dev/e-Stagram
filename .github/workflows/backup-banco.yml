@@ -1,0 +1,63 @@
+name: Backup semanal do banco
+# Exporta o banco do Supabase, criptografa com a chave PÚBLICA do dono (age) e guarda como artefato por 30 dias.
+# Só o dono, com a chave privada (guardada fora do GitHub), consegue abrir. Passo a passo em docs/BACKUP.md.
+# Não cobre os arquivos do Storage (fotos), só tabelas e metadados.
+on:
+  schedule:
+    - cron: "17 6 * * 1" # segundas, 06:17 UTC (03:17 em Brasília)
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: backup-banco
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Instalar cliente do Postgres 17 e age
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-17 age
+
+      - name: Exportar e criptografar
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_AGE_PUBLIC_KEY: ${{ secrets.BACKUP_AGE_PUBLIC_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          if [ -z "${SUPABASE_DB_URL:-}" ] || [ -z "${BACKUP_AGE_PUBLIC_KEY:-}" ]; then
+            echo "Faltam os segredos SUPABASE_DB_URL e/ou BACKUP_AGE_PUBLIC_KEY (ver docs/BACKUP.md)." >&2
+            exit 1
+          fi
+          mkdir -p saida
+          # Sem sessões, tokens de renovação e log de autenticação: não servem para restaurar e são dado sensível.
+          pg_dump "$SUPABASE_DB_URL" --format=custom --no-owner --no-privileges \
+            --schema=public --schema=auth --schema=storage \
+            --exclude-table-data=auth.sessions \
+            --exclude-table-data=auth.refresh_tokens \
+            --exclude-table-data=auth.audit_log_entries \
+            --exclude-table-data=auth.one_time_tokens \
+            --exclude-table-data=auth.flow_state \
+            | age --recipient "$BACKUP_AGE_PUBLIC_KEY" > "saida/banco-$(date -u +%Y%m%d).dump.age"
+          tamanho=$(stat -c %s saida/*.dump.age)
+          echo "Tamanho do arquivo criptografado: ${tamanho} bytes"
+          if [ "$tamanho" -lt 20000 ]; then
+            echo "Arquivo pequeno demais; a exportação provavelmente falhou." >&2
+            exit 1
+          fi
+
+      - name: Guardar artefato criptografado (30 dias)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backup-banco
+          path: saida/*.dump.age
+          retention-days: 30
+          if-no-files-found: error

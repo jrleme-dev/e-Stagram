@@ -218,3 +218,9 @@ Checklist: (1) acesso, (2) autenticação, (3) entrada/saída, (4) mídia, (5) a
 - A Edge Function `limpar-instants` (versão 3) remove esses arquivos pela API do Storage no mesmo ciclo de 15 min. A resposta continua só com contagens (`arquivos`, `marcados`, `avatares`, `posts`).
 - Efeito colateral útil: apagar uma conta direto no banco (como na limpeza de contas de teste) deixa os arquivos sem dono, e a limpeza os remove sozinha em até ~1 h 15 min. Não substitui a exclusão pelo app, que remove os arquivos na hora.
 - Advisors depois da migration: só os achados conhecidos; a função nova não aparece (nenhum papel de cliente a executa).
+
+### Adendo (16/12/2026): backup semanal do banco (plano gratuito)
+
+- Fluxo `.github/workflows/backup-banco.yml` (semanal + manual): `permissions: {}`, ação de terceiros **fixada por SHA** (`actions/upload-artifact` v7.0.2), sem `checkout`, `timeout` de 20 min. Segredos só no GitHub (`SUPABASE_DB_URL`, `BACKUP_AGE_PUBLIC_KEY`); nada no repositório nem no chat. O dump sai **criptografado com age** usando só a chave pública; a privada fica com o dono. Fica fora do dump: sessões, tokens de renovação, log de autenticação e tokens de uso único (minimização, LGPD). Usuário de leitura dedicado recomendado (`pg_read_all_data`), em vez da senha do `postgres`.
+- **Ainda não executado**: depende de o dono criar a chave e cadastrar os dois segredos (`docs/BACKUP.md`) e disparar o fluxo uma vez. **Não cobre** os arquivos do Storage. Risco residual: o artefato criptografado fica 30 dias no GitHub; perder a chave privada inutiliza os backups.
+- O workflow `ci.yml` ainda usa ações por tag (`@v4`), não por SHA. Baixa; fixar no próximo ajuste do CI.
