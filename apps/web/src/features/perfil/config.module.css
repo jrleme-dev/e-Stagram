@@ -10,3 +10,7 @@
 }
 .linkBotao:hover { background: var(--bg-raised); }
 .linkBotao:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.grupo { border: 0; padding: 0; margin: 0; display: grid; gap: var(--space-1); }
+.grupo legend { font-weight: 600; margin-bottom: var(--space-2); padding: 0; }
+.opcao { display: flex; align-items: center; gap: var(--space-3); min-height: var(--target-size); cursor: pointer; }
+.opcao input { width: 20px; height: 20px; accent-color: var(--action-primary); flex: none; }

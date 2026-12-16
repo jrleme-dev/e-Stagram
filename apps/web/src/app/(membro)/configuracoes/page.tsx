@@ -7,6 +7,7 @@ import s from "@/features/governanca/governanca.module.css";
 import { FormPerfil } from "@/features/perfil/FormPerfil";
 import { FotoPerfil } from "@/features/perfil/FotoPerfil";
 import { SecaoMfa } from "@/features/perfil/SecaoMfa";
+import { PushConfig } from "@/features/push/PushConfig";
 import { exigirMembro } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 
@@ -32,6 +33,10 @@ export default async function ConfiguracoesPage() {
       <section aria-labelledby="perfil-dados" style={{ marginTop: "var(--space-6)" }}>
         <h2 id="perfil-dados" style={h2}>Perfil</h2>
         <FormPerfil nome={perfil?.nome ?? eu.nome} usuario={perfil?.usuario ?? eu.usuario} bio={perfil?.bio ?? ""} cargo={perfil?.cargo ?? ""} setor={perfil?.setor ?? ""} />
+      </section>
+      <section aria-labelledby="notificacoes" style={{ marginTop: "var(--space-6)" }}>
+        <h2 id="notificacoes" style={h2}>Notificações no aparelho</h2>
+        <PushConfig />
       </section>
       <section aria-labelledby="mfa" style={{ marginTop: "var(--space-6)" }}>
         <h2 id="mfa" style={h2}>Verificação em duas etapas</h2>

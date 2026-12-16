@@ -91,3 +91,48 @@ self.addEventListener("fetch", (event) => {
   }
   // Todo o resto (RSC, dados, imagens assinadas) passa direto pela rede, sem cache.
 });
+
+// --- Push (fatia 9) ---
+// O servidor manda só {t: título, c: texto curto, u: caminho, g: etiqueta}. Nada de conteúdo de post, comentário ou foto.
+// O caminho é conferido aqui de novo: só caminhos internos, para um push forjado nunca abrir outro site.
+function caminhoSeguro(u) {
+  if (typeof u !== "string" || u.length > 200 || !u.startsWith("/") || u.startsWith("//") || u.startsWith("/\\") || /[\u0000-\u001f\u007f]/.test(u)) return "/notificacoes";
+  return u;
+}
+
+self.addEventListener("push", (event) => {
+  let d = {};
+  try {
+    d = event.data ? event.data.json() : {};
+  } catch {
+    d = {};
+  }
+  const texto = typeof d.c === "string" && d.c ? d.c.slice(0, 200) : "Você tem uma notificação nova";
+  event.waitUntil(
+    self.registration.showNotification("e-Stagram", {
+      body: texto,
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+      tag: typeof d.g === "string" ? d.g.slice(0, 80) : undefined,
+      lang: "pt-BR",
+      data: { u: caminhoSeguro(d.u) },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const alvo = new URL(caminhoSeguro(event.notification.data && event.notification.data.u), self.location.origin).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (janelas) => {
+      for (const j of janelas) {
+        if (j.url.startsWith(self.location.origin) && "focus" in j) {
+          await j.focus();
+          if ("navigate" in j) await j.navigate(alvo).catch(() => undefined);
+          return;
+        }
+      }
+      await self.clients.openWindow(alvo);
+    }),
+  );
+});
