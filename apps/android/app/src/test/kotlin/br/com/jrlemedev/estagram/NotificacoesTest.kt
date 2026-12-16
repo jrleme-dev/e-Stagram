@@ -58,7 +58,7 @@ class NotificacoesTest {
         assertEquals("Ana (@ana) e mais 4 pessoas curtiram seu post", TextoNotificacao.montar(n("curtida", qtd = 5)).frase)
         assertEquals(DestinoNotificacao.Post(postId), TextoNotificacao.montar(n("curtida")).destino)
         assertEquals("comentou isso", TextoNotificacao.montar(n("comentario")).trecho)
-        assertEquals("Ana (@ana) marcou você em um post", TextoNotificacao.montar(n("mencao")).frase)
+        assertEquals("Ana (@ana) marcou você em um post", TextoNotificacao.montar(n("mencao").copy(comentarioTrecho = null)).frase)
         assertEquals("Ana (@ana) enviou 3 Instants para você", TextoNotificacao.montar(n("instant", qtd = 3, post = null)).frase)
         assertEquals(DestinoNotificacao.Instants, TextoNotificacao.montar(n("instant", post = null)).destino)
     }

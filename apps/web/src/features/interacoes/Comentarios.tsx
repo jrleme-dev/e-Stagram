@@ -2,6 +2,9 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { TextoComMencoes } from "@/features/mencoes/TextoComMencoes";
+import { useMencoes } from "@/features/mencoes/useMencoes";
+import m from "@/features/mencoes/mencoes.module.css";
 import { SeletorEmoji } from "@/features/emoji/SeletorEmoji";
 import { Avatar, Button, Dialog, EmptyState, ErrorState, IconButton, IconTrash, Spinner } from "@/components/ui";
 import { BarraReacoes } from "@/components/social/LikeButton";
@@ -25,6 +28,8 @@ const MENSAGENS = {
   limite: "Muitos comentários seguidos. Aguarde um minuto e tente de novo.",
   figurinha: "Essa figurinha não está mais disponível. Escolha outra.",
   limiteFigurinha: "Limite de figurinhas por hora atingido. Tente mais tarde.",
+  mencoesExcesso: "Marque no máximo 5 pessoas por comentário.",
+  limiteMencoes: "Você atingiu o limite de 30 marcações por dia. Tente de novo mais tarde.",
   sumiu: "O comentário que você ia responder não está mais disponível.",
   indisponivel: "Não foi possível enviar agora. Seu texto continua aqui; tente de novo.",
 } as const;
@@ -52,6 +57,7 @@ export function Comentarios({ postId, iniciais, proximo, eu }: Props) {
   const [figurinha, setFigurinha] = useState<FigurinhaView | null>(null);
   const [escolhendo, setEscolhendo] = useState(false);
   const campo = useRef<HTMLTextAreaElement>(null);
+  const mencoes = useMencoes(campo, texto, setTexto);
   // O mesmo id vale até o envio dar certo: reenviar após falha de rede não duplica o comentário.
   const idPendente = useRef<string | null>(null);
   const ocupado = useRef(false);
@@ -178,17 +184,43 @@ export function Comentarios({ postId, iniciais, proximo, eu }: Props) {
             <Button variant="ghost" onClick={() => setRespondendo(null)} disabled={enviando}>Cancelar</Button>
           </p>
         ) : null}
-        <textarea
-          ref={campo}
-          id="novo-comentario"
-          className={s.texto}
-          rows={2}
-          placeholder={respondendo ? "Escreva uma resposta" : "Escreva um comentário"}
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-          aria-describedby="contador-comentario"
-          aria-invalid={passou || undefined}
-        />
+        <div className={m.caixa}>
+          <textarea
+            ref={campo}
+            id="novo-comentario"
+            className={s.texto}
+            rows={2}
+            placeholder={respondendo ? "Escreva uma resposta. Use @ para marcar alguém." : "Escreva um comentário. Use @ para marcar alguém."}
+            value={texto}
+            onChange={(e) => mencoes.aoDigitar(e.target.value, e.target.selectionStart)}
+            onKeyDown={(e) => { mencoes.aoTeclar(e); }}
+            onBlur={() => setTimeout(mencoes.fechar, 150)}
+            role="combobox"
+            aria-expanded={mencoes.sugestoes.length > 0}
+            aria-controls="comentario-sugestoes"
+            aria-autocomplete="list"
+            aria-activedescendant={mencoes.sugestoes.length > 0 ? `sugestao-comentario-${mencoes.ativa}` : undefined}
+            aria-describedby="contador-comentario"
+            aria-invalid={passou || undefined}
+          />
+          {mencoes.sugestoes.length > 0 ? (
+            <ul id="comentario-sugestoes" role="listbox" aria-label="Pessoas para marcar" className={m.lista}>
+              {mencoes.sugestoes.map((sg, i) => (
+                <li
+                  key={sg.usuario}
+                  id={`sugestao-comentario-${i}`}
+                  role="option"
+                  aria-selected={i === mencoes.ativa}
+                  className={m.opcao}
+                  onMouseDown={(e) => { e.preventDefault(); mencoes.escolher(sg); }}
+                >
+                  <strong>@{sg.usuario}</strong>
+                  <span className={m.nomeOpcao}>{sg.nome}{sg.sigo ? " · você segue" : ""}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
         {figurinha ? (
           <p className={fs.previa}>
             {figurinha.url ? <FigurinhaImg url={figurinha.url} alt="Figurinha escolhida" somUrl={figurinha.somUrl} /> : null}
@@ -280,7 +312,7 @@ function ItemComentario({ c, aoResponder, aoExcluir }: { c: ComentarioView; aoRe
           <span className={s.muted}> · <time title={c.quandoAbsoluto || undefined}>{c.quando}</time></span>
         </p>
         {/* Texto do usuário sempre como texto (React escapa); nunca como HTML. */}
-        {c.texto ? <p className={s.texto2}>{c.texto}</p> : null}
+        {c.texto ? <p className={s.texto2}><TextoComMencoes texto={c.texto} mencionados={c.mencionados} /></p> : null}
         {c.figurinha ? (
           c.figurinha.url
             ? <FigurinhaImg url={c.figurinha.url} alt="Figurinha" somUrl={c.figurinha.somUrl} />

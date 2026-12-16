@@ -2,6 +2,7 @@ import "server-only";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { quandoAbsoluto, quandoRelativo } from "@/features/feed/tempo";
 import { urlsDeFigurinhas } from "@/features/figurinhas/urls";
+import { mencoesDosComentarios } from "@/features/mencoes/dados";
 import { reacoesDe } from "./reacoes-dados";
 import { codificarTempo, decodificarTempo } from "./cursor";
 import { TAMANHO_COMENTARIOS, type ComentarioView, type PaginaComentarios } from "./tipos";
@@ -26,9 +27,10 @@ export async function buscarComentarios(postId: string, cursorBruto?: unknown): 
 async function montarPagina(linhas: LinhaComentario[], supabase: Awaited<ReturnType<typeof criarClienteServidor>>): Promise<PaginaComentarios> {
   const pagina = linhas.slice(0, TAMANHO_COMENTARIOS);
   const agora = new Date();
-  const [reacoes, urls] = await Promise.all([
+  const [reacoes, urls, mencoes] = await Promise.all([
     reacoesDe(supabase, "comentario", pagina.map((l) => l.id)),
     urlsDeFigurinhas(supabase, pagina.flatMap((l) => [l.figurinha_path, l.figurinha_som_path].filter((x): x is string => !!x))),
+    mencoesDosComentarios(supabase, pagina.map((l) => l.id)),
   ]);
   const comentarios: ComentarioView[] = pagina.map((l) => ({
     id: l.id,
@@ -39,6 +41,7 @@ async function montarPagina(linhas: LinhaComentario[], supabase: Awaited<ReturnT
     meu: l.eh_meu,
     respostas: l.respostas ?? 0,
     reacoes: reacoes.get(l.id),
+    mencionados: mencoes.get(l.id),
     figurinha: l.figurinha_id ? { id: l.figurinha_id, url: l.figurinha_path ? urls.get(l.figurinha_path) : undefined, animada: l.figurinha_animada ?? false, somUrl: l.figurinha_som_path ? urls.get(l.figurinha_som_path) : undefined } : undefined,
   }));
   const ultimo = pagina[pagina.length - 1];

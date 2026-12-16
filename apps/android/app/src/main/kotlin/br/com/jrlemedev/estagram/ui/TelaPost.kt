@@ -143,7 +143,8 @@ fun TelaPost(post: PostFeed, feed: FeedViewModel, modelo: PostViewModel, imagens
             SnackbarHost(snack, Modifier.align(Alignment.BottomCenter))
         }
         CaixaComentar(
-            texto, { texto = it }, estado.enviando, respondendo, { respondendo = null },
+            texto, { texto = it; modelo.sugerirMencao(it) }, estado.enviando, respondendo, { respondendo = null },
+            sugestoes = estado.sugestoes, aoEscolherSugestao = { texto = modelo.aplicarSugestao(texto, it) },
             figurinha = figurinha, imagens = imagens, aoEscolherFigurinha = { escolhendoFigurinha = true }, aoRemoverFigurinha = { figurinha = null },
         ) {
             modelo.comentar(texto, respondendo, figurinha) { texto = ""; respondendo = null; figurinha = null }
@@ -206,6 +207,7 @@ private fun LinhaComentario(
 private fun CaixaComentar(
     texto: String, aoMudar: (String) -> Unit, enviando: Boolean, respondendo: ComentarioApp?, aoCancelarResposta: () -> Unit,
     figurinha: br.com.jrlemedev.estagram.rede.FigurinhaApp?, imagens: CarregadorImagens, aoEscolherFigurinha: () -> Unit, aoRemoverFigurinha: () -> Unit,
+    sugestoes: List<br.com.jrlemedev.estagram.rede.SugestaoMencao>, aoEscolherSugestao: (String) -> Unit,
     aoEnviar: () -> Unit,
 ) {
     val c = LocalCores.current
@@ -216,6 +218,18 @@ private fun CaixaComentar(
             Row(Modifier.fillMaxWidth().padding(start = EstagramSpacing.s3.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Respondendo a @${respondendo.autorUsuario}", color = c.textSecondary, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                 TextButton(onClick = aoCancelarResposta, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp)) { Text("Cancelar") }
+            }
+        }
+        if (sugestoes.isNotEmpty()) {
+            androidx.compose.foundation.layout.FlowRow(
+                Modifier.fillMaxWidth().padding(horizontal = EstagramSpacing.s3.dp),
+                horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp),
+            ) {
+                sugestoes.forEach { m ->
+                    androidx.compose.material3.OutlinedButton(onClick = { aoEscolherSugestao(m.usuario) }, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp)) {
+                        Text("@${m.usuario}")
+                    }
+                }
             }
         }
         if (figurinha != null) {
@@ -234,7 +248,7 @@ private fun CaixaComentar(
             }
             OutlinedTextField(
                 value = texto, onValueChange = { aoMudar(it.take(600)) }, modifier = Modifier.weight(1f),
-                placeholder = { Text(if (respondendo != null) "Escreva uma resposta" else "Escreva um comentário") }, maxLines = 4,
+                placeholder = { Text(if (respondendo != null) "Escreva uma resposta (@ marca alguém)" else "Escreva um comentário (@ marca alguém)") }, maxLines = 4,
                 isError = pontos > 500, supportingText = { Text("$pontos/500") },
             )
             BotaoCarregando(

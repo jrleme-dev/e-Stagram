@@ -25,7 +25,7 @@ export async function alternarCurtida(postId: unknown, curtir: unknown): Promise
 
 export type ResultadoComentar =
   | { ok: true }
-  | { ok: false; motivo: "vazio" | "invalido" | "limite" | "sumiu" | "figurinha" | "limiteFigurinha" | "indisponivel" };
+  | { ok: false; motivo: "vazio" | "invalido" | "limite" | "sumiu" | "figurinha" | "limiteFigurinha" | "mencoesExcesso" | "limiteMencoes" | "indisponivel" };
 
 // `respostaA` (opcional): id do comentário respondido; o banco confere post, estado e autor e anexa à raiz.
 export async function enviarComentario(id: unknown, postId: unknown, texto: unknown, respostaA?: unknown, figurinhaId?: unknown): Promise<ResultadoComentar> {
@@ -47,6 +47,8 @@ export async function enviarComentario(id: unknown, postId: unknown, texto: unkn
   if (m.includes("texto_invalido") || m.includes("comentario_invalido")) return { ok: false, motivo: "invalido" };
   if (m.includes("limite_comentarios")) return { ok: false, motivo: "limite" };
   if (m.includes("limite_figurinhas")) return { ok: false, motivo: "limiteFigurinha" };
+  if (m.includes("mencoes_excesso")) return { ok: false, motivo: "mencoesExcesso" };
+  if (m.includes("limite_mencoes")) return { ok: false, motivo: "limiteMencoes" };
   if (m.includes("figurinha_nao_encontrada")) return { ok: false, motivo: "figurinha" };
   if (m.includes("comentario_nao_encontrado")) return { ok: false, motivo: "sumiu" };
   return { ok: false, motivo: "indisponivel" };

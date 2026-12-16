@@ -172,6 +172,8 @@ enum class MotivoDenuncia(val valorApi: String, val rotulo: String) {
 
 /** Ações sobre posts e comentários. Quem decide permissão, janela de edição e limites é o banco. */
 interface FontePosts {
+    /** Sugestões de @ para o comentário (o banco valida de verdade ao enviar). */
+    suspend fun sugerirMencoes(consulta: String): List<SugestaoMencao> = emptyList()
     suspend fun curtir(postId: String): Int
     suspend fun descurtir(postId: String): Int
     /** Comentário (ou resposta, se [respostaA]) com figurinha; o texto pode ser vazio. */

@@ -411,3 +411,8 @@ Pendente (só pelo painel, dono): SMTP, modelo "Reset Password", Site URL, MFA T
 ## Ticket 30 — upload de figurinha
 - Causa e correção em `issues/30-figurinha-upload.md`. Exposição nova: o dono lê só o que ele mesmo enviou (owner_id = auth.uid()); figurinha removida pelo admin deixa de ser legível também para o dono; os demais membros seguem lendo só o registrado e não removido.
 - Residual (baixo): arquivo enviado e nunca registrado fica órfão no bucket até o dono removê-lo (a policy de DELETE permite); falta rotina de limpeza de órfãos.
+
+## Ticket 32 — menções em comentários
+- Verificado: 1 tabela com RLS sem política e sem grant; leitura só por `mencoes_de_comentarios` (definer, `search_path=''`, execute só `authenticated`, valida membro ativo, comentário não removido e post visível); `registrar_mencoes_comentario` fica em `private` sem execute para clientes; 2 sem IDOR (o id do comentário só devolve usernames públicos de marcados); 3 menção validada só no banco (ativo, ≠ autor, ≤ 5), texto renderizado como nó React (sem HTML bruto); 5 limite de 30 marcações/24 h somando posts e comentários (lock por autor); 8 e-mail nunca exposto.
+- Residual (baixo): quem foi marcado e depois suspenso some da lista de menções (comportamento igual ao de posts).
+- A migration recria `private.registrar_mencoes` (posts) só para ajustar o ON CONFLICT ao novo índice parcial e somar comentários no limite diário.

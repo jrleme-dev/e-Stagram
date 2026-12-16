@@ -7,6 +7,8 @@ export type ComentarioView = {
   meu: boolean;
   /** Quantas respostas tem (0 numa resposta: só há um nível). */
   respostas: number;
+  /** Usuários marcados com @ (confirmados pelo banco); só eles viram link. */
+  mencionados?: string[];
   reacoes?: import("./reacoes-tipos").ResumoReacoes;
   /** Figurinha do comentário: `id` com `url` ausente = removida pela administração. */
   figurinha?: import("@/features/figurinhas/tipos").FigurinhaView;

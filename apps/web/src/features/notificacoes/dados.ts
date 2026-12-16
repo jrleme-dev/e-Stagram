@@ -39,7 +39,10 @@ function montar(l: Linha, agora: Date): NotificacaoView {
     case "resposta":
       return { ...base, frase: `${nome} respondeu ao seu comentário`, trecho: l.comentario_trecho ?? undefined, href: l.post_id ? `/post/${l.post_id}#comentarios` : undefined };
     case "mencao":
-      return { ...base, frase: `${nome} marcou você em um post`, trecho: l.post_trecho ?? undefined, href: l.post_id ? `/post/${l.post_id}` : undefined };
+      // Menção em comentário traz o trecho do comentário; em post, o do post.
+      return l.comentario_trecho
+        ? { ...base, frase: `${nome} marcou você em um comentário`, trecho: l.comentario_trecho, href: l.post_id ? `/post/${l.post_id}#comentarios` : undefined }
+        : { ...base, frase: `${nome} marcou você em um post`, trecho: l.post_trecho ?? undefined, href: l.post_id ? `/post/${l.post_id}` : undefined };
     case "instant":
       return { ...base, frase: l.qtd > 1 ? `${nome} enviou ${l.qtd} Instants para você` : `${nome} enviou um Instant para você`, href: "/instants" };
     case "reacao_instant": {

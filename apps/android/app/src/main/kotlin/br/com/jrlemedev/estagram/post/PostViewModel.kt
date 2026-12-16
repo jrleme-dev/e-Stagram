@@ -15,6 +15,7 @@ import br.com.jrlemedev.estagram.rede.ResumoReacoes
 import br.com.jrlemedev.estagram.sessao.Validacao
 import br.com.jrlemedev.estagram.sessao.dePost
 import br.com.jrlemedev.estagram.sessao.Mensagens
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -35,6 +36,8 @@ data class EstadoPost(
     val carregandoRespostas: Set<String> = emptySet(),
     val erro: String? = null,
     val aviso: String? = null,
+    /** Sugestões de @ para o texto que está sendo digitado no comentário. */
+    val sugestoes: List<br.com.jrlemedev.estagram.rede.SugestaoMencao> = emptyList(),
 )
 
 /** Seletor de figurinhas (biblioteca comum): lista paginada, aba "Minhas" e criação a partir de uma imagem. */
@@ -97,6 +100,34 @@ class PostViewModel(
     }
 
     /** Envia um comentário. [aoEnviar] roda só se o servidor aceitou (a tela limpa o campo). */
+    private var buscaMencao: kotlinx.coroutines.Job? = null
+
+    /** Chamado a cada mudança do texto do comentário: se termina em "@trecho", pede sugestões (250 ms depois da última tecla). */
+    fun sugerirMencao(texto: String) {
+        val consulta = TRECHO_MENCAO.find(texto)?.groupValues?.get(1)?.lowercase()
+        buscaMencao?.cancel()
+        if (consulta.isNullOrEmpty()) { if (_estado.value.sugestoes.isNotEmpty()) _estado.update { it.copy(sugestoes = emptyList()) }; return }
+        buscaMencao = viewModelScope.launch {
+            delay(250)
+            try {
+                val lista = fonte.sugerirMencoes(consulta)
+                _estado.update { it.copy(sugestoes = lista) }
+            } catch (e: ErroApi) {
+                _estado.update { it.copy(sugestoes = emptyList()) }
+                if (e.tipo == ErroApi.Tipo.SESSAO_EXPIRADA) aoSessaoExpirar()
+            }
+        }
+    }
+
+    fun limparSugestoes() { buscaMencao?.cancel(); _estado.update { it.copy(sugestoes = emptyList()) } }
+
+    /** Troca o "@trecho" do fim do texto pelo usuário escolhido. */
+    fun aplicarSugestao(texto: String, usuario: String): String {
+        val m = TRECHO_MENCAO.find(texto) ?: return texto
+        limparSugestoes()
+        return texto.substring(0, m.range.first) + "@$usuario "
+    }
+
     fun comentar(bruto: String, aoEnviar: () -> Unit) = comentar(bruto, null, aoEnviar)
 
     /** Com [respondendo], a resposta entra na lista de respostas do comentário de origem. */
@@ -334,5 +365,9 @@ class PostViewModel(
 
     private fun expirou(e: ErroApi) {
         if (e.tipo == ErroApi.Tipo.SESSAO_EXPIRADA) aoSessaoExpirar()
+    }
+
+    private companion object {
+        val TRECHO_MENCAO = Regex("(?:^|(?<=\\s))@([a-z0-9_.]{0,30})$", RegexOption.IGNORE_CASE)
     }
 }
