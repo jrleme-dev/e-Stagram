@@ -64,6 +64,7 @@ fun TelaPost(post: PostFeed, feed: FeedViewModel, modelo: PostViewModel, imagens
     var comentarioParaExcluir by remember { mutableStateOf<ComentarioApp?>(null) }
     var comentarioParaDenunciar by remember { mutableStateOf<ComentarioApp?>(null) }
     var texto by rememberSaveable { mutableStateOf("") }
+    var respondendo by remember { mutableStateOf<ComentarioApp?>(null) }
     val snack = remember { SnackbarHostState() }
     LaunchedEffect(estado.aviso) { estado.aviso?.let { snack.showSnackbar(it); modelo.limparAviso() } }
     val agora = Instant.now()
@@ -87,8 +88,39 @@ fun TelaPost(post: PostFeed, feed: FeedViewModel, modelo: PostViewModel, imagens
                 if (estado.comentarios.isEmpty() && estado.carregouUmaVez && estado.erro == null) {
                     item { Text("Ainda não há comentários. Seja a primeira pessoa.", color = c.textSecondary) }
                 }
-                items(estado.comentarios, key = { it.id }) { cm ->
-                    LinhaComentario(cm, agora, aoExcluir = { comentarioParaExcluir = cm }, aoDenunciar = { comentarioParaDenunciar = cm })
+                estado.comentarios.forEach { cm ->
+                    item(key = cm.id) {
+                        LinhaComentario(
+                            cm, agora, aoExcluir = { comentarioParaExcluir = cm }, aoDenunciar = { comentarioParaDenunciar = cm },
+                            aoResponder = { respondendo = cm },
+                            respostasRotulo = if (cm.respostas > 0) {
+                                val aberto = cm.id in estado.abertos
+                                (if (aberto) "Ocultar respostas" else if (cm.respostas == 1) "Ver 1 resposta" else "Ver ${cm.respostas} respostas")
+                            } else null,
+                            aoAlternarRespostas = { modelo.alternarRespostas(cm.id) },
+                        )
+                    }
+                    if (cm.id in estado.abertos) {
+                        items(estado.respostas[cm.id].orEmpty(), key = { it.id }) { r ->
+                            Box(Modifier.padding(start = EstagramSpacing.s5.dp)) {
+                                LinhaComentario(
+                                    r, agora, aoExcluir = { comentarioParaExcluir = r }, aoDenunciar = { comentarioParaDenunciar = r },
+                                    aoResponder = { respondendo = r }, respostasRotulo = null, aoAlternarRespostas = {},
+                                )
+                            }
+                        }
+                        item(key = "mais-${cm.id}") {
+                            when {
+                                cm.id in estado.carregandoRespostas -> Box(Modifier.fillMaxWidth().padding(EstagramSpacing.s2.dp), contentAlignment = Alignment.Center) {
+                                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                                }
+                                estado.respostasProximo[cm.id] != null -> TextButton(
+                                    onClick = { modelo.maisRespostas(cm.id) }, modifier = Modifier.padding(start = EstagramSpacing.s5.dp),
+                                ) { Text("Ver mais respostas") }
+                                else -> Unit
+                            }
+                        }
+                    }
                 }
                 item {
                     when {
@@ -103,7 +135,9 @@ fun TelaPost(post: PostFeed, feed: FeedViewModel, modelo: PostViewModel, imagens
             }
             SnackbarHost(snack, Modifier.align(Alignment.BottomCenter))
         }
-        CaixaComentar(texto, { texto = it }, estado.enviando) { modelo.comentar(texto) { texto = "" } }
+        CaixaComentar(texto, { texto = it }, estado.enviando, respondendo, { respondendo = null }) {
+            modelo.comentar(texto, respondendo) { texto = ""; respondendo = null }
+        }
     }
     janelas()
     comentarioParaExcluir?.let { cm ->
@@ -119,7 +153,10 @@ fun TelaPost(post: PostFeed, feed: FeedViewModel, modelo: PostViewModel, imagens
 }
 
 @Composable
-private fun LinhaComentario(cm: ComentarioApp, agora: Instant, aoExcluir: () -> Unit, aoDenunciar: () -> Unit) {
+private fun LinhaComentario(
+    cm: ComentarioApp, agora: Instant, aoExcluir: () -> Unit, aoDenunciar: () -> Unit,
+    aoResponder: () -> Unit, respostasRotulo: String?, aoAlternarRespostas: () -> Unit,
+) {
     val c = LocalCores.current
     Row(
         Modifier.fillMaxWidth().background(c.bgSurface, RoundedCornerShape(EstagramRadius.md.dp)).padding(EstagramSpacing.s3.dp),
@@ -131,28 +168,42 @@ private fun LinhaComentario(cm: ComentarioApp, agora: Instant, aoExcluir: () -> 
             Text("@${cm.autorUsuario} · ${Tempo.relativo(cm.criadoEm, agora)}", style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
             // Texto de comentário é sempre texto puro.
             Text(cm.texto, color = c.textPrimary, style = MaterialTheme.typography.bodyMedium)
-            if (cm.ehMeu) {
-                TextButton(onClick = aoExcluir, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp)) { Text("Excluir", color = c.statusError) }
-            } else {
-                TextButton(onClick = aoDenunciar, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp)) { Text("Denunciar", color = c.textSecondary) }
+            Row(horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = aoResponder, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp)) { Text("Responder") }
+                if (cm.ehMeu) {
+                    TextButton(onClick = aoExcluir, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp)) { Text("Excluir", color = c.statusError) }
+                } else {
+                    TextButton(onClick = aoDenunciar, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp)) { Text("Denunciar", color = c.textSecondary) }
+                }
+            }
+            if (respostasRotulo != null) {
+                TextButton(onClick = aoAlternarRespostas, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp)) { Text(respostasRotulo, color = c.actionLink) }
             }
         }
     }
 }
 
 @Composable
-private fun CaixaComentar(texto: String, aoMudar: (String) -> Unit, enviando: Boolean, aoEnviar: () -> Unit) {
+private fun CaixaComentar(
+    texto: String, aoMudar: (String) -> Unit, enviando: Boolean, respondendo: ComentarioApp?, aoCancelarResposta: () -> Unit, aoEnviar: () -> Unit,
+) {
     val c = LocalCores.current
     val pontos = Validacao.pontos(texto)
     Column(Modifier.fillMaxWidth().background(c.bgSurface)) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(c.borderSubtle))
+        if (respondendo != null) {
+            Row(Modifier.fillMaxWidth().padding(start = EstagramSpacing.s3.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Respondendo a @${respondendo.autorUsuario}", color = c.textSecondary, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                TextButton(onClick = aoCancelarResposta, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp)) { Text("Cancelar") }
+            }
+        }
         Row(
             Modifier.fillMaxWidth().padding(EstagramSpacing.s3.dp),
             verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp),
         ) {
             OutlinedTextField(
                 value = texto, onValueChange = { aoMudar(it.take(600)) }, modifier = Modifier.weight(1f),
-                placeholder = { Text("Escreva um comentário") }, maxLines = 4,
+                placeholder = { Text(if (respondendo != null) "Escreva uma resposta" else "Escreva um comentário") }, maxLines = 4,
                 isError = pontos > 500, supportingText = { Text("$pontos/500") },
             )
             BotaoCarregando(

@@ -46,6 +46,7 @@ object TextoNotificacao {
                 limpar(n.postTrecho), post,
             )
             "comentario" -> ResumoNotificacao("$ator comentou no seu post", limpar(n.comentarioTrecho), post)
+            "resposta" -> ResumoNotificacao("$ator respondeu ao seu comentário", limpar(n.comentarioTrecho), post)
             "mencao" -> ResumoNotificacao("$ator marcou você em um post", limpar(n.postTrecho), post)
             "instant" -> ResumoNotificacao(if (n.qtd > 1) "$ator enviou ${n.qtd} Instants para você" else "$ator enviou um Instant para você", null, DestinoNotificacao.Instants)
             "reacao_instant" -> {

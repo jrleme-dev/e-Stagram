@@ -88,6 +88,8 @@ data class ComentarioApp(
     @SerialName("autor_usuario") val autorUsuario: String,
     @SerialName("autor_nome") val autorNome: String,
     @SerialName("eh_meu") val ehMeu: Boolean = false,
+    /** Quantas respostas o comentário tem (sempre 0 numa resposta: só há um nível). */
+    val respostas: Int = 0,
 )
 
 data class PaginaComentarios(val comentarios: List<ComentarioApp>, val proximo: CursorFeed?)
@@ -106,6 +108,9 @@ interface FontePosts {
     suspend fun descurtir(postId: String): Int
     suspend fun comentarios(postId: String, cursor: CursorFeed?, tamanho: Int = TAMANHO_PAGINA_FEED): PaginaComentarios
     suspend fun comentar(id: String, postId: String, texto: String)
+    /** Responde a um comentário (a resposta vai sempre para o comentário de origem). */
+    suspend fun responder(id: String, postId: String, texto: String, respostaA: String) { throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA) }
+    suspend fun respostas(comentarioId: String, cursor: CursorFeed?, tamanho: Int = TAMANHO_PAGINA_FEED): PaginaComentarios = PaginaComentarios(emptyList(), null)
     suspend fun removerComentario(id: String)
     suspend fun editarPost(id: String, texto: String)
     suspend fun removerPost(id: String)

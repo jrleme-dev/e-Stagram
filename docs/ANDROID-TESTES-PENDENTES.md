@@ -65,3 +65,12 @@ Precisa de duas contas que se sigam mutuamente (A segue B e B segue A). Um apare
 - [ ] Post com várias fotos: deslizar troca de foto ("2 de 4"); pinça e toque duplo ampliam; ampliada, arrastar move a foto; botão X e botão Voltar fecham.
 - [ ] Publicar: botões "Câmera" e "Galeria". Câmera tira a foto e ela entra na lista; Galeria permite escolher até 4; cancelar a câmera não deixa nada.
 - [ ] Publicar e Enviar comentário mostram o indicador girando e o texto "Publicando…/Enviando" enquanto rodam; o botão fica travado.
+
+## Ticket 23: responder comentário
+**Antes de testar:** a migration `20261216150000` e `20261216150100` precisa estar no banco usado pelo app. Ela só foi escrita e ainda **não foi aplicada em nenhum banco** (o dev não está acessível a mim; a produção só mexo quando você mandar). Sem ela, "Responder" mostra erro e o restante continua funcionando.
+- [ ] Em cada comentário há "Responder"; ao tocar, aparece "Respondendo a @usuario" acima da caixa, com "Cancelar".
+- [ ] Enviar a resposta: ela aparece recuada embaixo do comentário, com "Ocultar respostas" / "Ver N respostas".
+- [ ] Responder a uma resposta: entra na mesma lista, sob o comentário de origem.
+- [ ] A pessoa respondida recebe a notificação "respondeu ao seu comentário"; tocar abre o post.
+- [ ] Excluir uma resposta (a sua) e excluir um comentário com respostas (as respostas somem junto; o número de comentários do post diminui).
+- [ ] Denunciar uma resposta de outra pessoa.

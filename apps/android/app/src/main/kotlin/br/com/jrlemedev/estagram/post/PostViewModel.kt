@@ -24,6 +24,11 @@ data class EstadoPost(
     val carregando: Boolean = false,
     val carregouUmaVez: Boolean = false,
     val enviando: Boolean = false,
+    /** Respostas já carregadas, por comentário de origem. */
+    val respostas: Map<String, List<ComentarioApp>> = emptyMap(),
+    val respostasProximo: Map<String, CursorFeed> = emptyMap(),
+    val abertos: Set<String> = emptySet(),
+    val carregandoRespostas: Set<String> = emptySet(),
     val erro: String? = null,
     val aviso: String? = null,
 )
@@ -76,7 +81,10 @@ class PostViewModel(
     }
 
     /** Envia um comentário. [aoEnviar] roda só se o servidor aceitou (a tela limpa o campo). */
-    fun comentar(bruto: String, aoEnviar: () -> Unit) {
+    fun comentar(bruto: String, aoEnviar: () -> Unit) = comentar(bruto, null, aoEnviar)
+
+    /** Com [respondendo], a resposta entra na lista de respostas do comentário de origem. */
+    fun comentar(bruto: String, respondendo: ComentarioApp?, aoEnviar: () -> Unit) {
         val texto = bruto.trim()
         if (_estado.value.enviando) return
         if (!Validacao.textoComentario(texto)) {
@@ -87,9 +95,21 @@ class PostViewModel(
         _estado.update { it.copy(enviando = true, aviso = null) }
         viewModelScope.launch {
             try {
-                fonte.comentar(id, postId, texto)
                 val novo = ComentarioApp(id, texto, agoraIso(), eu.id, eu.usuario, eu.nome, ehMeu = true)
-                _estado.update { it.copy(comentarios = it.comentarios + novo, enviando = false) }
+                if (respondendo == null) {
+                    fonte.comentar(id, postId, texto)
+                    _estado.update { it.copy(comentarios = it.comentarios + novo, enviando = false) }
+                } else {
+                    fonte.responder(id, postId, texto, respondendo.id)
+                    val raiz = raizDe(respondendo.id)
+                    _estado.update { e ->
+                        e.copy(
+                            enviando = false, abertos = e.abertos + raiz,
+                            comentarios = e.comentarios.map { if (it.id == raiz) it.copy(respostas = it.respostas + 1) else it },
+                            respostas = e.respostas + (raiz to (e.respostas[raiz].orEmpty() + novo)),
+                        )
+                    }
+                }
                 aoMudarContagem(+1)
                 aoEnviar()
             } catch (e: ErroApi) {
@@ -99,12 +119,66 @@ class PostViewModel(
         }
     }
 
+    /** Comentário de primeiro nível ao qual [id] pertence (o próprio, se já for de primeiro nível). */
+    private fun raizDe(id: String): String =
+        _estado.value.respostas.entries.firstOrNull { (_, lista) -> lista.any { it.id == id } }?.key ?: id
+
+    /** Abre ou fecha as respostas de um comentário; na primeira abertura, busca a primeira página. */
+    fun alternarRespostas(id: String) {
+        val e = _estado.value
+        if (id in e.abertos) { _estado.update { it.copy(abertos = it.abertos - id) }; return }
+        _estado.update { it.copy(abertos = it.abertos + id) }
+        if (e.respostas[id] == null) carregarRespostas(id, null)
+    }
+
+    fun maisRespostas(id: String) {
+        val cursor = _estado.value.respostasProximo[id] ?: return
+        carregarRespostas(id, cursor)
+    }
+
+    private fun carregarRespostas(id: String, cursor: CursorFeed?) {
+        if (id in _estado.value.carregandoRespostas) return
+        _estado.update { it.copy(carregandoRespostas = it.carregandoRespostas + id) }
+        viewModelScope.launch {
+            try {
+                val p = fonte.respostas(id, cursor)
+                _estado.update { e ->
+                    val base = if (cursor == null) emptyList() else e.respostas[id].orEmpty()
+                    val vistos = base.mapTo(HashSet()) { it.id }
+                    e.copy(
+                        respostas = e.respostas + (id to (base + p.comentarios.filter { it.id !in vistos })),
+                        respostasProximo = if (p.proximo != null) e.respostasProximo + (id to p.proximo) else e.respostasProximo - id,
+                        carregandoRespostas = e.carregandoRespostas - id,
+                    )
+                }
+            } catch (e: ErroApi) {
+                expirou(e)
+                _estado.update { it.copy(carregandoRespostas = it.carregandoRespostas - id, abertos = it.abertos - id, aviso = Mensagens.dePost(e)) }
+            }
+        }
+    }
+
     fun apagar(id: String) {
         viewModelScope.launch {
             try {
                 fonte.removerComentario(id)
-                _estado.update { e -> e.copy(comentarios = e.comentarios.filter { it.id != id }, aviso = "Comentário excluído.") }
-                aoMudarContagem(-1)
+                // Apagar um comentário leva as respostas junto (o banco faz o mesmo): o contador do post cai por todas.
+                val removidos = 1 + (_estado.value.comentarios.firstOrNull { it.id == id }?.respostas ?: 0)
+                _estado.update { e ->
+                    val raiz = raizDe(id)
+                    if (raiz == id) {
+                        e.copy(
+                            comentarios = e.comentarios.filter { it.id != id }, respostas = e.respostas - id,
+                            respostasProximo = e.respostasProximo - id, abertos = e.abertos - id, aviso = "Comentário excluído.",
+                        )
+                    } else {
+                        e.copy(
+                            comentarios = e.comentarios.map { if (it.id == raiz) it.copy(respostas = (it.respostas - 1).coerceAtLeast(0)) else it },
+                            respostas = e.respostas + (raiz to e.respostas[raiz].orEmpty().filter { it.id != id }), aviso = "Comentário excluído.",
+                        )
+                    }
+                }
+                aoMudarContagem(-removidos)
             } catch (e: ErroApi) {
                 expirou(e)
                 _estado.update { it.copy(aviso = Mensagens.dePost(e)) }

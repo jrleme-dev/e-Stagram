@@ -194,6 +194,27 @@ class SupabaseApi(
         rpc("comentar", buildJsonObject { put("p_id", idValido(id)); put("p_post_id", idValido(postId)); put("p_texto", texto) })
     }
 
+    override suspend fun responder(id: String, postId: String, texto: String, respostaA: String) {
+        rpc("comentar", buildJsonObject {
+            put("p_id", idValido(id)); put("p_post_id", idValido(postId)); put("p_texto", texto); put("p_resposta_a", idValido(respostaA))
+        })
+    }
+
+    override suspend fun respostas(comentarioId: String, cursor: CursorFeed?, tamanho: Int): PaginaComentarios {
+        val corpo = buildJsonObject {
+            put("p_comentario_id", idValido(comentarioId))
+            if (cursor != null) {
+                put("p_cursor_em", JsonPrimitive(cursor.criadoEm))
+                put("p_cursor_id", JsonPrimitive(cursor.id))
+            }
+            put("p_limite", tamanho + 1)
+        }
+        val linhas = decodificar(ListSerializer(ComentarioApp.serializer()), rpc("listar_respostas", corpo))
+        val pagina = linhas.take(tamanho)
+        val ultimo = pagina.lastOrNull()
+        return PaginaComentarios(pagina, if (linhas.size > tamanho && ultimo != null) CursorFeed(ultimo.criadoEm, ultimo.id) else null)
+    }
+
     override suspend fun removerComentario(id: String) {
         rpc("remover_comentario", buildJsonObject { put("p_id", idValido(id)) })
     }
