@@ -113,3 +113,7 @@ Abra pelo avatar no topo > "Configurações" ou pela aba Perfil > "Configuraçõ
 - [ ] "Criar e usar" insere a figurinha no comentário com o selo 🔊.
 - [ ] O som só toca ao tocar na figurinha (nunca sozinho) e um som interrompe o anterior.
 - [ ] Web: em `/post/:id` o navegador pede o microfone; som toca só ao clique.
+
+## Modo manutenção
+- [ ] Com `MANUTENCAO=1` publicada na Vercel, abrir o app: aparece a tela animada (engrenagens e pontos).
+- [ ] Remover a variável e redeployar: em até 30 s o app volta ao normal sem reabrir.

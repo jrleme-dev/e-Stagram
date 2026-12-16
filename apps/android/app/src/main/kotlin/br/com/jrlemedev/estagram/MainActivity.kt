@@ -68,6 +68,20 @@ private fun Raiz(api: SupabaseApi, boasVindas: BoasVindasPrefs, acesso: Preferen
     val estado by sessao.estado.collectAsState()
     // Saiu da conta: as imagens que estavam na memória vão embora junto.
     androidx.compose.runtime.LaunchedEffect(estado is EstadoSessao.Deslogado) { if (estado is EstadoSessao.Deslogado) imagens.limpar() }
+    // Manutenção: o endereço público de estado responde 503 enquanto o servidor está sendo atualizado.
+    val status = androidx.compose.runtime.remember { br.com.jrlemedev.estagram.rede.StatusServico(BuildConfig.STATUS_URL) }
+    var emManutencao by androidx.compose.runtime.remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(estado is EstadoSessao.SemConexao || emManutencao) {
+        // Ao abrir e ao cair em "sem conexão" confere uma vez; em manutenção, confere a cada 30 s até voltar.
+        do {
+            emManutencao = status.emManutencao()
+            if (emManutencao) kotlinx.coroutines.delay(30_000)
+        } while (emManutencao)
+    }
+    if (emManutencao) {
+        Box(Modifier.fillMaxSize().background(LocalCores.current.bgCanvas)) { br.com.jrlemedev.estagram.ui.TelaManutencao() }
+        return
+    }
     // Primeira abertura: boas-vindas antes de tudo. Depois, só quando a pessoa pede (botão no feed).
     var mostrarBoasVindas by rememberSaveable { mutableStateOf(!boasVindas.jaViu()) }
     if (mostrarBoasVindas) {

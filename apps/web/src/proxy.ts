@@ -11,7 +11,19 @@ function ehPrevia(caminho: string): boolean {
   return PREVIA_LIGADA && ROTAS_PREVIA.some((r) => caminho === r || caminho.startsWith(r + "/"));
 }
 
+// Modo manutenção: com MANUTENCAO=1 (variável de servidor na Vercel) todo o site mostra a tela animada, com status 503.
+const MANUTENCAO = process.env.MANUTENCAO === "1";
+
 export async function proxy(request: NextRequest) {
+  if (MANUTENCAO) {
+    const c = request.nextUrl.pathname;
+    const cab = { "Cache-Control": "no-store", "Retry-After": "300" };
+    if (c === "/api/status") return NextResponse.json({ manutencao: true }, { status: 503, headers: cab });
+    const url = request.nextUrl.clone();
+    url.pathname = "/manutencao";
+    url.search = "";
+    return NextResponse.rewrite(url, { status: 503, headers: cab });
+  }
   const nonce = gerarNonce();
   const csp = montarCsp(nonce, process.env.NODE_ENV === "development");
 

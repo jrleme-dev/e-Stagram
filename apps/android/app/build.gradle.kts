@@ -39,6 +39,8 @@ android {
         // Valores públicos (URL e chave publicável do projeto DEV). Nunca colocar service_role aqui.
         buildConfigField("String", "SUPABASE_URL", "\"https://fcobditnjyivfesshxio.supabase.co\"")
         buildConfigField("String", "SUPABASE_CHAVE_PUBLICAVEL", "\"sb_publishable_Hi3PFRjDHiGWa-tX2scaoQ_iiVsbZ0H\"")
+        // Endereço público de estado do serviço (sem dado de conta): responde 503 durante a manutenção.
+        buildConfigField("String", "STATUS_URL", "\"https://e-stagram.vercel.app/api/status\"")
     }
 
     signingConfigs {
