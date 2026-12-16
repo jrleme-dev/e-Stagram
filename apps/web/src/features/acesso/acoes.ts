@@ -72,6 +72,9 @@ export async function cadastrar(_: EstadoForm, fd: FormData): Promise<EstadoForm
     },
   });
   if (error) {
+    if (error.code === "over_email_send_rate_limit" || error.code === "over_request_rate_limit") {
+      return { erro: "Muitas tentativas de cadastro em pouco tempo. Aguarde alguns minutos e tente de novo; se continuar, avise o operador.", campos };
+    }
     if (error.code === "weak_password") return { erro: "Senha fraca demais. Use uma senha mais longa e menos comum.", campos };
     return { erro: "Não foi possível criar a conta. Confira os dados ou peça um novo convite.", campos };
   }

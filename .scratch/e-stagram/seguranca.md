@@ -315,3 +315,9 @@ Pendente (só pelo painel, dono): SMTP, modelo "Reset Password", Site URL, MFA T
 - **Abuso (5)**: botões travados durante o envio (sem duplo toque); comentários paginados; limites de ações no banco (`limite_acoes`, `limite_comentarios`, `limite_denuncias`) com mensagem própria.
 - **Acessibilidade**: alvos de toque ≥ 48dp, rótulos semânticos, diálogos com botão de cancelar.
 - **Residuais**: layout e gestos ainda não vistos em aparelho (sem emulador aqui); a lista de comentários não é salva para o modo offline (só o feed).
+
+## Cadastro bloqueado por limite de e-mail do Auth (16/12/2026, produção)
+- **Fato**: `POST /signup` devolveu 429 `over_email_send_rate_limit` repetidas vezes. Com "Confirm email" ligado e sem SMTP próprio, o Supabase envia no máximo poucos e-mails por hora; a cota acabou e nenhum cadastro novo passa (o convite fica intacto, pois nada é gravado).
+- **Correção imediata (dono, painel)**: desligar "Confirm email" até existir SMTP próprio; depois, SMTP (Resend/Brevo etc.) e religar.
+- **Código**: o formulário agora mostra mensagem própria para esse erro, em vez de "não foi possível criar a conta".
+- **Observação (severidade baixa)**: houve tentativas de `/signup` com e-mails sem convite (nenhum usuário foi criado: o gatilho `cadastro_validar` segue barrando). Cada tentativa gasta cota de e-mail, então o Auth direto pode ser usado para esgotar a cota; o SMTP próprio e o limite por IP do Auth reduzem isso. Acompanhar nos logs de Auth.
