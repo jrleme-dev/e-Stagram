@@ -90,7 +90,7 @@ Abra pelo avatar no topo > "Configurações" ou pela aba Perfil > "Configuraçõ
 - [ ] Um toque só na imagem continua ampliando (agora com uma pequena espera para saber se vem o segundo toque).
 - [ ] Na web, o mesmo: dois cliques na imagem curtem; um clique amplia.
 
-## Ticket 27: reações (depende da migration `20261216170000_reacoes.sql`, ainda não aplicada)
+## Ticket 27: reações (migration aplicada em produção; deploy do web na Vercel necessário)
 - [ ] Toque no coração do post: reage com ❤️; toque de novo tira. Toque longo abre as 6 reações; escolher outra troca; escolher a mesma tira.
 - [ ] O número total não muda ao trocar de reação; ao lado aparecem até 3 reações mais usadas com a quantidade.
 - [ ] Duplo toque na imagem só reage com ❤️ se você ainda não reagiu (não troca nem tira).

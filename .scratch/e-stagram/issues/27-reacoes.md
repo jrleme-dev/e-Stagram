@@ -11,4 +11,4 @@ Pedido do dono (16/12/2026): trocar o "curtir" por reações, em posts e coment�
 - Web: botão principal (❤️ liga/desliga), seta ao lado abre o seletor, resumo das mais usadas. Android: toque curte, toque longo abre o seletor.
 
 ## Migration
-`20261216170000_reacoes.sql` + `supabase/tests/reacoes.test.sql`. **Não aplicada em lugar nenhum**: o projeto dev não está acessível e produção só com ordem expressa do dono.
+`20261216170000_reacoes.sql` + `supabase/tests/reacoes.test.sql`. **Aplicada em PRODUÇÃO em 16/12/2026 por ordem expressa do dono**, sem rodar antes os testes SQL (dev inacessível). Advisors: só os avisos esperados (RLS sem política por desenho; funções definer só para authenticated). `supabase/tests/reacoes.test.sql` segue pendente de execução no dev.
