@@ -20,7 +20,13 @@ export default async function Entrar({ searchParams }: PageProps<"/entrar">) {
     <>
       <LimparOffline />
       <h1 className={s.titulo}>Entrar</h1>
-      {um(sp.criada) ? <Banner>Conta criada. Entre com seu e-mail e senha.</Banner> : null}
+      {um(sp.criada) ? (
+        <Banner>
+          {um(sp.confirmar)
+            ? "Conta criada. Aguardando validação do e-mail: confirme o endereço pela mensagem que enviamos e depois entre."
+            : "Conta criada. Entre com seu e-mail e senha."}
+        </Banner>
+      ) : null}
       {um(sp.senha_alterada) ? <Banner>Senha alterada. Entre com a senha nova.</Banner> : null}
       {um(sp.excluida) ? <Banner>Sua conta foi excluída por completo. Obrigado por ter participado.</Banner> : null}
       {um(sp.motivo) === "indisponivel" ? (

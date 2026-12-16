@@ -23,7 +23,14 @@ export async function entrar(_: EstadoForm, fd: FormData): Promise<EstadoForm> {
 
   const supabase = await criarClienteServidor();
   const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
-  if (error) return generico;
+  if (error) {
+    // O Auth só devolve este código depois de conferir a senha: quem vê a mensagem já provou que a conta é sua,
+    // então não revela se um e-mail alheio existe.
+    if (error.code === "email_not_confirmed") {
+      return { erro: "Aguardando validação do e-mail. Abra a mensagem que enviamos para você e confirme o endereço antes de entrar.", campos: { email } };
+    }
+    return generico;
+  }
   redirect(proxima);
 }
 
@@ -68,7 +75,8 @@ export async function cadastrar(_: EstadoForm, fd: FormData): Promise<EstadoForm
     if (error.code === "weak_password") return { erro: "Senha fraca demais. Use uma senha mais longa e menos comum.", campos };
     return { erro: "Não foi possível criar a conta. Confira os dados ou peça um novo convite.", campos };
   }
-  if (!data.session) redirect("/entrar?criada=1");
+  // Sem sessão = o projeto exige confirmar o e-mail antes do primeiro acesso.
+  if (!data.session) redirect("/entrar?criada=1&confirmar=1");
   redirect("/");
 }
 
