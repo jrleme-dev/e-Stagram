@@ -105,10 +105,11 @@ begin
   perform public.comentar(v_r2, v_p1, 'Bob responde à Cris', v_r1);
   perform teste.voltar();
   perform teste.ok((select resposta_a = v_c1 from public.comentario where id = v_r2), 'resposta de resposta vai para a raiz');
-  -- Comportamento atual (aprovado e em produção): a resposta é anexada à RAIZ e o aviso vai para o autor da raiz;
-  -- quem escreveu a resposta intermediária (Cris) não recebe aviso. Se o dono quiser avisar também o autor da resposta, é nova migration.
-  perform teste.ok((select count(*) = 0 from public.notificacao where destinatario_id = v_cris and tipo = 'resposta' and ator_id = v_bob),
-                   'autora da resposta intermediária não é notificada (só o autor da raiz)');
+  -- Responder a uma resposta: o aviso vai para o autor da resposta respondida (Cris) E para o autor da raiz (Bob, que é quem
+  -- respondeu, então não se avisa a si mesmo). Migration 20261216260000 (pedido do dono em 16/12/2026).
+  perform teste.ok((select count(*) = 1 from public.notificacao where destinatario_id = v_cris and tipo = 'resposta' and ator_id = v_bob and comentario_id = v_r2),
+                   'autora da resposta respondida é notificada');
+  perform teste.ok((select em_resposta_a = v_r1 from public.comentario where id = v_r2), 'guarda o comentário realmente respondido');
 
   -- Quando o autor do post é o mesmo do comentário respondido: só uma notificação (resposta).
   perform teste.como(v_ana);
@@ -120,6 +121,10 @@ begin
   perform teste.ok((select count(*) = 0 from public.notificacao where destinatario_id = v_ana and tipo = 'comentario' and lida_em is null and comentario_id in
                      (select id from public.comentario where resposta_a = v_c1 and autor_id = v_cris and texto like 'Cris responde%')),
                    'quem é autor do post e do comentário respondido não recebe duas notificações');
+  perform teste.ok((select count(*) = 1 from public.notificacao where destinatario_id = v_ana and tipo = 'resposta' and ator_id = v_cris),
+                   'Ana (autora do post e da resposta respondida) recebe um aviso de resposta');
+  perform teste.ok((select count(*) = 1 from public.notificacao where destinatario_id = v_bob and tipo = 'resposta' and ator_id = v_cris),
+                   'no máximo um aviso de resposta não lido por par (Cris -> Bob), mesmo com duas respostas');
 
   -- Responder a si mesmo não notifica.
   perform teste.como(v_bob);

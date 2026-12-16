@@ -106,7 +106,7 @@ begin
   perform teste.como(v_cris);
   perform teste.ok(public.reagir_post(v_p1, 'fogo') = 2, 'segunda pessoa soma');
   perform teste.erro(format($q$select public.reagir_post(%L, 'invalida')$q$, v_p1), 'reacao_invalida');
-  perform teste.erro(format($q$select public.reagir_post(%L, null)$q$, v_p1), 'reacao_invalida|violates not-null');  -- hoje cai no NOT NULL (reacao_ok(null) é nulo); ver seguranca.md, ticket 27
+  perform teste.erro(format($q$select public.reagir_post(%L, null)$q$, v_p1), 'reacao_invalida');  -- reação nula é inválida (migration 20261216250000)
   perform teste.erro($$select public.reagir_post(gen_random_uuid(), 'riso')$$, 'post_nao_encontrado');
   perform teste.ok((select count(*) = 2 from public.reacoes_de_posts(array[v_p1])), 'duas reações distintas');
   perform teste.ok((select minha from public.reacoes_de_posts(array[v_p1]) where reacao = 'fogo'), 'minha = fogo');
