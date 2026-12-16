@@ -407,3 +407,7 @@ Pendente (só pelo painel, dono): SMTP, modelo "Reset Password", Site URL, MFA T
 - Correção: `20261216200000_figurinha_grants.sql` (SELECT só nas colunas usadas; hash/bytes/removido_por fechados). Teste de regressão em `figurinhas.test.sql`.
 - Lição: toda policy de Storage que consulta tabela exige conferir `has_table_privilege`/SELECT do papel; testar leitura de TODOS os buckets após migration de Storage.
 - Aplicada em produção em 16/12/2026 por ordem do dono, com a manutenção ligada. Conferido como membro: Storage lê posts (9) e avatares (6); `hash` segue com permission denied.
+
+## Ticket 30 — upload de figurinha
+- Causa e correção em `issues/30-figurinha-upload.md`. Exposição nova: o dono lê só o que ele mesmo enviou (owner_id = auth.uid()); figurinha removida pelo admin deixa de ser legível também para o dono; os demais membros seguem lendo só o registrado e não removido.
+- Residual (baixo): arquivo enviado e nunca registrado fica órfão no bucket até o dono removê-lo (a policy de DELETE permite); falta rotina de limpeza de órfãos.

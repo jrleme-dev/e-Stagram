@@ -173,6 +173,17 @@ begin
   perform teste.ok(teste.contar('select 1 from storage.objects where bucket_id = ''posts''') >= 0, 'storage.objects legível para membro');
   perform teste.erro('select hash from public.figurinha', 'permission denied');
   perform teste.voltar();
+
+  -- Regressão (upload): o dono lê o próprio arquivo ainda não registrado; outro membro e anônimo não.
+  insert into storage.objects (bucket_id, name, owner_id, metadata) values
+    ('figurinhas', repeat('e', 64) || '.webp', v_ana::text, '{"size": 1000}'::jsonb);
+  perform teste.como(v_ana);
+  perform teste.ok(teste.contar(format('select 1 from storage.objects where bucket_id = ''figurinhas'' and name = %L', repeat('e', 64) || '.webp')) = 1,
+    'dono lê o próprio upload antes do registro');
+  perform teste.voltar();
+  perform teste.como_anonimo();
+  perform teste.ok(teste.contar('select 1 from storage.objects where bucket_id = ''figurinhas''') = 0, 'anônimo não lê figurinhas');
+  perform teste.voltar();
 end
 $teste$;
 
