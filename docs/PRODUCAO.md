@@ -1,6 +1,6 @@
 # Checklist de produção (antes do primeiro convite real)
 
-Este roteiro é do **dono**: assinatura, cobrança e criação do projeto de produção são ações que só você faz. O desenvolvimento só aplica algo em produção quando você pede. O projeto `fcobditnjyivfesshxio` é **dev** e continua só para teste. A **produção** é `nmgeoffslepvnayrqypt` (São Paulo): em 16/12/2026 recebeu as 25 migrations, os advisors foram conferidos, os baldes `posts`, `instants` e `avatares` (privados), as Edge Functions `limpar-instants` e `enviar-push` (Verify JWT desligado), as URLs e tokens no Vault, as chaves VAPID e o cron `limpar-instants` (a cada 15 min). Falta, só pelo painel: SMTP, modelo de e-mail, Site URL, MFA, cadastro público desligado, variáveis da Vercel e o primeiro admin.
+Este roteiro é do **dono**: assinatura, cobrança e criação do projeto de produção são ações que só você faz. O desenvolvimento só aplica algo em produção quando você pede. O projeto `fcobditnjyivfesshxio` é **dev** e continua só para teste. A **produção** é `nmgeoffslepvnayrqypt` (São Paulo): em 16/12/2026 recebeu as 25 migrations, os advisors foram conferidos, os baldes `posts`, `instants` e `avatares` (privados), as Edge Functions `limpar-instants` e `enviar-push` (Verify JWT desligado), as URLs e tokens no Vault, as chaves VAPID e o cron `limpar-instants` (a cada 15 min). Falta, só pelo painel: SMTP, modelo de e-mail, Site URL, MFA, variáveis da Vercel e o primeiro admin.
 
 Marque cada item. Se algo falhar, não convide ninguém até resolver.
 
@@ -26,7 +26,7 @@ Marque cada item. Se algo falhar, não convide ninguém até resolver.
 
 Seguir `docs/SUPABASE-CONFIG.md` e conferir:
 
-- [ ] E-mail e senha ligados; todos os outros provedores e *Anonymous sign-ins* desligados.
+- [ ] E-mail e senha ligados; todos os outros provedores e *Anonymous sign-ins* desligados. **Mantenha *Allow new users to sign up* LIGADO**: o cadastro por convite usa `auth.signUp`; quem bloqueia cadastro sem convite é o gatilho do banco (`cadastro_validar`).
 - [ ] **MFA TOTP** ligado (enroll e verify). Sem isso o admin não chega ao 2FA.
 - [ ] **Site URL** e **Redirect URLs** só com o domínio de produção (sem `localhost` e sem curingas amplos).
 - [ ] **Proteção contra senha vazada** ligada (só Pro).
