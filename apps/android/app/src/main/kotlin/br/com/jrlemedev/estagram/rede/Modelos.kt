@@ -367,3 +367,43 @@ interface FonteConfiguracoes {
     suspend fun silenciados(): List<Silenciado>
     suspend fun desilenciar(usuario: String)
 }
+
+/** Quem reagiu a um post ou comentário (a lista que o banco devolve a membros ativos). */
+@Serializable
+data class PessoaReacao(
+    @SerialName("perfil_id") val perfilId: String,
+    val usuario: String,
+    val nome: String,
+    val reacao: String,
+    val eu: Boolean = false,
+)
+
+enum class TipoTicket(val valorApi: String, val rotulo: String) {
+    SUGESTAO("sugestao", "Sugestão"),
+    BUG("bug", "Problema");
+
+    companion object { fun de(v: String?) = entries.firstOrNull { it.valorApi == v } }
+}
+
+/** Um aviso (sugestão ou problema) que a própria pessoa enviou, com a situação e a resposta da administração. */
+@Serializable
+data class MeuTicket(
+    val id: String,
+    val tipo: String,
+    val titulo: String,
+    val status: String,
+    @SerialName("nota_admin") val notaAdmin: String? = null,
+    @SerialName("criado_em") val criadoEm: String,
+)
+
+/** Sugestões e problemas, quem reagiu e presença online. Permissão, limites e estado são decididos no banco. */
+interface FonteSocial {
+    suspend fun quemReagiu(tipo: String, id: String): List<PessoaReacao>
+    suspend fun abrirTicket(tipo: TipoTicket, titulo: String, descricao: String, pagina: String?)
+    suspend fun meusTickets(): List<MeuTicket>
+    suspend fun registrarPresenca()
+    /** Dos ids pedidos (até 100), quais estão online agora. */
+    suspend fun presencasOnline(ids: List<String>): Set<String>
+    suspend fun minhaConfigPresenca(): Boolean
+    suspend fun definirMostrarPresenca(mostrar: Boolean)
+}

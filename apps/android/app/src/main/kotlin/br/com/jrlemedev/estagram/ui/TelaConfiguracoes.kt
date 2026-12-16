@@ -137,6 +137,9 @@ fun TelaConfiguracoes(modelo: ConfiguracoesViewModel, aoVoltar: () -> Unit) {
                             }
                         }
 
+                        Secao("Status online")
+                        ConfigPresenca()
+
                         Secao("Segurança e conta")
                         Text(
                             "Verificação em duas etapas (2FA), exportação e exclusão da conta ficam na versão web do e-Stagram.",

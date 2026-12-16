@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
@@ -41,15 +42,17 @@ import br.com.jrlemedev.estagram.rede.ResumoReacoes
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun BotaoReacao(resumo: ResumoReacoes, aoAlternar: () -> Unit, aoEscolher: (Reacao) -> Unit) {
+fun BotaoReacao(resumo: ResumoReacoes, aoAlternar: () -> Unit, aoEscolher: (Reacao) -> Unit, alvo: Pair<String, String>? = null) {
     val c = LocalCores.current
     var aberto by remember { mutableStateOf(false) }
+    var verQuem by remember { mutableStateOf(false) }
     val minha = Reacao.de(resumo.minha)
     val descricao = buildString {
         append(if (minha != null) "Sua reação: ${minha.rotulo}. " else "Sem reação sua. ")
         append("${resumo.total} reações")
         if (resumo.contagens.isNotEmpty()) append(": " + resumo.contagens.joinToString(", ") { "${it.qtd} ${Reacao.de(it.codigo)?.rotulo ?: "reação"}" })
     }
+    Row(verticalAlignment = Alignment.CenterVertically) {
     Box {
         Row(
             Modifier.heightIn(min = EstagramBrand.targetDp.dp).clip(RoundedCornerShape(EstagramRadius.sm.dp))
@@ -74,14 +77,6 @@ fun BotaoReacao(resumo: ResumoReacoes, aoAlternar: () -> Unit, aoEscolher: (Reac
             }
             Spacer(Modifier.width(EstagramSpacing.s2.dp))
             Text("${resumo.total}", color = c.textSecondary, style = MaterialTheme.typography.bodyMedium)
-            if (resumo.contagens.isNotEmpty()) {
-                Spacer(Modifier.width(EstagramSpacing.s2.dp))
-                // Até 3 reações mais usadas, só como resumo visual (o texto de acessibilidade está na descrição).
-                Text(
-                    resumo.contagens.take(3).joinToString(" ") { "${Reacao.de(it.codigo)?.emoji.orEmpty()}${it.qtd}" },
-                    color = c.textSecondary, style = MaterialTheme.typography.bodySmall,
-                )
-            }
         }
         DropdownMenu(expanded = aberto, onDismissRequest = { aberto = false }) {
             Row(Modifier.padding(horizontal = EstagramSpacing.s2.dp), horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s1.dp)) {
@@ -96,4 +91,17 @@ fun BotaoReacao(resumo: ResumoReacoes, aoAlternar: () -> Unit, aoEscolher: (Reac
             }
         }
     }
+    if (resumo.contagens.isNotEmpty()) {
+        // Até 3 reações mais usadas. Com alvo, o toque abre "Quem reagiu"; sem alvo (prévia), é só um resumo visual.
+        val textoResumo = resumo.contagens.take(3).joinToString(" ") { "${Reacao.de(it.codigo)?.emoji.orEmpty()}${it.qtd}" }
+        val base = Modifier.heightIn(min = EstagramBrand.targetDp.dp).clip(RoundedCornerShape(EstagramRadius.sm.dp))
+        Text(
+            textoResumo, color = c.textSecondary, style = MaterialTheme.typography.bodySmall,
+            modifier = (if (alvo != null) base.combinedClickable(role = Role.Button, onClickLabel = "Ver quem reagiu", onClick = { verQuem = true }) else base)
+                .padding(horizontal = EstagramSpacing.s2.dp).wrapContentHeight(Alignment.CenterVertically)
+                .semantics { contentDescription = if (alvo != null) "Ver quem reagiu: $descricao" else descricao },
+        )
+    }
+    }
+    if (verQuem && alvo != null) DialogoQuemReagiu(alvo.first, alvo.second) { verQuem = false }
 }

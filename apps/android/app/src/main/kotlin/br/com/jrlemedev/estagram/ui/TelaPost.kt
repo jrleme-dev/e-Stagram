@@ -177,7 +177,7 @@ private fun LinhaComentario(
         Modifier.fillMaxWidth().background(c.bgSurface, RoundedCornerShape(EstagramRadius.md.dp)).padding(EstagramSpacing.s3.dp),
         verticalAlignment = Alignment.Top,
     ) {
-        AvatarIniciais(cm.autorNome, 32.dp)
+        AvatarIniciais(cm.autorNome, 32.dp, cm.autorId)
         Spacer(Modifier.width(EstagramSpacing.s3.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s1.dp)) {
             Text("@${cm.autorUsuario} · ${Tempo.relativo(cm.criadoEm, agora)}", style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
@@ -188,7 +188,7 @@ private fun LinhaComentario(
                 else Text("Figurinha removida", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp), verticalAlignment = Alignment.CenterVertically) {
-                BotaoReacao(resumo = cm.resumo, aoAlternar = aoAlternarReacao, aoEscolher = aoEscolherReacao)
+                BotaoReacao(resumo = cm.resumo, aoAlternar = aoAlternarReacao, aoEscolher = aoEscolherReacao, alvo = "comentario" to cm.id)
                 TextButton(onClick = aoResponder, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp)) { Text("Responder") }
                 if (cm.ehMeu) {
                     TextButton(onClick = aoExcluir, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp)) { Text("Excluir", color = c.statusError) }

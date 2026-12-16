@@ -56,13 +56,17 @@ fun iniciais(nome: String): String {
 
 /** Avatar de iniciais sobre o degradê da marca (a foto de perfil ainda não vem para o app). Decorativo. */
 @Composable
-fun AvatarIniciais(nome: String, tamanho: Dp = 40.dp) {
+fun AvatarIniciais(nome: String, tamanho: Dp = 40.dp, perfilId: String? = null) {
     val c = LocalCores.current
-    Box(
-        Modifier.size(tamanho).clip(CircleShape).background(Brush.linearGradient(c.marca)).clearAndSetSemantics { },
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(iniciais(nome), color = c.actionOnPrimary, fontWeight = FontWeight.Bold, fontSize = (tamanho.value * 0.38f).sp)
+    Box {
+        Box(
+            Modifier.size(tamanho).clip(CircleShape).background(Brush.linearGradient(c.marca)).clearAndSetSemantics { },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(iniciais(nome), color = c.actionOnPrimary, fontWeight = FontWeight.Bold, fontSize = (tamanho.value * 0.38f).sp)
+        }
+        // Com o id do perfil (e dentro da área de membros), mostra a bolinha de online/offline.
+        if (perfilId != null) BoxScopeBolinha(perfilId, Modifier.align(Alignment.BottomEnd))
     }
 }
 

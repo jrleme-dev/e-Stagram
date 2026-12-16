@@ -112,7 +112,7 @@ fun TelaPerfil(
 private fun Cabecalho(p: PerfilCompleto, aoSeguir: () -> Unit, aoLista: (TipoLista) -> Unit) {
     val c = LocalCores.current
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp)) {
-        AvatarIniciais(p.perfil.nome, 80.dp)
+        AvatarIniciais(p.perfil.nome, 80.dp, p.perfil.id)
         Text(p.perfil.nome, style = MaterialTheme.typography.headlineSmall, color = c.textPrimary, modifier = Modifier.semantics { heading() })
         Text("@${p.perfil.usuario}", color = c.textSecondary)
         val detalhe = listOfNotNull(p.perfil.cargo?.takeIf { it.isNotBlank() }, p.perfil.setor?.takeIf { it.isNotBlank() }).joinToString(" · ")

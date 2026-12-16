@@ -66,10 +66,25 @@ class FabricaModelos(
     val notificacoes: NotificacoesViewModel,
     val instants: InstantsViewModel,
     val configuracoes: @Composable () -> br.com.jrlemedev.estagram.configuracoes.ConfiguracoesViewModel,
+    val social: br.com.jrlemedev.estagram.rede.FonteSocial,
 )
 
 @Composable
 fun TelaPrincipal(
+    perfil: PerfilApp, feed: FeedViewModel, imagens: CarregadorImagens, modelos: FabricaModelos,
+    aoSair: () -> Unit, aoVerBoasVindas: () -> Unit,
+) {
+    val presenca = remember(modelos.social) { PresencaApp(modelos.social) }
+    // Um batimento e uma consulta a cada 45 s, só com o app visível (o banco só grava se passaram 20 s do último).
+    EnquantoVisivel(presenca) { while (true) { presenca.batimento(); presenca.atualizar(); kotlinx.coroutines.delay(45_000) } }
+    LaunchedEffect(presenca.registros) { kotlinx.coroutines.delay(300); presenca.atualizar() }
+    androidx.compose.runtime.CompositionLocalProvider(LocalSocial provides modelos.social, LocalPresenca provides presenca) {
+        ConteudoPrincipal(perfil, feed, imagens, modelos, aoSair, aoVerBoasVindas)
+    }
+}
+
+@Composable
+private fun ConteudoPrincipal(
     perfil: PerfilApp, feed: FeedViewModel, imagens: CarregadorImagens, modelos: FabricaModelos,
     aoSair: () -> Unit, aoVerBoasVindas: () -> Unit,
 ) {
@@ -89,13 +104,20 @@ fun TelaPrincipal(
     val estadoInstants by instants.estado.collectAsState()
     var instantsAberto by rememberSaveable { mutableStateOf(false) }
     var configAberta by rememberSaveable { mutableStateOf(false) }
+    var avisoAberto by rememberSaveable { mutableStateOf(false) }
+    var avisosAbertos by rememberSaveable { mutableStateOf(false) }
     // Selo da barra: consulta o número a cada 60 s, só com o app visível.
     EnquantoVisivel { while (true) { notif.atualizarContador(); instants.atualizarRecebidos(); kotlinx.coroutines.delay(60_000) } }
     fun abrirPerfil(usuario: String) { aberturas++; listaAberta = null; perfilAberto = usuario }
     val (acoes, janelas) = rememberAcoesDoPost(feed, aoAbrir = { postAberto = it.id }, aoAbrirAutor = { abrirPerfil(it.autorUsuario) })
+    if (avisoAberto) DialogoAviso(pagina = destino.name.lowercase().let { "/$it" }, aoFechar = { avisoAberto = false }, aoEnviado = { avisoAberto = false; feed.avisar("Recebemos seu aviso. Obrigado!") })
     // Instants por cima de tudo (tela cheia, protegida contra captura enquanto um Instant está aberto).
     if (instantsAberto) {
         Box(Modifier.fillMaxSize().background(c.bgCanvas).safeDrawingPadding()) { TelaInstants(instants) { instantsAberto = false } }
+        return
+    }
+    if (avisosAbertos) {
+        Box(Modifier.fillMaxSize().background(c.bgCanvas).safeDrawingPadding()) { TelaMeusAvisos { avisosAbertos = false } }
         return
     }
     if (configAberta) {
@@ -139,7 +161,7 @@ fun TelaPrincipal(
         return
     }
     Column(Modifier.fillMaxSize().background(c.bgCanvas).safeDrawingPadding()) {
-        TopoApp(perfil, estadoInstants.pendentes, { instantsAberto = true }, { configAberta = true }, aoVerBoasVindas, aoSair)
+        TopoApp(perfil, estadoInstants.pendentes, { instantsAberto = true }, { configAberta = true }, { avisoAberto = true }, { avisosAbertos = true }, aoVerBoasVindas, aoSair)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (destino) {
                 Destino.INICIO -> TelaFeed(feed, perfil.nome, imagens, acoes) { destino = Destino.PUBLICAR }
@@ -162,6 +184,8 @@ fun TelaPrincipal(
                     }
                 }
             }
+            // Botão flutuante de sugestão ou problema (fora da tela de publicar, para não cobrir o botão de enviar).
+            if (destino != Destino.PUBLICAR) BotaoFlutuanteAviso(Modifier.align(Alignment.BottomEnd).padding(EstagramSpacing.s3.dp)) { avisoAberto = true }
         }
         SnackbarHost(snack)
         BarraInferior(destino, estadoNotif.naoLidas) { destino = it }
@@ -170,7 +194,7 @@ fun TelaPrincipal(
 }
 
 @Composable
-private fun TopoApp(perfil: PerfilApp, instantsPendentes: Int, aoInstants: () -> Unit, aoConfig: () -> Unit, aoAjuda: () -> Unit, aoSair: () -> Unit) {
+private fun TopoApp(perfil: PerfilApp, instantsPendentes: Int, aoInstants: () -> Unit, aoConfig: () -> Unit, aoAviso: () -> Unit, aoMeusAvisos: () -> Unit, aoAjuda: () -> Unit, aoSair: () -> Unit) {
     val c = LocalCores.current
     var aberto by remember { mutableStateOf(false) }
     Row(
@@ -196,7 +220,7 @@ private fun TopoApp(perfil: PerfilApp, instantsPendentes: Int, aoInstants: () ->
                 Modifier.size(EstagramBrand.targetDp.dp)
                     .clickable(role = Role.Button, onClickLabel = "Abrir o menu da conta de @${perfil.usuario}") { aberto = true },
                 contentAlignment = Alignment.Center,
-            ) { AvatarIniciais(perfil.nome, 36.dp) }
+            ) { AvatarIniciais(perfil.nome, 36.dp, perfil.id) }
             DropdownMenu(expanded = aberto, onDismissRequest = { aberto = false }, containerColor = c.bgSurface) {
                 DropdownMenuItem(
                     text = { Text("@${perfil.usuario}", color = c.textSecondary) }, onClick = { aberto = false }, enabled = false,
@@ -205,6 +229,16 @@ private fun TopoApp(perfil: PerfilApp, instantsPendentes: Int, aoInstants: () ->
                     text = { Text("Configurações", color = c.textPrimary) },
                     leadingIcon = { Icon(Icones.Pessoa, null, tint = c.textSecondary) },
                     onClick = { aberto = false; aoConfig() },
+                )
+                DropdownMenuItem(
+                    text = { Text("Enviar sugestão ou problema", color = c.textPrimary) },
+                    leadingIcon = { Icon(Icones.Info, null, tint = c.textSecondary) },
+                    onClick = { aberto = false; aoAviso() },
+                )
+                DropdownMenuItem(
+                    text = { Text("Meus avisos", color = c.textPrimary) },
+                    leadingIcon = { Icon(Icones.Info, null, tint = c.textSecondary) },
+                    onClick = { aberto = false; aoMeusAvisos() },
                 )
                 DropdownMenuItem(
                     text = { Text("Ajuda", color = c.textPrimary) },

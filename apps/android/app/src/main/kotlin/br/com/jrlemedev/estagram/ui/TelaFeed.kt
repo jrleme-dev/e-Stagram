@@ -181,7 +181,7 @@ fun CartaoPost(p: PostFeed, agora: Instant, imagens: CarregadorImagens, acoes: A
         verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s3.dp),
     ) {
         Row(verticalAlignment = Alignment.Top) {
-            AvatarIniciais(p.autorNome, 40.dp)
+            AvatarIniciais(p.autorNome, 40.dp, p.autorId)
             Spacer(Modifier.width(EstagramSpacing.s3.dp))
             Column(Modifier.weight(1f)) {
                 // Só o @usuário, como na web (o nome fica no perfil).
@@ -210,7 +210,7 @@ fun CartaoPost(p: PostFeed, agora: Instant, imagens: CarregadorImagens, acoes: A
         }
         Row(horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s3.dp), verticalAlignment = Alignment.CenterVertically) {
             BotaoReacao(
-                resumo = p.resumo, aoAlternar = { acoes.aoCurtir(p) }, aoEscolher = { acoes.aoReagir(p, it) },
+                resumo = p.resumo, aoAlternar = { acoes.aoCurtir(p) }, aoEscolher = { acoes.aoReagir(p, it) }, alvo = "post" to p.id,
             )
             BotaoContagem(Icones.Comentario, p.comentarios, c.textSecondary, rotulo = "Ver comentários", descricao = "${p.comentarios} comentários") { acoes.aoAbrir(p) }
         }

@@ -121,7 +121,7 @@ private fun ItemPessoa(p: PessoaApp, aoAbrir: () -> Unit, aoSeguir: () -> Unit) 
                 .clickable(role = Role.Button, onClickLabel = "Abrir o perfil de @${p.usuario}", onClick = aoAbrir),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            AvatarIniciais(p.nome, 40.dp)
+            AvatarIniciais(p.nome, 40.dp, p.id)
             Spacer(Modifier.width(EstagramSpacing.s3.dp))
             Column(Modifier.weight(1f)) {
                 Text(p.nome, style = MaterialTheme.typography.titleSmall, color = c.textPrimary, maxLines = 1)

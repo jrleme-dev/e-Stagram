@@ -35,7 +35,7 @@ class SupabaseApi(
     private val armazem: ArmazemSessao,
     private val agoraS: () -> Long = { System.currentTimeMillis() / 1000 },
     permitirHttpEmTeste: Boolean = false,
-) : FonteFeed, FontePosts, FontePublicar, FontePessoas, FonteNotificacoes, FonteInstants, FonteConfiguracoes {
+) : FonteFeed, FontePosts, FontePublicar, FontePessoas, FonteNotificacoes, FonteInstants, FonteConfiguracoes, FonteSocial {
     private val base: HttpUrl = baseUrl.toHttpUrl().also {
         require(it.isHttps || permitirHttpEmTeste) { "A URL do Supabase precisa ser https." }
     }
@@ -155,6 +155,43 @@ class SupabaseApi(
         val ultimo = pagina.lastOrNull()
         val proximo = if (linhas.size > tamanho && ultimo != null) CursorFeed(ultimo.criadoEm, ultimo.id) else null
         return PaginaFeed(pagina, proximo)
+    }
+
+    // --- Sugestões e problemas, quem reagiu e presença ---
+
+    override suspend fun quemReagiu(tipo: String, id: String): List<PessoaReacao> {
+        require(tipo == "post" || tipo == "comentario")
+        val corpo = buildJsonObject { put("p_tipo", tipo); put("p_id", idValido(id)); put("p_limite", 100) }
+        return decodificar(ListSerializer(PessoaReacao.serializer()), rpc("quem_reagiu", corpo))
+            .filter { UUID.matches(it.perfilId) && Reacao.de(it.reacao) != null }
+    }
+
+    override suspend fun abrirTicket(tipo: TipoTicket, titulo: String, descricao: String, pagina: String?) {
+        val corpo = buildJsonObject {
+            put("p_tipo", tipo.valorApi); put("p_titulo", titulo); put("p_descricao", descricao)
+            // Só um caminho interno simples (o banco confere de novo); qualquer outra coisa nem sai do aparelho.
+            pagina?.takeIf { CAMINHO_PAGINA.matches(it) }?.let { put("p_pagina", it) }
+        }
+        rpc("abrir_ticket", corpo)
+    }
+
+    override suspend fun meusTickets(): List<MeuTicket> =
+        decodificar(ListSerializer(MeuTicket.serializer()), rpc("meus_tickets", buildJsonObject { put("p_limite", 50) }))
+
+    override suspend fun registrarPresenca() { rpc("registrar_presenca", buildJsonObject { }) }
+
+    override suspend fun presencasOnline(ids: List<String>): Set<String> {
+        val validos = ids.filter { UUID.matches(it) }.distinct().take(100)
+        if (validos.isEmpty()) return emptySet()
+        val corpo = buildJsonObject { put("p_ids", kotlinx.serialization.json.JsonArray(validos.map { JsonPrimitive(it) })) }
+        return decodificar(ListSerializer(kotlinx.serialization.serializer<String>()), rpc("presencas_online", corpo))
+            .filter { UUID.matches(it) }.map { it.lowercase() }.toSet()
+    }
+
+    override suspend fun minhaConfigPresenca(): Boolean = rpc("minha_config_presenca", buildJsonObject { }).trim() != "false"
+
+    override suspend fun definirMostrarPresenca(mostrar: Boolean) {
+        rpc("definir_mostrar_presenca", buildJsonObject { put("p_mostrar", mostrar) })
     }
 
     // --- Ações sobre posts e comentários (funções do banco) ---
@@ -724,12 +761,14 @@ class SupabaseApi(
         // Caminhos gerados pelo servidor: pastas e arquivo de letras, números, _ e -, com extensão de imagem.
         private val CAMINHO_POST = Regex("^[A-Za-z0-9_-]{1,64}(/[A-Za-z0-9_-]{1,64}){0,3}/[A-Za-z0-9_-]{1,64}\\.(jpg|jpeg|png|webp)$")
         private val NOME_RPC = Regex("^[a-z_]{3,40}$")
+        private val CAMINHO_PAGINA = Regex("^/(?!/)[A-Za-z0-9/_.@~%-]{0,198}$")
         val CODIGOS_DO_BANCO = setOf(
             "limite_acoes", "limite_comentarios", "limite_posts", "limite_denuncias", "janela_expirada", "post_nao_encontrado",
             "comentario_nao_encontrado", "texto_invalido", "comentario_vazio", "post_vazio", "alvo_nao_encontrado", "denuncia_propria",
             "imagens_invalidas", "mencoes_excesso", "limite_mencoes", "sem_permissao", "seguir_si_mesmo", "perfil_nao_encontrado",
             "limite_instants", "sem_destinatarios", "arquivo_invalido", "instant_indisponivel", "ja_reagiu", "reacao_invalida", "perfil_invalido", "limite_silenciados",
             "figurinha_nao_encontrada", "figurinha_invalida", "figurinha_indisponivel", "limite_figurinhas",
+            "limite_tickets", "ticket_invalido", "pedido_invalido",
             "nome_invalido", "bio_invalida", "cargo_setor_invalido", "usuario_formato", "usuario_reservado", "usuario_indisponivel", "usuario_troca_recente", "usuario_invalido",
         )
         private val CAMINHO_INSTANT = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\.jpg$")

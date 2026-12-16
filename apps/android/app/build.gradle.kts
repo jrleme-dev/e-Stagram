@@ -13,10 +13,14 @@ fun configuracao(nome: String): String? =
     (project.findProperty(nome) as String?)?.takeIf { it.isNotBlank() }
         ?: System.getenv(nome.replace('.', '_').uppercase())?.takeIf { it.isNotBlank() }
 
+// O projeto dev foi descartado (16/12/2026): o padrão agora é a produção. Um release ainda recusa o endereço antigo.
 val urlDev = "https://fcobditnjyivfesshxio.supabase.co"
+val urlPadrao = "https://nmgeoffslepvnayrqypt.supabase.co"
 val chaveDev = "sb_publishable_Hi3PFRjDHiGWa-tX2scaoQ_iiVsbZ0H"
-val urlRelease = configuracao("estagram.supabaseUrl") ?: urlDev
-val chaveRelease = configuracao("estagram.supabaseChavePublicavel") ?: chaveDev
+// Chave publicável da produção (pública por desenho; nunca a service_role).
+val chavePadrao = "sb_publishable_MblbjyXF-5Jgu2lqJ4uLVA_qs18tL6G"
+val urlRelease = configuracao("estagram.supabaseUrl") ?: urlPadrao
+val chaveRelease = configuracao("estagram.supabaseChavePublicavel") ?: chavePadrao
 val chavesAssinatura = Properties().apply {
     val arquivo = rootProject.file("keystore.properties")
     if (arquivo.exists()) arquivo.inputStream().use { load(it) }
@@ -37,8 +41,8 @@ android {
         versionName = configuracao("estagram.versionName") ?: "0.1.0"
 
         // Valores públicos (URL e chave publicável do projeto DEV). Nunca colocar service_role aqui.
-        buildConfigField("String", "SUPABASE_URL", "\"https://fcobditnjyivfesshxio.supabase.co\"")
-        buildConfigField("String", "SUPABASE_CHAVE_PUBLICAVEL", "\"sb_publishable_Hi3PFRjDHiGWa-tX2scaoQ_iiVsbZ0H\"")
+        buildConfigField("String", "SUPABASE_URL", "\"$urlPadrao\"")
+        buildConfigField("String", "SUPABASE_CHAVE_PUBLICAVEL", "\"$chavePadrao\"")
         // Endereço público de estado do serviço (sem dado de conta): responde 503 durante a manutenção.
         buildConfigField("String", "STATUS_URL", "\"https://e-stagram.vercel.app/api/status\"")
     }

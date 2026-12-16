@@ -19,19 +19,19 @@ class Cores(
     val textPrimary: Color, val textSecondary: Color, val textMuted: Color,
     val borderSubtle: Color, val borderControl: Color,
     val actionPrimary: Color, val actionOnPrimary: Color, val actionLink: Color,
-    val statusError: Color, val socialLike: Color,
+    val statusError: Color, val socialLike: Color, val statusSuccess: Color,
     /** Degradê da marca (avatar, logotipo) e do contorno de destaque; vêm dos tokens. */
     val marca: List<Color>, val bordaDegrade: List<Color>,
 )
 
 private val CoresClaras = Cores(
     L.bgCanvas, L.bgSurface, L.bgRaised, L.textPrimary, L.textSecondary, L.textMuted,
-    L.borderSubtle, L.borderControl, L.actionPrimary, L.actionOnPrimary, L.actionLink, L.statusError, L.socialLike,
+    L.borderSubtle, L.borderControl, L.actionPrimary, L.actionOnPrimary, L.actionLink, L.statusError, L.socialLike, L.statusSuccess,
     EstagramBrand.gradient, EstagramBrand.borderGradientLight,
 )
 private val CoresEscuras = Cores(
     D.bgCanvas, D.bgSurface, D.bgRaised, D.textPrimary, D.textSecondary, D.textMuted,
-    D.borderSubtle, D.borderControl, D.actionPrimary, D.actionOnPrimary, D.actionLink, D.statusError, D.socialLike,
+    D.borderSubtle, D.borderControl, D.actionPrimary, D.actionOnPrimary, D.actionLink, D.statusError, D.socialLike, D.statusSuccess,
     EstagramBrand.gradient, EstagramBrand.borderGradientDark,
 )
 
