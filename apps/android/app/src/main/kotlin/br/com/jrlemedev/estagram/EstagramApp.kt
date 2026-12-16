@@ -1,6 +1,7 @@
 package br.com.jrlemedev.estagram
 
 import android.app.Application
+import br.com.jrlemedev.estagram.boasvindas.BoasVindasPrefs
 import br.com.jrlemedev.estagram.rede.SupabaseApi
 import br.com.jrlemedev.estagram.sessao.ArmazemKeystore
 import okhttp3.OkHttpClient
@@ -9,9 +10,12 @@ import java.util.concurrent.TimeUnit
 class EstagramApp : Application() {
     lateinit var api: SupabaseApi
         private set
+    lateinit var boasVindas: BoasVindasPrefs
+        private set
 
     override fun onCreate() {
         super.onCreate()
+        boasVindas = BoasVindasPrefs(this)
         val http = OkHttpClient.Builder()
             .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)

@@ -37,13 +37,14 @@ import br.com.jrlemedev.estagram.rede.PostFeed
 import java.time.Instant
 
 @Composable
-fun TelaFeed(modelo: FeedViewModel, usuario: String, aoSair: () -> Unit) {
+fun TelaFeed(modelo: FeedViewModel, usuario: String, aoSair: () -> Unit, aoVerBoasVindas: () -> Unit) {
     val c = LocalCores.current
     val estado by modelo.estado.collectAsState()
     val aba = estado.atual
     Column(Modifier.fillMaxSize().background(c.bgCanvas).safeDrawingPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = EstagramSpacing.s4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("e-Stagram", style = MaterialTheme.typography.titleLarge, color = c.textPrimary, modifier = Modifier.weight(1f))
+            TextButton(onClick = aoVerBoasVindas) { Text("Ajuda") }
             TextButton(onClick = aoSair) { Text("Sair (@$usuario)") }
         }
         PrimaryTabRow(selectedTabIndex = AbaFeed.entries.indexOf(estado.aba), containerColor = c.bgCanvas) {

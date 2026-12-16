@@ -9,16 +9,21 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
+import br.com.jrlemedev.estagram.boasvindas.BoasVindasPrefs
 import br.com.jrlemedev.estagram.feed.FeedViewModel
 import br.com.jrlemedev.estagram.rede.SupabaseApi
 import br.com.jrlemedev.estagram.sessao.EstadoSessao
 import br.com.jrlemedev.estagram.sessao.SessaoViewModel
 import br.com.jrlemedev.estagram.ui.EstagramTema
 import br.com.jrlemedev.estagram.ui.LocalCores
+import br.com.jrlemedev.estagram.ui.TelaBoasVindas
 import br.com.jrlemedev.estagram.ui.TelaCarregando
 import br.com.jrlemedev.estagram.ui.TelaEntrar
 import br.com.jrlemedev.estagram.ui.TelaFeed
@@ -29,7 +34,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val api = (application as EstagramApp).api
-        setContent { EstagramTema { Raiz(api) } }
+        val boasVindas = (application as EstagramApp).boasVindas
+        setContent { EstagramTema { Raiz(api, boasVindas) } }
     }
 }
 
@@ -39,9 +45,17 @@ private fun <T : ViewModel> fabrica(criar: () -> T) = object : ViewModelProvider
 }
 
 @Composable
-private fun Raiz(api: SupabaseApi) {
+private fun Raiz(api: SupabaseApi, boasVindas: BoasVindasPrefs) {
     val sessao: SessaoViewModel = viewModel(factory = fabrica { SessaoViewModel(api) })
     val estado by sessao.estado.collectAsState()
+    // Primeira abertura: boas-vindas antes de tudo. Depois, só quando a pessoa pede (botão no feed).
+    var mostrarBoasVindas by rememberSaveable { mutableStateOf(!boasVindas.jaViu()) }
+    if (mostrarBoasVindas) {
+        Box(Modifier.fillMaxSize().background(LocalCores.current.bgCanvas)) {
+            TelaBoasVindas { boasVindas.marcarVisto(); mostrarBoasVindas = false }
+        }
+        return
+    }
     Box(Modifier.fillMaxSize().background(LocalCores.current.bgCanvas)) {
         when (val e = estado) {
             EstadoSessao.Iniciando -> TelaCarregando()
@@ -51,7 +65,7 @@ private fun Raiz(api: SupabaseApi) {
             is EstadoSessao.Logado -> {
                 // Chave pelo id: trocar de conta cria um feed novo, sem sobrar post da conta anterior.
                 val feed: FeedViewModel = viewModel(key = "feed-${e.perfil.id}", factory = fabrica { FeedViewModel(api, sessao::sair) })
-                TelaFeed(feed, e.perfil.usuario, sessao::sair)
+                TelaFeed(feed, e.perfil.usuario, sessao::sair, aoVerBoasVindas = { mostrarBoasVindas = true })
             }
         }
     }
