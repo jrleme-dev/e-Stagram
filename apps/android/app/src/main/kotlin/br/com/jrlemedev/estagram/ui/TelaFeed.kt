@@ -152,6 +152,10 @@ private fun ListaPosts(
 /** O que o cartão de post pode pedir a quem o hospeda (feed ou tela do post). */
 class AcoesCartao(
     val aoCurtir: (PostFeed) -> Unit,
+    /** Escolhe uma reação (a mesma de novo tira). */
+    val aoReagir: (PostFeed, br.com.jrlemedev.estagram.rede.Reacao) -> Unit = { _, _ -> },
+    /** Duplo toque na imagem: reage com coração só se ainda não reagi. */
+    val aoCurtirSe: (PostFeed) -> Unit = {},
     val aoAbrir: (PostFeed) -> Unit,
     val aoEditar: (PostFeed) -> Unit,
     val aoExcluir: (PostFeed) -> Unit,
@@ -200,15 +204,14 @@ fun CartaoPost(p: PostFeed, agora: Instant, imagens: CarregadorImagens, acoes: A
             // Duplo toque na imagem curte (nunca descurte); toque simples amplia.
             GradeImagens(
                 p.imagens, bitmaps, aoAbrirImagem = { ampliada = it },
-                aoDuploToque = { if (!p.euCurti) acoes.aoCurtir(p); coracao++ },
+                aoDuploToque = { acoes.aoCurtirSe(p); coracao++ },
             )
             if (coracao > 0) CoracaoDoToque(coracao, Modifier.align(Alignment.Center))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s3.dp), verticalAlignment = Alignment.CenterVertically) {
-            BotaoContagem(
-                if (p.euCurti) Icones.CoracaoCheio else Icones.Coracao, p.curtidas, if (p.euCurti) c.socialLike else c.textSecondary,
-                rotulo = if (p.euCurti) "Descurtir" else "Curtir", descricao = "${p.curtidas} curtidas",
-            ) { acoes.aoCurtir(p) }
+            BotaoReacao(
+                resumo = p.resumo, aoAlternar = { acoes.aoCurtir(p) }, aoEscolher = { acoes.aoReagir(p, it) },
+            )
             BotaoContagem(Icones.Comentario, p.comentarios, c.textSecondary, rotulo = "Ver comentários", descricao = "${p.comentarios} comentários") { acoes.aoAbrir(p) }
         }
     }

@@ -4,6 +4,7 @@ import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { ehUuid } from "./cursor";
 import { buscarComentarios, buscarRespostas } from "./dados";
 import type { PaginaComentarios } from "./tipos";
+import { ehReacao } from "./reacoes-tipos";
 
 // Server Actions são endpoints públicos: validam o formato aqui; permissão, limite e contador são do banco (RPC).
 // Os erros do banco viram códigos curtos; nunca devolvemos mensagem interna.
@@ -69,4 +70,27 @@ export async function carregarRespostas(comentarioId: unknown, cursor?: unknown)
   } catch {
     return { erro: true };
   }
+}
+
+// Reagir (ou, com `codigo` null, tirar a reação) a um post ou comentário. Código validado aqui e de novo no banco.
+export type ResultadoReacao = { ok: true; total?: number } | { ok: false; motivo: "limite" | "indisponivel" };
+
+export async function definirReacao(tipo: unknown, alvo: unknown, codigo: unknown): Promise<ResultadoReacao> {
+  if ((tipo !== "post" && tipo !== "comentario") || !ehUuid(alvo)) return { ok: false, motivo: "indisponivel" };
+  if (codigo !== null && !ehReacao(codigo)) return { ok: false, motivo: "indisponivel" };
+  const supabase = await criarClienteServidor();
+  let erro: { message: string } | null;
+  let total: number | undefined;
+  if (tipo === "post") {
+    const r = codigo === null ? await supabase.rpc("descurtir", { p_post: alvo }) : await supabase.rpc("reagir_post", { p_post: alvo, p_reacao: codigo });
+    erro = r.error;
+    total = typeof r.data === "number" ? r.data : undefined;
+  } else {
+    const r = codigo === null
+      ? await supabase.rpc("remover_reacao_comentario", { p_id: alvo })
+      : await supabase.rpc("reagir_comentario", { p_id: alvo, p_reacao: codigo });
+    erro = r.error;
+  }
+  if (erro) return { ok: false, motivo: motivoCurtir(erro.message) };
+  return { ok: true, total };
 }

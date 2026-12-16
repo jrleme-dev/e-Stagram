@@ -379,3 +379,10 @@ Pendente (só pelo painel, dono): SMTP, modelo "Reset Password", Site URL, MFA T
 
 ## Verificado no ticket 26 (duplo toque para curtir, web e Android)
 - 1 O duplo toque chama a mesma ação `curtir` (RPC com permissão, limite e contador no banco); só curte (nunca descurte); trava de reentrada (`ocupado`) evita rajada de pedidos por toques repetidos; falha reverte o estado e mostra mensagem fixa.
+
+## Ticket 27: reações
+- Controle de acesso: `comentario_reacao` com RLS e sem política (nada direto); funções security definer, `search_path` vazio, execute revogado de public/anon. Testes: anônimo, membro, suspenso, alvo removido, id inexistente.
+- IDOR/vazamento: leituras só devolvem alvos que `post_visivel`/`comentario_visivel` permitem; no máximo 50 ids; só contagens e a minha reação (não revela quem reagiu).
+- Entrada: código validado na lista fixa no cliente, na Server Action e no banco; ids validados como UUID.
+- Abuso: limite `consumir_limite('curtir', 60)` por minuto em reagir/remover.
+- Residual: o limite compartilha a ação `curtir` (60/min somando posts e comentários); aceitável.

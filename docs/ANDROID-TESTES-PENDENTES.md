@@ -89,3 +89,11 @@ Abra pelo avatar no topo > "Configurações" ou pela aba Perfil > "Configuraçõ
 - [ ] Feed e tela do post: dois toques seguidos na imagem curtem o post e mostram um coração grande no meio; se já estava curtido, continua curtido (não descurte).
 - [ ] Um toque só na imagem continua ampliando (agora com uma pequena espera para saber se vem o segundo toque).
 - [ ] Na web, o mesmo: dois cliques na imagem curtem; um clique amplia.
+
+## Ticket 27: reações (depende da migration `20261216170000_reacoes.sql`, ainda não aplicada)
+- [ ] Toque no coração do post: reage com ❤️; toque de novo tira. Toque longo abre as 6 reações; escolher outra troca; escolher a mesma tira.
+- [ ] O número total não muda ao trocar de reação; ao lado aparecem até 3 reações mais usadas com a quantidade.
+- [ ] Duplo toque na imagem só reage com ❤️ se você ainda não reagiu (não troca nem tira).
+- [ ] Nos comentários e respostas: mesmo botão (toque e toque longo).
+- [ ] Sem internet ou com erro: a reação volta ao que era e aparece um aviso.
+- [ ] Na web: botão ❤️ e a seta ▾ ao lado abrindo o seletor (Esc fecha).

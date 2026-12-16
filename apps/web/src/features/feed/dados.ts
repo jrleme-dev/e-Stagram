@@ -1,6 +1,7 @@
 import "server-only";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { mencoesDosPosts } from "@/features/mencoes/dados";
+import { reacoesDe } from "@/features/interacoes/reacoes-dados";
 import { codificarCursor, type Cursor } from "./cursor";
 import { quandoAbsoluto, quandoRelativo } from "./tempo";
 import { JANELA_EDICAO_MS, type PaginaFeed, type PostView } from "./tipos";
@@ -57,7 +58,8 @@ export async function buscarPagina(consulta: Consulta): Promise<PaginaFeed> {
     for (const a of assinadas ?? []) if (a.path && a.signedUrl) urls.set(a.path, a.signedUrl);
   }
 
-  const mencionadosPorPost = await mencoesDosPosts(supabase, pagina.map((l) => l.id));
+  const ids = pagina.map((l) => l.id);
+  const [mencionadosPorPost, reacoesPorPost] = await Promise.all([mencoesDosPosts(supabase, ids), reacoesDe(supabase, "post", ids)]);
   const agora = new Date();
   const posts: PostView[] = pagina.map((l) => ({
     id: l.id,
@@ -72,6 +74,7 @@ export async function buscarPagina(consulta: Consulta): Promise<PaginaFeed> {
     curtidas: l.curtidas,
     comentarios: l.comentarios,
     curtido: l.eu_curti,
+    reacoes: reacoesPorPost.get(l.id),
     podeEditar: l.eh_meu && agora.getTime() - new Date(l.criado_em).getTime() < JANELA_EDICAO_MS,
   }));
 

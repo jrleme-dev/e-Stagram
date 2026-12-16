@@ -1,6 +1,7 @@
 import "server-only";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { quandoAbsoluto, quandoRelativo } from "@/features/feed/tempo";
+import { reacoesDe } from "./reacoes-dados";
 import { codificarTempo, decodificarTempo } from "./cursor";
 import { TAMANHO_COMENTARIOS, type ComentarioView, type PaginaComentarios } from "./tipos";
 
@@ -18,12 +19,13 @@ export async function buscarComentarios(postId: string, cursorBruto?: unknown): 
     p_limite: TAMANHO_COMENTARIOS + 1,
   });
   if (error) throw new Error("falha_ao_carregar_comentarios");
-  return montarPagina((data ?? []) as unknown as LinhaComentario[]);
+  return montarPagina((data ?? []) as unknown as LinhaComentario[], supabase);
 }
 
-function montarPagina(linhas: LinhaComentario[]): PaginaComentarios {
+async function montarPagina(linhas: LinhaComentario[], supabase: Awaited<ReturnType<typeof criarClienteServidor>>): Promise<PaginaComentarios> {
   const pagina = linhas.slice(0, TAMANHO_COMENTARIOS);
   const agora = new Date();
+  const reacoes = await reacoesDe(supabase, "comentario", pagina.map((l) => l.id));
   const comentarios: ComentarioView[] = pagina.map((l) => ({
     id: l.id,
     texto: l.texto,
@@ -32,6 +34,7 @@ function montarPagina(linhas: LinhaComentario[]): PaginaComentarios {
     quandoAbsoluto: quandoAbsoluto(l.criado_em),
     meu: l.eh_meu,
     respostas: l.respostas ?? 0,
+    reacoes: reacoes.get(l.id),
   }));
   const ultimo = pagina[pagina.length - 1];
   const proximo = linhas.length > TAMANHO_COMENTARIOS && ultimo ? codificarTempo({ criadoEm: ultimo.criado_em, id: ultimo.id }) : null;
@@ -50,5 +53,5 @@ export async function buscarRespostas(comentarioId: string, cursorBruto?: unknow
     p_limite: TAMANHO_COMENTARIOS + 1,
   });
   if (error) throw new Error("falha_ao_carregar_respostas");
-  return montarPagina((data ?? []) as unknown as LinhaComentario[]);
+  return montarPagina((data ?? []) as unknown as LinhaComentario[], supabase);
 }

@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { Avatar, Button, Dialog, EmptyState, ErrorState, IconButton, IconTrash, Spinner } from "@/components/ui";
+import { BarraReacoes } from "@/components/social/LikeButton";
+import { CurtidaProvider } from "@/components/social/CurtidaContexto";
 import { BotaoDenunciar } from "@/features/governanca/BotaoDenunciar";
 import { useOnline } from "@/lib/conectividade";
 import { carregarMaisComentarios, carregarRespostas, enviarComentario, excluirComentario } from "./acoes";
@@ -259,7 +261,12 @@ function ItemComentario({ c, aoResponder, aoExcluir }: { c: ComentarioView; aoRe
         </p>
         {/* Texto do usuário sempre como texto (React escapa); nunca como HTML. */}
         <p className={s.texto2}>{c.texto}</p>
-        <Button variant="ghost" className={s.responder} onClick={aoResponder} aria-label={`Responder a ${c.autor.nome}`}>Responder</Button>
+        <div className={s.acoesComentario}>
+          <CurtidaProvider tipo="comentario" alvoId={c.id} curtido={c.reacoes?.minha != null} total={c.reacoes?.contagens.reduce((a, x) => a + x.qtd, 0) ?? 0} reacoes={c.reacoes ?? { contagens: [], minha: null }}>
+            <BarraReacoes temAlvo compacta />
+          </CurtidaProvider>
+          <Button variant="ghost" className={s.responder} onClick={aoResponder} aria-label={`Responder a ${c.autor.nome}`}>Responder</Button>
+        </div>
       </div>
       {c.meu ? (
         <IconButton label="Excluir meu comentário" variant="danger" icon={<IconTrash />} onClick={aoExcluir} />

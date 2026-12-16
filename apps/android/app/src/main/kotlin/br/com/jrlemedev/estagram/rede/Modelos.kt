@@ -57,7 +57,52 @@ data class PostFeed(
     val curtidas: Int = 0,
     val comentarios: Int = 0,
     @SerialName("eu_curti") val euCurti: Boolean = false,
-)
+    /** Reações por tipo (mais usada primeiro) e a minha; vêm de uma consulta à parte (`reacoes_de_posts`). */
+    val reacoes: List<ContagemReacao> = emptyList(),
+    @SerialName("minha_reacao") val minhaReacao: String? = null,
+) {
+    /** Reações para exibir: enquanto o detalhamento não chegou, as curtidas existentes valem como corações. */
+    val resumo: ResumoReacoes
+        get() = ResumoReacoes(
+            if (reacoes.isEmpty() && curtidas > 0) listOf(ContagemReacao("coracao", curtidas)) else reacoes,
+            minhaReacao ?: if (euCurti) "coracao" else null,
+        )
+}
+
+/** As 6 reações fixas (mesmos códigos dos Instants). O banco guarda o código; a tela mostra o emoji. */
+enum class Reacao(val codigo: String, val emoji: String, val rotulo: String) {
+    CORACAO("coracao", "❤️", "Coração"),
+    RISO("riso", "😂", "Riso"),
+    SURPRESA("surpresa", "😮", "Surpresa"),
+    TRISTE("triste", "😢", "Tristeza"),
+    JOIA("joia", "👍", "Joia"),
+    FOGO("fogo", "🔥", "Fogo"),
+    ;
+
+    companion object {
+        fun de(codigo: String?): Reacao? = entries.firstOrNull { it.codigo == codigo }
+    }
+}
+
+@Serializable
+data class ContagemReacao(val codigo: String, val qtd: Int)
+
+/** Reações de um post ou comentário: contagens por tipo e a minha (null = não reagi). */
+data class ResumoReacoes(val contagens: List<ContagemReacao> = emptyList(), val minha: String? = null) {
+    val total get() = contagens.sumOf { it.qtd }
+
+    /** Troca localmente a minha reação (otimista): tira a antiga, põe a nova, mais usada primeiro. */
+    fun trocar(nova: String?): ResumoReacoes {
+        val mapa = LinkedHashMap<String, Int>()
+        contagens.forEach { mapa[it.codigo] = it.qtd }
+        minha?.let { mapa[it] = (mapa[it] ?: 1) - 1 }
+        nova?.let { mapa[it] = (mapa[it] ?: 0) + 1 }
+        return ResumoReacoes(
+            mapa.filterValues { it > 0 }.map { ContagemReacao(it.key, it.value) }.sortedByDescending { it.qtd },
+            nova,
+        )
+    }
+}
 
 enum class AbaFeed(val valorApi: String, val rotulo: String) {
     SEGUINDO("seguindo", "Seguindo"),
@@ -90,7 +135,11 @@ data class ComentarioApp(
     @SerialName("eh_meu") val ehMeu: Boolean = false,
     /** Quantas respostas o comentário tem (sempre 0 numa resposta: só há um nível). */
     val respostas: Int = 0,
-)
+    val reacoes: List<ContagemReacao> = emptyList(),
+    @SerialName("minha_reacao") val minhaReacao: String? = null,
+) {
+    val resumo: ResumoReacoes get() = ResumoReacoes(reacoes, minhaReacao)
+}
 
 data class PaginaComentarios(val comentarios: List<ComentarioApp>, val proximo: CursorFeed?)
 
@@ -106,6 +155,13 @@ enum class MotivoDenuncia(val valorApi: String, val rotulo: String) {
 interface FontePosts {
     suspend fun curtir(postId: String): Int
     suspend fun descurtir(postId: String): Int
+    /** Reage ao post (ou troca a reação); devolve o total de reações do post. */
+    suspend fun reagir(postId: String, reacao: Reacao): Int { throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA) }
+    suspend fun reagirComentario(id: String, reacao: Reacao) { throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA) }
+    suspend fun removerReacaoComentario(id: String) { throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA) }
+    /** Reações de posts ou comentários (até 50 ids) por id; falha de rede devolve vazio na tela, não derruba a lista. */
+    suspend fun reacoesDePosts(ids: List<String>): Map<String, ResumoReacoes> = emptyMap()
+    suspend fun reacoesDeComentarios(ids: List<String>): Map<String, ResumoReacoes> = emptyMap()
     suspend fun comentarios(postId: String, cursor: CursorFeed?, tamanho: Int = TAMANHO_PAGINA_FEED): PaginaComentarios
     suspend fun comentar(id: String, postId: String, texto: String)
     /** Responde a um comentário (a resposta vai sempre para o comentário de origem). */

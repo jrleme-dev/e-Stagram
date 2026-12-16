@@ -113,3 +113,16 @@ a.action:focus-visible, button.action:focus-visible { outline: 2px solid var(--f
 .coracaoToque { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; color: var(--social-like); animation: coracaoToque 0.8s ease-out forwards; }
 @keyframes coracaoToque { 0% { opacity: 0; transform: scale(0.4); } 25% { opacity: 1; transform: scale(1.15); } 70% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .coracaoToque { animation: coracaoToqueSimples 0.8s linear forwards; } @keyframes coracaoToqueSimples { 0%, 70% { opacity: 1; } 100% { opacity: 0; } } }
+
+/* Reações: botão principal + seletor com as 6 reações + resumo. */
+.reacoes { position: relative; display: inline-flex; align-items: center; }
+.emojiReacao { font-size: 20px; line-height: 1; }
+.seletorBotao { min-height: var(--target-size); min-width: 28px; padding: 0 var(--space-1); background: transparent; border: 0; border-radius: var(--radius-full); color: var(--text-secondary); cursor: pointer; }
+.seletorBotao:hover:not(:disabled) { background: var(--bg-raised); color: var(--text-primary); }
+.seletorBotao:focus-visible, .reacaoOpcao:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.seletor { position: absolute; z-index: 5; bottom: calc(100% + var(--space-1)); left: 0; display: flex; gap: var(--space-1); padding: var(--space-1) var(--space-2); background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-full); box-shadow: 0 4px 16px rgb(0 0 0 / 0.18); }
+.reacaoOpcao { min-width: var(--target-size); min-height: var(--target-size); font-size: 24px; line-height: 1; background: transparent; border: 0; border-radius: var(--radius-full); cursor: pointer; transition: transform 0.12s; }
+.reacaoOpcao:hover { transform: scale(1.2); background: var(--bg-raised); }
+.reacaoOpcao[aria-pressed="true"] { background: var(--bg-raised); }
+.resumoReacoes { display: inline-flex; gap: var(--space-2); align-items: center; font-size: var(--text-body-sm-size); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .reacaoOpcao { transition: none; } }

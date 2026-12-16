@@ -65,6 +65,6 @@ export function PostCard({ post, detalhe = false }: { post: PostView; detalhe?: 
   );
   // O provider une o botão e o duplo toque na imagem (curtir sem descurtir).
   return comInteracoes ? (
-    <CurtidaProvider postId={real ? post.id : undefined} inicial={post.curtido ?? false} total={post.curtidas ?? 0}>{conteudo}</CurtidaProvider>
+    <CurtidaProvider alvoId={real ? post.id : undefined} curtido={post.curtido ?? false} total={post.curtidas ?? 0} reacoes={post.reacoes}>{conteudo}</CurtidaProvider>
   ) : conteudo;
 }

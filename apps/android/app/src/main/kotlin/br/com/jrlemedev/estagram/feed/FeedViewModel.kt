@@ -12,6 +12,7 @@ import br.com.jrlemedev.estagram.rede.MotivoDenuncia
 import br.com.jrlemedev.estagram.sessao.dePost
 import br.com.jrlemedev.estagram.sessao.Validacao
 import br.com.jrlemedev.estagram.rede.PostFeed
+import br.com.jrlemedev.estagram.rede.Reacao
 import br.com.jrlemedev.estagram.sessao.Mensagens
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -118,6 +119,7 @@ class FeedViewModel(
                 val p = fonte.postPorId(id)
                 if (p == null) { avisar("Este post não está mais disponível."); return@launch }
                 _estado.update { it.copy(avulso = p) }
+                completarReacoes(listOf(p))
                 aoPronto(p.id)
             } catch (e: ErroApi) { falhou(e) }
         }
@@ -132,6 +134,7 @@ class FeedViewModel(
         jobAutor = viewModelScope.launch {
             try {
                 val pagina = fonte.feedDoAutor(autorId, cursor)
+                completarReacoes(pagina.posts)
                 _estado.update { e ->
                     if (e.autorId != autorId) return@update e
                     val base = if (substituir) emptyList() else e.autor.posts
@@ -163,6 +166,7 @@ class FeedViewModel(
             try {
                 val pagina = fonte.feed(aba, cursor)
                 if (substituir) guardarCopia(aba, pagina.posts)
+                completarReacoes(pagina.posts)
                 mudar(aba) {
                     // Sem repetir post: a lista pode ter mudado entre uma página e outra.
                     val base = if (substituir) emptyList() else it.posts
@@ -213,22 +217,63 @@ class FeedViewModel(
 
     private val curtindo = HashSet<String>()
 
-    /** Curtir/descurtir com resposta imediata na tela; o número final vem do servidor, e a falha desfaz. */
+    /** Botão principal: tira a minha reação, ou reage com coração. */
     fun alternarCurtida(postId: String) {
+        val post = acharPost(postId) ?: return
+        reagir(postId, if (post.resumo.minha != null) null else Reacao.CORACAO, viaCurtir = true)
+    }
+
+    /** Duplo toque na imagem: só reage com coração se ainda não reagi (nunca tira nem troca). */
+    fun curtirSe(postId: String) {
+        val post = acharPost(postId) ?: return
+        if (post.resumo.minha == null) reagir(postId, Reacao.CORACAO, viaCurtir = true)
+    }
+
+    /**
+     * Reage com resposta imediata na tela (reação nula = tirar a minha). O total final vem do servidor e a falha desfaz.
+     * Escolher a mesma reação de novo tira.
+     */
+    fun reagir(postId: String, escolhida: Reacao?, viaCurtir: Boolean = false) {
         val fonte = acoes ?: return
         val post = acharPost(postId) ?: return
         if (!curtindo.add(postId)) return
-        val queria = !post.euCurti
-        alterarPost(postId) { it.copy(euCurti = queria, curtidas = (it.curtidas + if (queria) 1 else -1).coerceAtLeast(0)) }
+        val antes = post
+        val nova = if (escolhida != null && post.resumo.minha == escolhida.codigo) null else escolhida
+        alterarPost(postId) { aplicarReacao(it, nova?.codigo) }
         viewModelScope.launch {
             try {
-                val total = if (queria) fonte.curtir(postId) else fonte.descurtir(postId)
-                alterarPost(postId) { it.copy(euCurti = queria, curtidas = total) }
+                // "curtir" simples nunca sobrescreve outra reação; escolher no seletor sempre troca.
+                val total = when {
+                    nova == null -> fonte.descurtir(postId)
+                    viaCurtir && nova == Reacao.CORACAO -> fonte.curtir(postId)
+                    else -> fonte.reagir(postId, nova)
+                }
+                alterarPost(postId) { it.copy(curtidas = total) }
             } catch (e: ErroApi) {
-                alterarPost(postId) { it.copy(euCurti = !queria, curtidas = (it.curtidas + if (queria) -1 else 1).coerceAtLeast(0)) }
+                alterarPost(postId) { atual -> atual.copy(reacoes = antes.reacoes, minhaReacao = antes.minhaReacao, euCurti = antes.euCurti, curtidas = antes.curtidas) }
                 falhou(e)
             } finally {
                 curtindo.remove(postId)
+            }
+        }
+    }
+
+    private fun aplicarReacao(p: PostFeed, codigo: String?): PostFeed {
+        val novo = p.resumo.trocar(codigo)
+        val delta = (if (codigo != null) 1 else 0) - (if (p.resumo.minha != null) 1 else 0)
+        return p.copy(reacoes = novo.contagens, minhaReacao = codigo, euCurti = codigo != null, curtidas = (p.curtidas + delta).coerceAtLeast(0))
+    }
+
+    /** Busca à parte as reações dos posts recém-carregados; se falhar, os posts ficam só com as curtidas (como corações). */
+    private fun completarReacoes(posts: List<PostFeed>) {
+        val fonte = acoes ?: return
+        val ids = posts.map { it.id }.take(50)
+        if (ids.isEmpty()) return
+        viewModelScope.launch {
+            val mapa = try { fonte.reacoesDePosts(ids) } catch (e: ErroApi) { return@launch }
+            for ((id, r) in mapa) {
+                if (id in curtindo) continue
+                alterarPost(id) { it.copy(reacoes = r.contagens, minhaReacao = r.minha) }
             }
         }
     }

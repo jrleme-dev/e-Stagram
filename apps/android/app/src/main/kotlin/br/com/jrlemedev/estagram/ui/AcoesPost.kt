@@ -44,6 +44,8 @@ fun rememberAcoesDoPost(feed: FeedViewModel, aoAbrir: (PostFeed) -> Unit, aoAbri
     var dialogo by remember { mutableStateOf<DialogoPost?>(null) }
     val acoes = AcoesCartao(
         aoCurtir = { feed.alternarCurtida(it.id) },
+        aoReagir = { p, r -> feed.reagir(p.id, r) },
+        aoCurtirSe = { feed.curtirSe(it.id) },
         aoAbrir = aoAbrir,
         aoEditar = { dialogo = DialogoPost.Editar(it) },
         aoExcluir = { dialogo = DialogoPost.Excluir(it) },

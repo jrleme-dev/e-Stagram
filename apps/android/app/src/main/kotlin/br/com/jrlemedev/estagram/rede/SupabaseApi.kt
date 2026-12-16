@@ -9,6 +9,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -167,6 +169,34 @@ class SupabaseApi(
     override suspend fun curtir(postId: String): Int = contagem(rpc("curtir", buildJsonObject { put("p_post", idValido(postId)) }))
 
     override suspend fun descurtir(postId: String): Int = contagem(rpc("descurtir", buildJsonObject { put("p_post", idValido(postId)) }))
+
+    override suspend fun reagir(postId: String, reacao: Reacao): Int =
+        contagem(rpc("reagir_post", buildJsonObject { put("p_post", idValido(postId)); put("p_reacao", reacao.codigo) }))
+
+    override suspend fun reagirComentario(id: String, reacao: Reacao) {
+        rpc("reagir_comentario", buildJsonObject { put("p_id", idValido(id)); put("p_reacao", reacao.codigo) })
+    }
+
+    override suspend fun removerReacaoComentario(id: String) {
+        rpc("remover_reacao_comentario", buildJsonObject { put("p_id", idValido(id)) })
+    }
+
+    override suspend fun reacoesDePosts(ids: List<String>): Map<String, ResumoReacoes> = reacoesDe("reacoes_de_posts", ids)
+
+    override suspend fun reacoesDeComentarios(ids: List<String>): Map<String, ResumoReacoes> = reacoesDe("reacoes_de_comentarios", ids)
+
+    @Serializable
+    private data class LinhaReacao(@SerialName("alvo_id") val alvoId: String, val reacao: String, val qtd: Int, val minha: Boolean = false)
+
+    private suspend fun reacoesDe(funcao: String, ids: List<String>): Map<String, ResumoReacoes> {
+        val validos = ids.filter { UUID.matches(it) }.distinct().take(50)
+        if (validos.isEmpty()) return emptyMap()
+        val corpo = buildJsonObject { put("p_ids", kotlinx.serialization.json.JsonArray(validos.map { JsonPrimitive(it) })) }
+        val linhas = decodificar(ListSerializer(LinhaReacao.serializer()), rpc(funcao, corpo))
+        return linhas.filter { Reacao.de(it.reacao) != null && it.qtd > 0 }.groupBy { it.alvoId.lowercase() }.mapValues { (_, l) ->
+            ResumoReacoes(l.sortedByDescending { it.qtd }.map { ContagemReacao(it.reacao, it.qtd) }, l.firstOrNull { it.minha }?.reacao)
+        }
+    }
 
     private fun contagem(bruto: String): Int = bruto.trim().toIntOrNull()?.takeIf { it >= 0 } ?: throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA)
 

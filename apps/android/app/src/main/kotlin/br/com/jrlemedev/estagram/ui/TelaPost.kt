@@ -93,6 +93,8 @@ fun TelaPost(post: PostFeed, feed: FeedViewModel, modelo: PostViewModel, imagens
                         LinhaComentario(
                             cm, agora, aoExcluir = { comentarioParaExcluir = cm }, aoDenunciar = { comentarioParaDenunciar = cm },
                             aoResponder = { respondendo = cm },
+                            aoAlternarReacao = { modelo.alternarReacaoComentario(cm.id, cm.resumo.minha) },
+                            aoEscolherReacao = { modelo.reagirComentario(cm.id, it, cm.resumo.minha) },
                             respostasRotulo = if (cm.respostas > 0) {
                                 val aberto = cm.id in estado.abertos
                                 (if (aberto) "Ocultar respostas" else if (cm.respostas == 1) "Ver 1 resposta" else "Ver ${cm.respostas} respostas")
@@ -105,7 +107,10 @@ fun TelaPost(post: PostFeed, feed: FeedViewModel, modelo: PostViewModel, imagens
                             Box(Modifier.padding(start = EstagramSpacing.s5.dp)) {
                                 LinhaComentario(
                                     r, agora, aoExcluir = { comentarioParaExcluir = r }, aoDenunciar = { comentarioParaDenunciar = r },
-                                    aoResponder = { respondendo = r }, respostasRotulo = null, aoAlternarRespostas = {},
+                                    aoResponder = { respondendo = r },
+                                    aoAlternarReacao = { modelo.alternarReacaoComentario(r.id, r.resumo.minha) },
+                                    aoEscolherReacao = { modelo.reagirComentario(r.id, it, r.resumo.minha) },
+                                    respostasRotulo = null, aoAlternarRespostas = {},
                                 )
                             }
                         }
@@ -155,7 +160,8 @@ fun TelaPost(post: PostFeed, feed: FeedViewModel, modelo: PostViewModel, imagens
 @Composable
 private fun LinhaComentario(
     cm: ComentarioApp, agora: Instant, aoExcluir: () -> Unit, aoDenunciar: () -> Unit,
-    aoResponder: () -> Unit, respostasRotulo: String?, aoAlternarRespostas: () -> Unit,
+    aoResponder: () -> Unit, aoAlternarReacao: () -> Unit, aoEscolherReacao: (br.com.jrlemedev.estagram.rede.Reacao) -> Unit,
+    respostasRotulo: String?, aoAlternarRespostas: () -> Unit,
 ) {
     val c = LocalCores.current
     Row(
@@ -169,6 +175,7 @@ private fun LinhaComentario(
             // Texto de comentário é sempre texto puro.
             Text(cm.texto, color = c.textPrimary, style = MaterialTheme.typography.bodyMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp), verticalAlignment = Alignment.CenterVertically) {
+                BotaoReacao(resumo = cm.resumo, aoAlternar = aoAlternarReacao, aoEscolher = aoEscolherReacao)
                 TextButton(onClick = aoResponder, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp)) { Text("Responder") }
                 if (cm.ehMeu) {
                     TextButton(onClick = aoExcluir, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp)) { Text("Excluir", color = c.statusError) }

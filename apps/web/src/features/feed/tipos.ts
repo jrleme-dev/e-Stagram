@@ -15,6 +15,8 @@ export type PostView = {
   curtidas?: number;
   comentarios?: number;
   curtido?: boolean;
+  /** Reações por tipo e a minha (ausente na prévia). */
+  reacoes?: import("@/features/interacoes/reacoes-tipos").ResumoReacoes;
   meu?: boolean;
   /** Só o autor vê o botão de editar, e só dentro da janela de 30 min (o banco é quem decide de verdade). */
   podeEditar?: boolean;

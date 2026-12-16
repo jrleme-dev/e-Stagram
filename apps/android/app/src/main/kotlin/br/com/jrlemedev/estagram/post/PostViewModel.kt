@@ -8,6 +8,8 @@ import br.com.jrlemedev.estagram.rede.ErroApi
 import br.com.jrlemedev.estagram.rede.FontePosts
 import br.com.jrlemedev.estagram.rede.MotivoDenuncia
 import br.com.jrlemedev.estagram.rede.PerfilApp
+import br.com.jrlemedev.estagram.rede.Reacao
+import br.com.jrlemedev.estagram.rede.ResumoReacoes
 import br.com.jrlemedev.estagram.sessao.Validacao
 import br.com.jrlemedev.estagram.sessao.dePost
 import br.com.jrlemedev.estagram.sessao.Mensagens
@@ -73,6 +75,7 @@ class PostViewModel(
                         proximo = p.proximo, carregando = false, carregouUmaVez = true,
                     )
                 }
+                completarReacoes(p.comentarios.map { it.id })
             } catch (e: ErroApi) {
                 expirou(e)
                 _estado.update { it.copy(carregando = false, erro = Mensagens.dePost(e)) }
@@ -151,9 +154,53 @@ class PostViewModel(
                         carregandoRespostas = e.carregandoRespostas - id,
                     )
                 }
+                completarReacoes(p.comentarios.map { it.id })
             } catch (e: ErroApi) {
                 expirou(e)
                 _estado.update { it.copy(carregandoRespostas = it.carregandoRespostas - id, abertos = it.abertos - id, aviso = Mensagens.dePost(e)) }
+            }
+        }
+    }
+
+    private val reagindo = HashSet<String>()
+
+    /** Busca à parte as reações dos comentários carregados; se falhar, ficam sem reações na tela. */
+    private fun completarReacoes(ids: List<String>) {
+        if (ids.isEmpty()) return
+        viewModelScope.launch {
+            val mapa = try { fonte.reacoesDeComentarios(ids.take(50)) } catch (e: ErroApi) { return@launch }
+            for ((id, r) in mapa) if (id !in reagindo) alterarComentario(id) { it.copy(reacoes = r.contagens, minhaReacao = r.minha) }
+        }
+    }
+
+    private fun alterarComentario(id: String, f: (ComentarioApp) -> ComentarioApp) = _estado.update { e ->
+        e.copy(
+            comentarios = e.comentarios.map { if (it.id == id) f(it) else it },
+            respostas = e.respostas.mapValues { (_, l) -> l.map { if (it.id == id) f(it) else it } },
+        )
+    }
+
+    /** Botão principal do comentário: tira a minha reação ou reage com coração. */
+    fun alternarReacaoComentario(id: String, atual: String?) = reagirComentario(id, if (atual != null) null else Reacao.CORACAO, atual)
+
+    /** Reage (ou, com [escolhida] nula, tira) com resposta imediata; a falha desfaz. Escolher a mesma reação tira. */
+    fun reagirComentario(id: String, escolhida: Reacao?, atual: String?) {
+        if (!reagindo.add(id)) return
+        val nova = if (escolhida != null && atual == escolhida.codigo) null else escolhida
+        val antes = (_estado.value.comentarios + _estado.value.respostas.values.flatten()).firstOrNull { it.id == id }
+        alterarComentario(id) {
+            val r = ResumoReacoes(it.reacoes, it.minhaReacao).trocar(nova?.codigo)
+            it.copy(reacoes = r.contagens, minhaReacao = nova?.codigo)
+        }
+        viewModelScope.launch {
+            try {
+                if (nova == null) fonte.removerReacaoComentario(id) else fonte.reagirComentario(id, nova)
+            } catch (e: ErroApi) {
+                expirou(e)
+                if (antes != null) alterarComentario(id) { it.copy(reacoes = antes.reacoes, minhaReacao = antes.minhaReacao) }
+                _estado.update { it.copy(aviso = Mensagens.dePost(e)) }
+            } finally {
+                reagindo.remove(id)
             }
         }
     }
