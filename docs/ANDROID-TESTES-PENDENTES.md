@@ -98,7 +98,7 @@ Abra pelo avatar no topo > "Configurações" ou pela aba Perfil > "Configuraçõ
 - [ ] Sem internet ou com erro: a reação volta ao que era e aparece um aviso.
 - [ ] Na web: botão ❤️ e a seta ▾ ao lado abrindo o seletor (Esc fecha).
 
-## Ticket 28: figurinhas em comentários (depende da migration `20261216180000_figurinhas.sql`, ainda não aplicada)
+## Ticket 28: figurinhas em comentários (migration aplicada em produção; deploy do web na Vercel necessário)
 - [ ] Na tela do post, "Figurinha" abre a biblioteca (Todas / Minhas). Escolher uma coloca a prévia na caixa; dá para enviar só a figurinha, sem texto, ou com texto.
 - [ ] "Criar figurinha": escolher uma imagem (de preferência PNG com fundo transparente). Ela vira figurinha e já é selecionada. Criar a mesma imagem de novo reaproveita a existente (aparece só uma vez em "Todas").
 - [ ] Responder a um comentário também aceita figurinha.

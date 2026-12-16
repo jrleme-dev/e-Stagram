@@ -94,7 +94,7 @@ $$;
 -- Registra a figurinha cujo arquivo já foi enviado ao bucket. Se o conteúdo já existe, devolve a existente (sem contar no limite).
 create function public.registrar_figurinha(p_hash text, p_animada boolean) returns uuid
 language plpgsql security definer set search_path = '' as $$
-declare v_uid uuid := auth.uid(); v_f public.figurinha; v_bytes bigint; v_id uuid;
+declare v_uid uuid := auth.uid(); v_f public.figurinha; v_bytes bigint; v_id uuid; v_max bigint;
 begin
   if v_uid is null or not private.membro_ativo() then
     raise exception 'sem_permissao' using errcode = '42501';
@@ -115,7 +115,8 @@ begin
   end if;
   select coalesce((o.metadata ->> 'size')::bigint, 0) into v_bytes
     from storage.objects o where o.bucket_id = 'figurinhas' and o.name = p_hash || '.webp';
-  if v_bytes is null or v_bytes < 1 or v_bytes > case when p_animada then 512000 else 102400 end then
+  v_max := case when p_animada then 512000 else 102400 end;
+  if v_bytes is null or v_bytes < 1 or v_bytes > v_max then
     raise exception 'figurinha_invalida';
   end if;
   insert into public.figurinha (hash, animada, bytes, criador_id) values (p_hash, p_animada, v_bytes::integer, v_uid)
