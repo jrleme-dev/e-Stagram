@@ -7,28 +7,14 @@ import {
   colocarBomba, criarJogo, mover, passo, proximaFase, type Estado,
 } from "./motor";
 import { iniciais, lerIdentidade, lerRecorde, salvarRecorde, type Identidade } from "./identidade";
+import { lerCores, type Cores } from "./cores";
+import { Tecla } from "./Tecla";
+import { JogoSala } from "./JogoSala";
 import s from "./jogo.module.css";
 
 const CELULA = 32;
 const LARGURA = COLUNAS * CELULA;
 const ALTURA = LINHAS * CELULA;
-
-type Cores = {
-  piso: string; pilar: string; borda: string; caixa: string; bomba: string; faisca: string; balao: string;
-  texto: string; sobre: string; destaque: string; confete: string[];
-};
-
-// Canvas não enxerga variáveis CSS: lê os tokens semânticos do design (nenhuma cor literal aqui).
-function lerCores(el: Element): Cores {
-  const c = getComputedStyle(el);
-  const v = (nome: string) => c.getPropertyValue(nome).trim() || "currentColor";
-  return {
-    piso: v("--bg-surface"), pilar: v("--bg-raised"), borda: v("--border-control"), caixa: v("--status-warning"),
-    bomba: v("--text-primary"), faisca: v("--status-warning"), balao: v("--status-error"), texto: v("--text-primary"),
-    sobre: v("--action-on"), destaque: v("--action-primary"),
-    confete: [v("--action-primary"), v("--status-error"), v("--status-success"), v("--status-warning"), v("--accent-info")],
-  };
-}
 
 function retanguloArredondado(ctx: CanvasRenderingContext2D, x: number, y: number, l: number, a: number, r: number) {
   ctx.beginPath();
@@ -150,30 +136,11 @@ function desenhar(ctx: CanvasRenderingContext2D, e: Estado, cores: Cores, foto: 
   }
 }
 
-function Tecla({ classe, rotulo, seta, dx, dy, aoSegurar, aoSoltar }: {
-  classe: string; rotulo: string; seta: string; dx: number; dy: number; aoSegurar: (dx: number, dy: number) => void; aoSoltar: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      className={`${s.tecla} ${classe}`}
-      aria-label={rotulo}
-      onPointerDown={(ev) => { ev.preventDefault(); aoSegurar(dx, dy); }}
-      onPointerUp={aoSoltar}
-      onPointerLeave={aoSoltar}
-      onPointerCancel={aoSoltar}
-      // Ativação por teclado/leitor de tela (clique sem ponteiro): um passo só.
-      onClick={(ev) => { if (ev.detail === 0) { aoSegurar(dx, dy); setTimeout(aoSoltar, 150); } }}
-    >
-      {seta}
-    </button>
-  );
-}
-
 type Hud = { pontos: number; vidas: number; nivel: number; fase: Estado["fase"] };
 
 export function JogoEspera() {
   const [aberto, setAberto] = useState(false);
+  const [naSala, setNaSala] = useState(false);
   const [pausado, setPausado] = useState(false);
   const [hud, setHud] = useState<Hud>({ pontos: 0, vidas: VIDAS_INICIAIS, nivel: 1, fase: "jogando" });
   const [recorde, setRecorde] = useState(0);
@@ -313,10 +280,15 @@ export function JogoEspera() {
   const aoSegurar = useCallback((dx: number, dy: number) => { segurandoRef.current = { dx, dy }; }, []);
   const aoSoltarTecla = useCallback(() => { segurandoRef.current = null; }, []);
 
+  if (naSala) return <JogoSala aoSair={() => setNaSala(false)} />;
+
   if (!aberto) {
     return (
       <div className={s.convite}>
-        <Button variant="secondary" onClick={abrir}>Jogar enquanto espera</Button>
+        <div className={s.linha}>
+          <Button variant="secondary" onClick={abrir}>Jogar sozinho</Button>
+          <Button variant="secondary" onClick={() => setNaSala(true)}>Jogar com quem espera</Button>
+        </div>
       </div>
     );
   }

@@ -13,6 +13,11 @@ function origemSupabase(): string | null {
   }
 }
 
+// Realtime (jogo da tela de manutenção) usa WebSocket no mesmo host do Supabase; 'self' e https: não cobrem wss:.
+function wssSupabase(origem: string): string {
+  return origem.replace(/^https:/, "wss:");
+}
+
 export function gerarNonce(): string {
   return btoa(crypto.randomUUID());
 }
@@ -28,7 +33,7 @@ export function montarCsp(nonce: string, ehDev: boolean): string {
     "style-src-attr 'unsafe-inline'",
     `img-src 'self' data: blob:${supabase ? ` ${supabase}` : ""}`,
     "font-src 'self'",
-    `connect-src 'self'${supabase ? ` ${supabase}` : ""}${ehDev ? " ws://localhost:* http://localhost:*" : ""}`,
+    `connect-src 'self'${supabase ? ` ${supabase} ${wssSupabase(supabase)}` : ""}${ehDev ? " ws://localhost:* http://localhost:*" : ""}`,
     `media-src 'self' blob:${supabase ? ` ${supabase}` : ""}`,
     "object-src 'none'",
     "worker-src 'self'",

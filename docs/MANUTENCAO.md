@@ -29,3 +29,15 @@ A tela de manutenção tem o botão **Jogar enquanto espera**: um jogo original 
 - **Segurança:** a leitura da cópia é validada (só `data:image/webp|png|jpeg;base64`, nunca SVG nem URL); a resposta de manutenção agora sai com a mesma CSP com nonce do resto do site.
 - **Acessibilidade:** teclado (setas/WASD, espaço, P), botões na tela para toque, pausa automática com a aba escondida, anéis e animações calmos com "reduzir movimento".
 - **Fora do escopo:** sem ranking nem multijogador (exigiriam banco, que pode estar em migração). O app Android não tem o jogo.
+
+## Sala multiplayer "Festa do Confete versus" (ticket 36)
+Na tela de manutenção há dois botões: **Jogar sozinho** (o jogo do ticket 34, com o ícone de perfil) e **Jogar com quem espera**.
+
+- **Sala única e pública**: todo mundo que escolhe "com quem espera" entra no mesmo canal Realtime (`estagram-jogo-manutencao-v1`). Até 4 pessoas jogam; as demais assistem. Entrada por apelido livre (2 a 12 caracteres); nome de usuário e foto não aparecem.
+- **Regras**: arena com caixas, cada pessoa num canto, 3 vidas por rodada, a bomba de uma pessoa machuca as outras (e a própria). Caixa vale 10, acertar alguém 100, vencer a rodada 300. Contagem de 4 s, rodadas em sequência enquanto houver 2 ou mais. Sozinho na sala é treino livre (a chama não machuca).
+- **Como funciona**: a pessoa que chegou primeiro (presença mais antiga) é o "host": roda a simulação e publica o estado 8 vezes por segundo; as outras só enviam comandos (direção e bomba) quando mudam. Se o host sair, o próximo assume do último estado recebido, sem reiniciar a rodada.
+- **Código**: `versus.ts` (motor), `protocolo.ts` (validação de tudo que chega), `sala.ts` (controlador e eleição do host, com um relé em memória para teste), `transporteRealtime.ts` (Supabase Realtime, carregado sob demanda), `JogoSala.tsx` (tela). Testes em `versus.test.ts` e `sala.test.ts`.
+- **Limites do plano gratuito**: 200 conexões, 100 mensagens/s e 20 eventos de presença/s em todo o projeto. Uma sala de 4 usa ~35 msg/s. Se muita gente ficar na manutenção, o plano Pro resolve.
+- **CSP**: `connect-src` inclui `wss://` do host do Supabase (sem isso o navegador bloqueia o WebSocket).
+- Não depende de banco: nenhuma migration, nada a aplicar em produção além do deploy do site.
+

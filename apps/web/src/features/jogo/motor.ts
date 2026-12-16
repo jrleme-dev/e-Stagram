@@ -203,12 +203,13 @@ export function passo(e: Estado, dtMs: number): void {
   e.jogador.esperaMs = Math.max(0, e.jogador.esperaMs - dtMs);
   e.jogador.invulneravelMs = Math.max(0, e.jogador.invulneravelMs - dtMs);
 
+  // Chamas antigas envelhecem primeiro: as que nascem neste passo ficam com a duração inteira, mesmo com dt grande.
+  for (const c of e.chamas) c.ms -= dtMs;
+  e.chamas = e.chamas.filter((c) => c.ms > 0);
+
   for (const b of e.bombas) b.ms -= dtMs;
   // Explode as vencidas (e as acendidas em cadeia) até estabilizar.
   for (let i = e.bombas.findIndex((b) => b.ms <= 0); i >= 0; i = e.bombas.findIndex((b) => b.ms <= 0)) explodir(e, i);
-
-  for (const c of e.chamas) c.ms -= dtMs;
-  e.chamas = e.chamas.filter((c) => c.ms > 0);
 
   for (const b of e.baloes) {
     b.esperaMs -= dtMs;
