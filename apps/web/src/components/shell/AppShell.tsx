@@ -4,6 +4,7 @@ import { Avatar, IconBell, IconPlus, IconSearch, Logo } from "@/components/ui";
 import { BadgeNaoLidas, ProvedorNaoLidas } from "@/features/notificacoes/ContadorNaoLidas";
 import { SalvarIdentidade } from "@/features/jogo/SalvarIdentidade";
 import { BotaoFeedback } from "@/features/feedback/BotaoFeedback";
+import { ProvedorPresenca } from "@/features/presenca/ProvedorPresenca";
 import { BannerOffline } from "@/features/offline/BannerOffline";
 import { NavLinks } from "./NavLinks";
 import s from "./shell.module.css";
@@ -14,6 +15,7 @@ type Props = { children: ReactNode; painel?: ReactNode; usuario: { nome: string;
 export function AppShell({ children, painel, usuario, naoLidas = 0, admin = false, atualizarNaoLidas = false }: Props) {
   return (
     <ProvedorNaoLidas inicial={naoLidas} ativo={atualizarNaoLidas}>
+    <ProvedorPresenca ativo={atualizarNaoLidas}>
     <div className={s.root}>
       {usuario.usuario ? <SalvarIdentidade usuario={usuario.usuario} nome={usuario.nome} /> : null}
       <header className={s.top}>
@@ -62,6 +64,7 @@ export function AppShell({ children, painel, usuario, naoLidas = 0, admin = fals
       </nav>
       <BotaoFeedback />
     </div>
+    </ProvedorPresenca>
     </ProvedorNaoLidas>
   );
 }

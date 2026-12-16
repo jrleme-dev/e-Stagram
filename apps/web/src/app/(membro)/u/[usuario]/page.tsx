@@ -29,7 +29,7 @@ export default async function PerfilPage({ params }: PageProps<"/u/[usuario]">) 
     <>
       <section className={s.cabeca} aria-labelledby="perfil-nome">
         <div className={s.topo}>
-          <Avatar nome={perfil.nome} size={80} usuario={perfil.usuario} />
+          <Avatar nome={perfil.nome} size={80} usuario={perfil.usuario} perfilId={perfil.id} />
           <div className={s.quem}>
             <h1 id="perfil-nome" className={s.nome}>{perfil.nome}</h1>
             <p className={s.usuario}>@{perfil.usuario}</p>

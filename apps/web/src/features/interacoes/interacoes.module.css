@@ -30,3 +30,12 @@
 .verRespostas, .responder { justify-self: start; }
 .respondendo { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); font-size: var(--text-body-sm-size); color: var(--text-secondary); }
 .acoesComentario { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+
+/* Lista de quem reagiu */
+.quemReagiu { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); max-height: 60dvh; overflow-y: auto; }
+.quemItem { display: flex; align-items: center; gap: var(--space-3); min-height: var(--target-size); }
+.quemLink { flex: 1; min-width: 0; display: grid; color: var(--text-primary); text-decoration: none; }
+.quemLink:hover strong { text-decoration: underline; }
+.quemLink:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-sm); }
+.quemNome { color: var(--text-secondary); font-size: var(--text-body-sm-size); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quemEmoji { font-size: 24px; flex: none; }

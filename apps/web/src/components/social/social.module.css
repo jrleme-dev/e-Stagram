@@ -125,4 +125,8 @@ a.action:focus-visible, button.action:focus-visible { outline: 2px solid var(--f
 .reacaoOpcao:hover { transform: scale(1.2); background: var(--bg-raised); }
 .reacaoOpcao[aria-pressed="true"] { background: var(--bg-raised); }
 .resumoReacoes { display: inline-flex; gap: var(--space-2); align-items: center; font-size: var(--text-body-sm-size); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+/* Resumo clicável: abre a lista de quem reagiu. */
+.resumoBotao { background: none; border: 0; padding: 0 var(--space-2); min-height: var(--target-size); font: inherit; cursor: pointer; border-radius: var(--radius-md); }
+.resumoBotao:hover { background: var(--bg-surface); }
+.resumoBotao:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .reacaoOpcao { transition: none; } }

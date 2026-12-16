@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Card } from "@/components/ui";
 import { ThemeSelect } from "@/components/shell/ThemeSelect";
 import { InstalarApp } from "@/features/pwa/InstalarApp";
+import { ConfigPresenca } from "@/features/presenca/ConfigPresenca";
 import { ExcluirConta } from "@/features/governanca/ExcluirConta";
 import s from "@/features/governanca/governanca.module.css";
 import { FormPerfil } from "@/features/perfil/FormPerfil";
@@ -19,10 +20,12 @@ export const metadata: Metadata = { title: "Preferências" };
 export default async function ConfiguracoesPage() {
   const eu = await exigirMembro({ proxima: "/configuracoes" });
   const supabase = await criarClienteServidor();
-  const [{ data: perfil }, { data: fatores }] = await Promise.all([
+  const [{ data: perfil }, { data: fatores }, { data: mostrar }] = await Promise.all([
     supabase.from("perfil").select("nome, usuario, bio, cargo, setor, avatar_path").eq("id", eu.id).single(),
     supabase.auth.mfa.listFactors(),
+    supabase.rpc("minha_config_presenca"),
   ]);
+  const mostrarPresenca = mostrar !== false;
   return (
     <Card>
       <h1 style={{ fontSize: "var(--text-heading-lg-size)", lineHeight: "var(--text-heading-lg-line)", fontWeight: 700, marginBottom: "var(--space-4)" }}>
@@ -40,6 +43,9 @@ export default async function ConfiguracoesPage() {
         </SecaoExpansivel>
         <SecaoExpansivel titulo="Verificação em duas etapas">
           <SecaoMfa ativa={(fatores?.totp?.length ?? 0) > 0} admin={eu.papel === "admin"} />
+        </SecaoExpansivel>
+        <SecaoExpansivel titulo="Status online">
+          <ConfigPresenca inicial={mostrarPresenca} />
         </SecaoExpansivel>
         <SecaoExpansivel titulo="Aparência">
           <ThemeSelect />

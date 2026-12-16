@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { IconHeart } from "@/components/ui";
+import { ListaReacoes } from "@/features/interacoes/ListaReacoes";
 import { emojiDaReacao, REACOES, rotuloDaReacao } from "@/features/interacoes/reacoes-tipos";
 import { useOnline } from "@/lib/conectividade";
 import { CurtidaProvider, useCurtida } from "./CurtidaContexto";
@@ -29,6 +30,7 @@ export function BarraReacoes({ temAlvo, compacta = false }: { temAlvo: boolean; 
   const c = useCurtida()!;
   const online = useOnline();
   const [aberto, setAberto] = useState(false);
+  const [verQuem, setVerQuem] = useState(false);
   const raiz = useRef<HTMLSpanElement>(null);
   const idMenu = useId();
   const desabilitado = !online && temAlvo;
@@ -91,12 +93,22 @@ export function BarraReacoes({ temAlvo, compacta = false }: { temAlvo: boolean; 
         ) : null}
       </span>
       {c.resumo.contagens.length > 0 ? (
-        <span className={s.resumoReacoes} role="img" aria-label={`Reações: ${resumoTexto}`}>
-          {c.resumo.contagens.slice(0, 3).map((x) => (
-            <span key={x.codigo} aria-hidden="true">{emojiDaReacao(x.codigo)} {x.qtd}</span>
-          ))}
-        </span>
+        c.alvoId ? (
+          <button type="button" className={`${s.resumoReacoes} ${s.resumoBotao}`} aria-haspopup="dialog" onClick={() => setVerQuem(true)}
+            aria-label={`Reações: ${resumoTexto}. Ver quem reagiu`}>
+            {c.resumo.contagens.slice(0, 3).map((x) => (
+              <span key={x.codigo} aria-hidden="true">{emojiDaReacao(x.codigo)} {x.qtd}</span>
+            ))}
+          </button>
+        ) : (
+          <span className={s.resumoReacoes} role="img" aria-label={`Reações: ${resumoTexto}`}>
+            {c.resumo.contagens.slice(0, 3).map((x) => (
+              <span key={x.codigo} aria-hidden="true">{emojiDaReacao(x.codigo)} {x.qtd}</span>
+            ))}
+          </span>
+        )
       ) : null}
+      {c.alvoId && verQuem ? <ListaReacoes onFechar={() => setVerQuem(false)} tipo={c.tipo} alvoId={c.alvoId} /> : null}
       <span role="status" className={c.aviso ? s.avisoAcao : "sr-only"}>{c.aviso}</span>
     </>
   );

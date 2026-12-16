@@ -1,6 +1,10 @@
+import { Bolinha } from "@/features/presenca/Bolinha";
+import p from "@/features/presenca/presenca.module.css";
 import s from "./ui.module.css";
 
-type Props = { nome: string; size?: 32 | 40 | 48 | 80 | 96; src?: string; usuario?: string; versao?: number };
+type Props = { nome: string; size?: 32 | 40 | 48 | 80 | 96; src?: string; usuario?: string; versao?: number;
+  /** Id do perfil: com ele aparece a bolinha de online/offline (só dentro da área de membros). */
+  perfilId?: string };
 
 function iniciais(nome: string) {
   const partes = nome.trim().split(/\s+/).filter(Boolean);
@@ -10,11 +14,11 @@ function iniciais(nome: string) {
 }
 
 // Imagem decorativa quando o nome já aparece ao lado; aqui o nome vai no alt só se não houver texto vizinho.
-export function Avatar({ nome, size = 40, src, usuario, versao }: Props) {
+export function Avatar({ nome, size = 40, src, usuario, versao, perfilId }: Props) {
   // Com @usuario, a foto vem de /avatar/<usuario> (que devolve um GIF transparente quando a pessoa não tem foto, então
   // as iniciais por baixo continuam aparecendo e não há erro de carregamento).
   const imagem = src ?? (usuario ? `/avatar/${encodeURIComponent(usuario)}${versao ? `?v=${versao}` : ""}` : undefined);
-  return (
+  const avatar = (
     // Iniciais vêm de CSS (data-iniciais), não de texto no DOM: o avatar é uma imagem decorativa e
     // não deve competir com o nome acessível do link/botão que o contém (WCAG 2.5.3).
     <span
@@ -29,4 +33,6 @@ export function Avatar({ nome, size = 40, src, usuario, versao }: Props) {
       ) : null}
     </span>
   );
+  if (!perfilId) return avatar;
+  return <span className={p.caixa}>{avatar}<Bolinha perfilId={perfilId} /></span>;
 }

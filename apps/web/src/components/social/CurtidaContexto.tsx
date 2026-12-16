@@ -5,6 +5,9 @@ import { definirReacao } from "@/features/interacoes/acoes";
 import { SEM_REACOES, trocarReacao, type ResumoReacoes } from "@/features/interacoes/reacoes-tipos";
 
 type Valor = {
+  /** Para listar quem reagiu; sem `alvoId` (prévia com dados fictícios) a lista não existe. */
+  tipo: "post" | "comentario";
+  alvoId?: string;
   resumo: ResumoReacoes;
   total: number;
   /** Tenho alguma reação (a curtida clássica = coração). */
@@ -72,7 +75,7 @@ export function CurtidaProvider({ tipo = "post", alvoId, curtido: curtidoInicial
   }, [alvoId, tipo, resumo, total]);
 
   const valor = useMemo<Valor>(() => ({
-    resumo, total, pendente, aviso,
+    tipo, alvoId, resumo, total, pendente, aviso,
     curtido: resumo.minha !== null,
     reagir: (codigo) => aplicar(resumo.minha === codigo ? null : codigo),
     alternar: () => aplicar(resumo.minha ? null : "coracao"),
@@ -81,7 +84,7 @@ export function CurtidaProvider({ tipo = "post", alvoId, curtido: curtidoInicial
       await aplicar("coracao");
       return true;
     },
-  }), [resumo, total, pendente, aviso, aplicar]);
+  }), [tipo, alvoId, resumo, total, pendente, aviso, aplicar]);
 
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }

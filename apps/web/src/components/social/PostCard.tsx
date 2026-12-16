@@ -18,7 +18,7 @@ export function PostCard({ post, detalhe = false }: { post: PostView; detalhe?: 
     <Card>
       <article aria-label={`Publicação de @${autor.usuario}`} className={s.post}>
         <header className={s.postHead}>
-          <Avatar nome={autor.nome} size={40} usuario={real ? autor.usuario : undefined} />
+          <Avatar nome={autor.nome} size={40} usuario={real ? autor.usuario : undefined} perfilId={real ? autor.id : undefined} />
           <div className={s.postWho}>
             <p className={s.postName}>
               {real ? (

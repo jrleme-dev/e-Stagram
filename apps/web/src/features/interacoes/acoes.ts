@@ -101,3 +101,20 @@ export async function definirReacao(tipo: unknown, alvo: unknown, codigo: unknow
   if (erro) return { ok: false, motivo: motivoCurtir(erro.message) };
   return { ok: true, total };
 }
+
+export type PessoaReacao = { perfilId: string; usuario: string; nome: string; reacao: string; eu: boolean };
+export type ResultadoQuemReagiu = { ok: true; pessoas: PessoaReacao[] } | { ok: false };
+
+// Quem reagiu (até 100, mais recentes primeiro). Permissão e visibilidade são do banco; o formato é validado aqui.
+export async function quemReagiu(tipo: unknown, alvo: unknown): Promise<ResultadoQuemReagiu> {
+  if ((tipo !== "post" && tipo !== "comentario") || !ehUuid(alvo)) return { ok: false };
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.rpc("quem_reagiu", { p_tipo: tipo, p_id: alvo, p_limite: 100 });
+  if (error || !Array.isArray(data)) return { ok: false };
+  const pessoas: PessoaReacao[] = [];
+  for (const l of data as Array<{ perfil_id: string; usuario: string; nome: string; reacao: string; eu: boolean }>) {
+    if (!ehUuid(l.perfil_id) || !ehReacao(l.reacao)) continue;
+    pessoas.push({ perfilId: l.perfil_id, usuario: l.usuario, nome: l.nome, reacao: l.reacao, eu: l.eu === true });
+  }
+  return { ok: true, pessoas };
+}

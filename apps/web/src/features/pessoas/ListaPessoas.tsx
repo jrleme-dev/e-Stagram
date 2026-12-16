@@ -42,7 +42,7 @@ export function ListaPessoas({ iniciais, proximo, origem, vazio }: Props) {
       <ul className={s.lista}>
         {lista.map((p) => (
           <li key={p.id} className={s.item}>
-            <Avatar nome={p.nome} size={48} usuario={p.usuario} />
+            <Avatar nome={p.nome} size={48} usuario={p.usuario} perfilId={p.id} />
             <div className={s.quem}>
               <Link href={`/u/${p.usuario}`} className={s.link}><strong>{p.nome}</strong> <span className={s.muted}>@{p.usuario}</span></Link>
               {p.detalhe ? <p className={s.detalhe}>{p.detalhe}</p> : null}
