@@ -357,7 +357,7 @@ Pendente (só pelo painel, dono): SMTP, modelo "Reset Password", Site URL, MFA T
 - 4 Mídia: foto da câmera passa pelo mesmo processador das da galeria (tipo real, tamanho, rotação, WebP, sem EXIF); arquivo temporário em cache privado, nome UUID gerado no app, FileProvider limitado a `instants/` e `publicar/`, apagado após o uso.
 - 3 Visualizador não baixa nada novo nem interpreta texto do usuário (alt só como descrição de acessibilidade).
 
-## Verificado no ticket 23 (responder comentário) — migration NÃO aplicada ainda
+## Verificado no ticket 23 (responder comentário) — aplicada na produção em 16/12/2026; testes SQL ainda por rodar no dev
 - 1 Acesso: `comentar` valida chamador, post visível, comentário de origem do mesmo post, não removido e de autor ativo, com a mesma mensagem para todos os casos (sem enumeração/IDOR); `listar_respostas` e `listar_comentarios` são `security invoker` e passam pela RLS; execute revogado de public/anon. Testes SQL escritos (anônimo, suspenso, outro post, inexistente, remoção em cascata) — **pendente rodar no dev**.
 - 5 Abuso: mesmo limite de 10 comentários/min; uma notificação não lida por par; sem cadeia (resposta de resposta vai para a raiz); listagem paginada e indexada (`comentario_resposta_idx`).
 - 3 Texto de resposta é texto puro, mesma validação de 500 caracteres no banco.
