@@ -74,3 +74,13 @@ As migrations `20261216150000` e `20261216150100` foram aplicadas na **produçã
 - [ ] A pessoa respondida recebe a notificação "respondeu ao seu comentário"; tocar abre o post.
 - [ ] Excluir uma resposta (a sua) e excluir um comentário com respostas (as respostas somem junto; o número de comentários do post diminui).
 - [ ] Denunciar uma resposta de outra pessoa.
+
+## Ticket 25: Configurações
+Abra pelo avatar no topo > "Configurações" ou pela aba Perfil > "Configurações".
+- [ ] Os campos vêm preenchidos com o seu perfil. Salvar muda nome, bio, cargo e setor; o nome no topo e no perfil atualiza na hora.
+- [ ] Trocar o @usuário funciona uma vez; tentar de novo em seguida mostra "só uma vez a cada 30 dias"; usuário já em uso mostra "não está disponível".
+- [ ] Nome vazio, bio com mais de 160 caracteres e usuário inválido mostram mensagem sem enviar.
+- [ ] "Trocar foto": escolher da galeria; a foto aparece na tela (a antiga é apagada do servidor). "Remover foto" volta às iniciais.
+- [ ] Obs.: a foto aparece só nas Configurações por enquanto; feed, perfil e comentários seguem com iniciais (ficam para um ticket próprio, pois o feed ainda não entrega a foto).
+- [ ] "Instants silenciados" lista quem você silenciou e "Deixar de silenciar" tira da lista.
+- [ ] Sem internet, a tela mostra erro com "Tentar de novo".

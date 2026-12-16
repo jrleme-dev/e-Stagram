@@ -1,0 +1,156 @@
+package br.com.jrlemedev.estagram.ui
+
+import android.graphics.BitmapFactory
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import br.com.jrlemedev.estagram.configuracoes.ConfiguracoesViewModel
+import br.com.jrlemedev.estagram.design.EstagramBrand
+import br.com.jrlemedev.estagram.design.EstagramRadius
+import br.com.jrlemedev.estagram.design.EstagramSpacing
+import br.com.jrlemedev.estagram.sessao.Validacao
+
+/** Editar perfil, foto de perfil e Instants silenciados. 2FA e exclusão da conta ficam na versão web. */
+@Composable
+fun TelaConfiguracoes(modelo: ConfiguracoesViewModel, aoVoltar: () -> Unit) {
+    val c = LocalCores.current
+    BackHandler(onBack = aoVoltar)
+    val s by modelo.estado.collectAsState()
+    val snack = remember { SnackbarHostState() }
+    LaunchedEffect(s.aviso) { s.aviso?.let { snack.showSnackbar(it); modelo.limparAviso() } }
+    val escolher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let { modelo.trocarFoto(it.toString()) } }
+
+    Column(Modifier.fillMaxSize().background(c.bgCanvas).imePadding()) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = EstagramSpacing.s2.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(EstagramBrand.targetDp.dp).clickable(role = Role.Button, onClickLabel = "Voltar", onClick = aoVoltar),
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icones.Voltar, null, tint = c.textPrimary, modifier = Modifier.size(24.dp)) }
+            Text("Configurações", style = MaterialTheme.typography.titleMedium, color = c.textPrimary, modifier = Modifier.semantics { heading() })
+        }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            val p = s.perfil
+            when {
+                p == null && s.carregando -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                p == null -> Column(Modifier.fillMaxSize().padding(EstagramSpacing.s4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    Text(s.erro ?: "Não foi possível carregar.", color = c.textSecondary)
+                    TextButton(onClick = modelo::carregar) { Text("Tentar de novo") }
+                }
+                else -> {
+                    var nome by rememberSaveable(p.id) { mutableStateOf(p.nome) }
+                    var usuario by rememberSaveable(p.id) { mutableStateOf(p.usuario) }
+                    var bio by rememberSaveable(p.id) { mutableStateOf(p.bio) }
+                    var cargo by rememberSaveable(p.id) { mutableStateOf(p.cargo.orEmpty()) }
+                    var setor by rememberSaveable(p.id) { mutableStateOf(p.setor.orEmpty()) }
+                    Column(
+                        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(EstagramSpacing.s4.dp),
+                        verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s3.dp),
+                    ) {
+                        Secao("Foto de perfil")
+                        Row(horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s3.dp), verticalAlignment = Alignment.CenterVertically) {
+                            val bmp = remember(s.foto) { s.foto?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
+                            if (bmp != null) {
+                                Image(bmp, "Sua foto de perfil", Modifier.size(72.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+                            } else AvatarIniciais(nome.ifBlank { p.nome }, 72.dp)
+                            Column(verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s1.dp)) {
+                                BotaoCarregando(
+                                    "Trocar foto", "Enviando…", s.trocandoFoto, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp),
+                                ) { escolher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                                if (p.avatarPath != null) {
+                                    TextButton(onClick = modelo::removerFoto, enabled = !s.trocandoFoto, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp)) {
+                                        Text("Remover foto", color = c.statusError)
+                                    }
+                                }
+                            }
+                        }
+
+                        Secao("Perfil")
+                        OutlinedTextField(nome, { nome = it.take(80) }, Modifier.fillMaxWidth(), label = { Text("Nome") }, singleLine = true, enabled = !s.salvando,
+                            supportingText = { Text("${Validacao.pontos(nome.trim())}/60") }, isError = Validacao.pontos(nome.trim()) > 60)
+                        OutlinedTextField(usuario, { usuario = it.take(40) }, Modifier.fillMaxWidth(), label = { Text("Usuário (@)") }, singleLine = true, enabled = !s.salvando,
+                            supportingText = { Text("Só pode ser trocado uma vez a cada 30 dias.") })
+                        OutlinedTextField(bio, { bio = it.take(200) }, Modifier.fillMaxWidth(), label = { Text("Bio") }, minLines = 2, maxLines = 4, enabled = !s.salvando,
+                            supportingText = { Text("${Validacao.pontos(bio)}/160") }, isError = Validacao.pontos(bio) > 160)
+                        OutlinedTextField(cargo, { cargo = it.take(80) }, Modifier.fillMaxWidth(), label = { Text("Cargo (opcional)") }, singleLine = true, enabled = !s.salvando)
+                        OutlinedTextField(setor, { setor = it.take(80) }, Modifier.fillMaxWidth(), label = { Text("Setor (opcional)") }, singleLine = true, enabled = !s.salvando)
+                        BotaoCarregando(
+                            "Salvar perfil", "Salvando…", s.salvando, modifier = Modifier.fillMaxWidth().heightIn(min = EstagramBrand.targetDp.dp),
+                        ) { modelo.salvar(nome, usuario, bio, cargo, setor) }
+
+                        Secao("Instants silenciados")
+                        if (s.silenciados.isEmpty()) {
+                            Text("Você não silenciou ninguém.", color = c.textSecondary)
+                        } else s.silenciados.forEach { x ->
+                            Row(
+                                Modifier.fillMaxWidth().background(c.bgSurface, RoundedCornerShape(EstagramRadius.md.dp)).padding(horizontal = EstagramSpacing.s3.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(Modifier.weight(1f).padding(vertical = EstagramSpacing.s2.dp)) {
+                                    Text(x.nome, color = c.textPrimary, style = MaterialTheme.typography.bodyMedium)
+                                    Text("@${x.usuario}", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
+                                }
+                                OutlinedButton(onClick = { modelo.desilenciar(x.usuario) }, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp)) { Text("Deixar de silenciar") }
+                            }
+                        }
+
+                        Secao("Segurança e conta")
+                        Text(
+                            "Verificação em duas etapas (2FA), exportação e exclusão da conta ficam na versão web do e-Stagram.",
+                            color = c.textSecondary, style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+            }
+            SnackbarHost(snack, Modifier.align(Alignment.BottomCenter))
+        }
+    }
+}
+
+@Composable
+private fun Secao(titulo: String) {
+    Text(titulo, style = MaterialTheme.typography.titleSmall, color = LocalCores.current.textPrimary, modifier = Modifier.semantics { heading() })
+}

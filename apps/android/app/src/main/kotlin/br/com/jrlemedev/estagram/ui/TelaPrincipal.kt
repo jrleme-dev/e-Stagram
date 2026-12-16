@@ -65,6 +65,7 @@ class FabricaModelos(
     val perfil: @Composable (String, Int) -> PerfilViewModel,
     val notificacoes: NotificacoesViewModel,
     val instants: InstantsViewModel,
+    val configuracoes: @Composable () -> br.com.jrlemedev.estagram.configuracoes.ConfiguracoesViewModel,
 )
 
 @Composable
@@ -87,6 +88,7 @@ fun TelaPrincipal(
     val instants = modelos.instants
     val estadoInstants by instants.estado.collectAsState()
     var instantsAberto by rememberSaveable { mutableStateOf(false) }
+    var configAberta by rememberSaveable { mutableStateOf(false) }
     // Selo da barra: consulta o número a cada 60 s, só com o app visível.
     EnquantoVisivel { while (true) { notif.atualizarContador(); instants.atualizarRecebidos(); kotlinx.coroutines.delay(60_000) } }
     fun abrirPerfil(usuario: String) { aberturas++; listaAberta = null; perfilAberto = usuario }
@@ -94,6 +96,10 @@ fun TelaPrincipal(
     // Instants por cima de tudo (tela cheia, protegida contra captura enquanto um Instant está aberto).
     if (instantsAberto) {
         Box(Modifier.fillMaxSize().background(c.bgCanvas).safeDrawingPadding()) { TelaInstants(instants) { instantsAberto = false } }
+        return
+    }
+    if (configAberta) {
+        Box(Modifier.fillMaxSize().background(c.bgCanvas).safeDrawingPadding()) { TelaConfiguracoes(modelos.configuracoes()) { configAberta = false } }
         return
     }
     // Tela do post: se o post sumiu da lista (excluído), volta para onde estava.
@@ -133,7 +139,7 @@ fun TelaPrincipal(
         return
     }
     Column(Modifier.fillMaxSize().background(c.bgCanvas).safeDrawingPadding()) {
-        TopoApp(perfil, estadoInstants.pendentes, { instantsAberto = true }, aoVerBoasVindas, aoSair)
+        TopoApp(perfil, estadoInstants.pendentes, { instantsAberto = true }, { configAberta = true }, aoVerBoasVindas, aoSair)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (destino) {
                 Destino.INICIO -> TelaFeed(feed, perfil.nome, imagens, acoes) { destino = Destino.PUBLICAR }
@@ -141,7 +147,7 @@ fun TelaPrincipal(
                     modelos.perfil(perfil.usuario, 0), feed, imagens, acoes,
                     aoLista = { tipo, p -> listaAberta = "${tipo.valorApi}|${p.perfil.id}|${p.perfil.usuario}" },
                     aoVoltar = null,
-                    rodape = { RodapePerfil(aoVerBoasVindas, aoSair) },
+                    rodape = { RodapePerfil({ configAberta = true }, aoVerBoasVindas, aoSair) },
                 )
                 Destino.PESSOAS -> TelaPessoas(modelos.lista(OrigemPessoas.Diretorio, 0), ::abrirPerfil)
                 Destino.PUBLICAR -> TelaPublicar(modelos.publicar()) {
@@ -164,7 +170,7 @@ fun TelaPrincipal(
 }
 
 @Composable
-private fun TopoApp(perfil: PerfilApp, instantsPendentes: Int, aoInstants: () -> Unit, aoAjuda: () -> Unit, aoSair: () -> Unit) {
+private fun TopoApp(perfil: PerfilApp, instantsPendentes: Int, aoInstants: () -> Unit, aoConfig: () -> Unit, aoAjuda: () -> Unit, aoSair: () -> Unit) {
     val c = LocalCores.current
     var aberto by remember { mutableStateOf(false) }
     Row(
@@ -196,6 +202,11 @@ private fun TopoApp(perfil: PerfilApp, instantsPendentes: Int, aoInstants: () ->
                     text = { Text("@${perfil.usuario}", color = c.textSecondary) }, onClick = { aberto = false }, enabled = false,
                 )
                 DropdownMenuItem(
+                    text = { Text("Configurações", color = c.textPrimary) },
+                    leadingIcon = { Icon(Icones.Pessoa, null, tint = c.textSecondary) },
+                    onClick = { aberto = false; aoConfig() },
+                )
+                DropdownMenuItem(
                     text = { Text("Ajuda", color = c.textPrimary) },
                     leadingIcon = { Icon(Icones.Info, null, tint = c.textSecondary) },
                     onClick = { aberto = false; aoAjuda() },
@@ -224,10 +235,11 @@ private fun EmBreve(titulo: String, texto: String) {
 }
 
 @Composable
-private fun RodapePerfil(aoAjuda: () -> Unit, aoSair: () -> Unit) {
+private fun RodapePerfil(aoConfig: () -> Unit, aoAjuda: () -> Unit, aoSair: () -> Unit) {
     val c = LocalCores.current
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp)) {
-        Text("Edição de perfil, foto e 2FA: em breve no app. Por enquanto, use a versão web.", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
+        Text("2FA e exclusão da conta: use a versão web.", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
+        OutlinedButton(onClick = aoConfig, modifier = Modifier.fillMaxWidth().heightIn(min = EstagramBrand.targetDp.dp)) { Text("Configurações") }
         OutlinedButton(onClick = aoAjuda, modifier = Modifier.fillMaxWidth().heightIn(min = EstagramBrand.targetDp.dp)) { Text("Ajuda") }
         Button(onClick = aoSair, modifier = Modifier.fillMaxWidth().heightIn(min = EstagramBrand.targetDp.dp)) { Text("Desconectar") }
     }

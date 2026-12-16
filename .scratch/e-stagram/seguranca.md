@@ -369,3 +369,10 @@ Pendente (só pelo painel, dono): SMTP, modelo "Reset Password", Site URL, MFA T
 - 4 Câmera: `<input capture>` entrega um arquivo comum, validado por `tipoAceito` e reprocessado (`reduzirImagem`, JPEG sem EXIF) como a galeria; o servidor continua conferindo tipo real e tamanho no envio.
 - Visualizador usa só as URLs assinadas já presentes na página (nenhum pedido novo), `<dialog>` nativo com foco contido, `referrerPolicy="no-referrer"`.
 - Residual: câmera no desktop cai no seletor de arquivos (comportamento do navegador).
+
+## Verificado no ticket 25 (Android: Configurações)
+- 1 Acesso: nada decidido no app. `atualizar_perfil`, `definir_avatar` e `remover_avatar` validam o chamador, tamanho, formato e limite no banco; o app só espelha as regras para avisar cedo. O perfil lido é sempre o da sessão (id vindo do token, UUID validado), sem IDOR.
+- 3 Entrada: tamanhos e caracteres de controle validados no app e de novo no banco; só mensagens fixas para os códigos do banco (lista branca).
+- 4 Mídia: foto reprocessada (tipo real, rotação, 512 px, WebP sem EXIF, ≤150 KB); nome `<uid>/<uuid>.webp` gerado no app; bucket privado, leitura por URL assinada de 60 s com caminho e balde conferidos; se o banco recusar, o arquivo enviado é apagado; a foto antiga é apagada ao trocar.
+- 6/8 Privacidade: a foto vai só para a memória (sem cache em disco); nada novo em logs.
+- Residual: a foto de perfil só é mostrada nas Configurações (as outras telas usam iniciais). 2FA e exclusão de conta continuam só na web.

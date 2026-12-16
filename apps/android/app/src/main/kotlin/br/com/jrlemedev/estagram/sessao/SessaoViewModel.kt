@@ -57,6 +57,12 @@ object Mensagens {
 /** Mensagens fixas para erros de posts e comentários. Nunca mostram texto vindo do servidor. */
 fun Mensagens.dePost(e: ErroApi): String = when (e.codigo) {
     "limite_acoes" -> "Muitas ações em pouco tempo. Aguarde um minuto."
+    "nome_invalido" -> "O nome precisa ter de 1 a 60 caracteres."
+    "bio_invalida" -> "A bio pode ter no máximo 160 caracteres."
+    "cargo_setor_invalido" -> "Cargo e setor podem ter no máximo 60 caracteres."
+    "usuario_formato", "usuario_invalido" -> "Usuário inválido: use de 3 a 30 letras minúsculas, números, _ ou ponto."
+    "usuario_reservado", "usuario_indisponivel" -> "Este usuário não está disponível. Escolha outro."
+    "usuario_troca_recente" -> "O usuário só pode ser trocado uma vez a cada 30 dias."
     "limite_comentarios" -> "Você comentou muito em pouco tempo. Aguarde um minuto."
     "limite_denuncias" -> "Limite de denúncias por hora atingido. Tente mais tarde."
     "janela_expirada" -> "O prazo de 30 minutos para editar já passou."
@@ -117,6 +123,14 @@ class SessaoViewModel(
         if (api.sessaoAtual == null) { _estado.value = EstadoSessao.Deslogado(); return }
         _estado.value = EstadoSessao.Iniciando
         viewModelScope.launch { concluirEntrada(aoFalharSemRede = true) }
+    }
+
+    /** Depois de editar o perfil: atualiza o nome e o @usuário mostrados no app (e guardados para abrir sem internet). */
+    fun perfilAtualizado(nome: String, usuario: String) {
+        val atual = _estado.value as? EstadoSessao.Logado ?: return
+        val novo = atual.perfil.copy(nome = nome, usuario = usuario)
+        _estado.value = EstadoSessao.Logado(novo)
+        cache?.gravarPerfil(novo.id, novo, agoraMs())
     }
 
     fun entrar(emailBruto: String, senha: String, lembrar: Boolean = false) {

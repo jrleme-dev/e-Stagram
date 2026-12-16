@@ -33,7 +33,7 @@ class SupabaseApi(
     private val armazem: ArmazemSessao,
     private val agoraS: () -> Long = { System.currentTimeMillis() / 1000 },
     permitirHttpEmTeste: Boolean = false,
-) : FonteFeed, FontePosts, FontePublicar, FontePessoas, FonteNotificacoes, FonteInstants {
+) : FonteFeed, FontePosts, FontePublicar, FontePessoas, FonteNotificacoes, FonteInstants, FonteConfiguracoes {
     private val base: HttpUrl = baseUrl.toHttpUrl().also {
         require(it.isHttps || permitirHttpEmTeste) { "A URL do Supabase precisa ser https." }
     }
@@ -293,6 +293,67 @@ class SupabaseApi(
         rpc("silenciar_instants", buildJsonObject { put("p_perfil", idValido(id)) })
     }
 
+    // --- Configurações ---
+
+    override suspend fun meuPerfilEditavel(): PerfilEditavel {
+        val id = idValido(sessaoValida().usuarioId)
+        val linhas = autenticado { acesso ->
+            requisicao("rest/v1/perfil", "select" to "id,usuario,nome,bio,cargo,setor,avatar_path", "id" to "eq.$id").bearer(acesso).get().build()
+        }
+        return decodificar(ListSerializer(PerfilEditavel.serializer()), linhas).firstOrNull() ?: throw ErroApi(ErroApi.Tipo.SEM_PERMISSAO)
+    }
+
+    override suspend fun atualizarPerfil(nome: String, usuario: String, bio: String, cargo: String, setor: String) {
+        rpc("atualizar_perfil", buildJsonObject {
+            put("p_nome", nome); put("p_usuario", usuario); put("p_bio", bio); put("p_cargo", cargo); put("p_setor", setor)
+        })
+    }
+
+    /** Sobe o WebP para `<uid>/<uuid>.webp` (nome gerado aqui), define como foto e apaga a anterior. */
+    override suspend fun definirAvatar(webp: ByteArray) {
+        val uid = idValido(sessaoValida().usuarioId)
+        val caminho = "$uid/${java.util.UUID.randomUUID()}.webp"
+        autenticado { acesso ->
+            requisicao("storage/v1/object/avatares/$caminho").bearer(acesso).header("x-upsert", "false")
+                .post(webp.toRequestBody("image/webp".toMediaType())).build()
+        }
+        val antigo = try {
+            rpc("definir_avatar", buildJsonObject { put("p_path", caminho) }).trim().trim('"')
+        } catch (e: Exception) {
+            runCatching { apagarDoBalde("avatares", listOf(caminho)) }
+            throw e
+        }
+        if (CAMINHO_AVATAR.matches(antigo) && antigo != caminho) runCatching { apagarDoBalde("avatares", listOf(antigo)) }
+    }
+
+    override suspend fun removerAvatar() {
+        val antigo = rpc("remover_avatar", buildJsonObject { }).trim().trim('"')
+        if (CAMINHO_AVATAR.matches(antigo)) runCatching { apagarDoBalde("avatares", listOf(antigo)) }
+    }
+
+    override suspend fun baixarAvatar(caminho: String): ByteArray {
+        if (!CAMINHO_AVATAR.matches(caminho)) throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA)
+        val bruto = autenticado { acesso ->
+            requisicao("storage/v1/object/sign/avatares/$caminho").bearer(acesso)
+                .post(buildJsonObject { put("expiresIn", 60) }.toString().toRequestBody(tipoJson)).build()
+        }
+        val relativo = decodificar(AssinaturaJson.serializer(), bruto).url ?: throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA)
+        if (!relativo.startsWith("/object/sign/avatares/")) throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA)
+        return baixarImagem(base.newBuilder().addPathSegments("storage/v1").build().toString().trimEnd('/') + relativo)
+    }
+
+    override suspend fun silenciados(): List<Silenciado> =
+        decodificar(ListSerializer(Silenciado.serializer()), rpc("instants_silenciados", buildJsonObject { })).take(200)
+
+    override suspend fun desilenciar(usuario: String) {
+        if (!USUARIO.matches(usuario)) throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA)
+        val linhas = autenticado { acesso ->
+            requisicao("rest/v1/perfil", "select" to "id", "usuario" to "eq.$usuario", "limit" to "1").bearer(acesso).get().build()
+        }
+        val id = decodificar(ListSerializer(PerfilId.serializer()), linhas).firstOrNull()?.id ?: throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA)
+        rpc("desilenciar_instants", buildJsonObject { put("p_perfil", idValido(id)) })
+    }
+
     // --- Notificações ---
 
     override suspend fun listarNotificacoes(cursor: CursorFeed?, tamanho: Int): PaginaNotificacoes {
@@ -401,7 +462,7 @@ class SupabaseApi(
     private suspend fun apagarImagens(caminhos: List<String>) = apagarDoBalde("posts", caminhos)
 
     private suspend fun apagarDoBalde(balde: String, caminhos: List<String>) {
-        require(balde == "posts" || balde == "instants")
+        require(balde == "posts" || balde == "instants" || balde == "avatares")
         val corpo = buildJsonObject { put("prefixes", kotlinx.serialization.json.buildJsonArray { caminhos.forEach { add(JsonPrimitive(it)) } }) }
         autenticado { acesso ->
             requisicao("storage/v1/object/$balde").bearer(acesso).delete(corpo.toString().toRequestBody(tipoJson)).build()
@@ -566,8 +627,10 @@ class SupabaseApi(
             "comentario_nao_encontrado", "texto_invalido", "comentario_vazio", "post_vazio", "alvo_nao_encontrado", "denuncia_propria",
             "imagens_invalidas", "mencoes_excesso", "limite_mencoes", "sem_permissao", "seguir_si_mesmo", "perfil_nao_encontrado",
             "limite_instants", "sem_destinatarios", "arquivo_invalido", "instant_indisponivel", "ja_reagiu", "reacao_invalida", "perfil_invalido", "limite_silenciados",
+            "nome_invalido", "bio_invalida", "cargo_setor_invalido", "usuario_formato", "usuario_reservado", "usuario_indisponivel", "usuario_troca_recente", "usuario_invalido",
         )
         private val CAMINHO_INSTANT = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\.jpg$")
+        private val CAMINHO_AVATAR = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\.webp$")
         val REACOES_INSTANT = setOf("coracao", "riso", "surpresa", "triste", "joia", "fogo")
         private val USUARIO = Regex("^[a-z0-9_.]{3,30}$")
         private val CONSULTA_MENCAO = Regex("^[a-z0-9_.]{0,30}$")

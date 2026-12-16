@@ -257,3 +257,30 @@ interface FonteFeed {
 }
 
 const val TAMANHO_PAGINA_FEED = 20
+
+/** Dados do próprio perfil para a tela de configurações. */
+@Serializable
+data class PerfilEditavel(
+    val id: String,
+    val usuario: String,
+    val nome: String,
+    val bio: String = "",
+    val cargo: String? = null,
+    val setor: String? = null,
+    @SerialName("avatar_path") val avatarPath: String? = null,
+)
+
+/** Pessoa cujos Instants eu silenciei. */
+@Serializable
+data class Silenciado(val usuario: String, val nome: String)
+
+/** Configurações da conta: perfil, foto e silenciados. Regras, limites e permissão ficam no banco. */
+interface FonteConfiguracoes {
+    suspend fun meuPerfilEditavel(): PerfilEditavel
+    suspend fun atualizarPerfil(nome: String, usuario: String, bio: String, cargo: String, setor: String)
+    suspend fun definirAvatar(webp: ByteArray)
+    suspend fun removerAvatar()
+    suspend fun baixarAvatar(caminho: String): ByteArray
+    suspend fun silenciados(): List<Silenciado>
+    suspend fun desilenciar(usuario: String)
+}

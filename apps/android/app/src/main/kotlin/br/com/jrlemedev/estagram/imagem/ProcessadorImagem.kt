@@ -23,6 +23,8 @@ data class PerfilImagem(val ladoMaximo: Int, val jpeg: Boolean, val bytesMaximos
         /** Posts: até 1600 px, WebP, até 4 MB (o balde aceita 5). */
         val POST = PerfilImagem(1600, jpeg = false, bytesMaximos = 4L * 1024 * 1024, qualidadeInicial = 82, qualidadeMinima = 40)
         /** Instants: até 1280 px, JPEG, até 1 MB (o balde aceita 1 MiB; fica folga). */
+        /** Foto de perfil: até 512 px, WebP, até 150 KB (o balde aceita 200 KB). */
+        val AVATAR = PerfilImagem(512, jpeg = false, bytesMaximos = 150_000L, qualidadeInicial = 85, qualidadeMinima = 30)
         val INSTANT = PerfilImagem(1280, jpeg = true, bytesMaximos = 1_000_000L, qualidadeInicial = 85, qualidadeMinima = 45)
     }
 }
