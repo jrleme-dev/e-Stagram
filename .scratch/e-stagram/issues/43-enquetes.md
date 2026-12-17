@@ -1,4 +1,4 @@
-# 43 — Enquetes em posts (web; Android em seguida)
+# 43 — Enquetes em posts (banco, web e Android)
 
 Pedido do dono (17/12/2026). Aprovado fora da v1.
 
@@ -16,5 +16,5 @@ Tabelas `enquete`, `enquete_opcao`, `enquete_voto` (RLS ligada, sem política, s
 ## Junto neste commit
 Menções em gradiente roxo→azul (`--border-gradient`).
 
-## Pendente
-Android (cartão, criação, testes, APK 0.4.0).
+## Android (APK 0.4.0, versionCode 5)
+`EnqueteApp`/`OpcaoEnquete` em `rede/Modelos.kt`; RPCs em `SupabaseApi` (`enquetesDosPosts`, `votarEnquete`, `publicarComEnquete`) com validação do formato; `feed/LogicaEnquete.kt` (opções, percentuais, tempo restante); `ui/Enquete.kt` (cartão com barras que crescem, número que sobe, marca com salto; respeita animações desligadas no sistema); criação em `TelaPublicar` (2 a 4 opções, duração em chips); `FeedViewModel.votarEnquete`. Testes: `EnquetesTest` (9). Total 184 testes, lint limpo.

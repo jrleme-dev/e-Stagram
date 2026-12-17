@@ -32,6 +32,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -54,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import br.com.jrlemedev.estagram.design.EstagramBrand
 import br.com.jrlemedev.estagram.design.EstagramRadius
 import br.com.jrlemedev.estagram.design.EstagramSpacing
+import br.com.jrlemedev.estagram.feed.LogicaEnquete
 import br.com.jrlemedev.estagram.publicar.ImagemEscolhida
 import br.com.jrlemedev.estagram.publicar.PublicarViewModel
 import br.com.jrlemedev.estagram.sessao.Validacao
@@ -99,6 +102,11 @@ fun TelaPublicar(modelo: PublicarViewModel, aoPublicar: () -> Unit) {
                 }
             }
         }
+        s.enquete?.let { e ->
+            CriarEnquete(
+                e.opcoes, e.duracaoMin, !s.enviando, modelo::mudarOpcao, modelo::adicionarOpcao, modelo::removerOpcao, modelo::mudarDuracao,
+            )
+        }
         s.imagens.forEachIndexed { i, img -> ItemImagem(i + 1, img, !s.enviando, { modelo.remover(img.chave) }, { modelo.mudarAlt(img.chave, it) }) }
         if (s.preparando > 0) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp)) {
@@ -106,7 +114,7 @@ fun TelaPublicar(modelo: PublicarViewModel, aoPublicar: () -> Unit) {
                 Text("Preparando imagem…", color = c.textSecondary)
             }
         }
-        val podeAdicionar = !ocupado && s.imagens.size < PublicarViewModel.MAX_IMAGENS
+        val podeAdicionar = !ocupado && s.imagens.size < PublicarViewModel.MAX_IMAGENS && s.enquete == null
         Row(horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp), modifier = Modifier.fillMaxWidth()) {
             OutlinedButton(
                 onClick = {
@@ -122,12 +130,61 @@ fun TelaPublicar(modelo: PublicarViewModel, aoPublicar: () -> Unit) {
                 enabled = podeAdicionar, modifier = Modifier.weight(1f).heightIn(min = EstagramBrand.targetDp.dp),
             ) { Icon(Icones.Imagem, null, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(EstagramSpacing.s2.dp)); Text("Galeria") }
         }
+        OutlinedButton(
+            onClick = modelo::alternarEnquete, enabled = !ocupado && s.imagens.isEmpty(),
+            modifier = Modifier.fillMaxWidth().heightIn(min = EstagramBrand.targetDp.dp),
+        ) {
+            Icon(Icones.Enquete, null, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(EstagramSpacing.s2.dp))
+            Text(if (s.enquete != null) "Remover a enquete" else "Criar uma enquete")
+        }
         Text("Imagens: ${s.imagens.size}/${PublicarViewModel.MAX_IMAGENS}", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
         s.erro?.let { Text(it, color = c.statusError, style = MaterialTheme.typography.bodyMedium) }
         BotaoCarregando(
             "Publicar", "Publicando…", s.enviando, enabled = !ocupado && pontos <= 280,
             modifier = Modifier.fillMaxWidth().heightIn(min = EstagramBrand.targetDp.dp),
         ) { modelo.publicar(aoPublicar) }
+    }
+}
+
+/** Campos da enquete: 2 a 4 opções e a duração. O texto do post, acima, é a pergunta. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CriarEnquete(
+    opcoes: List<String>, duracaoMin: Int, habilitado: Boolean,
+    aoMudar: (Int, String) -> Unit, aoAdicionar: () -> Unit, aoRemover: (Int) -> Unit, aoDuracao: (Int) -> Unit,
+) {
+    val c = LocalCores.current
+    Column(
+        Modifier.fillMaxWidth().background(c.bgRaised, RoundedCornerShape(EstagramRadius.md.dp)).padding(EstagramSpacing.s3.dp),
+        verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp),
+    ) {
+        Text("Enquete", style = MaterialTheme.typography.titleSmall, color = c.textPrimary, modifier = Modifier.semantics { heading() })
+        Text("O texto acima é a pergunta. Ninguém vê quem votou em quê.", style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
+        opcoes.forEachIndexed { i, o ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = o, onValueChange = { aoMudar(i, it) }, modifier = Modifier.weight(1f), singleLine = true, enabled = habilitado,
+                    label = { Text("Opção ${i + 1}") }, isError = Validacao.pontos(o) > LogicaEnquete.LIMITE_OPCAO,
+                    supportingText = { Text("${Validacao.pontos(o)}/${LogicaEnquete.LIMITE_OPCAO}") },
+                )
+                if (opcoes.size > LogicaEnquete.OPCOES_MIN) {
+                    IconButton(onClick = { aoRemover(i) }, enabled = habilitado, modifier = Modifier.size(EstagramBrand.targetDp.dp)) {
+                        Icon(Icones.Fechar, contentDescription = "Remover opção ${i + 1}", tint = c.textSecondary)
+                    }
+                }
+            }
+        }
+        if (opcoes.size < LogicaEnquete.OPCOES_MAX) {
+            TextButton(onClick = aoAdicionar, enabled = habilitado, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp)) {
+                Icon(Icones.Mais, null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(EstagramSpacing.s2.dp)); Text("Adicionar opção")
+            }
+        }
+        Text("Duração", style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp)) {
+            LogicaEnquete.DURACOES.forEach { (min, rotulo) ->
+                FilterChip(selected = duracaoMin == min, onClick = { aoDuracao(min) }, enabled = habilitado, label = { Text(rotulo) })
+            }
+        }
     }
 }
 

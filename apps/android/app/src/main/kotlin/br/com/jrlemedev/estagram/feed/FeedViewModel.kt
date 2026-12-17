@@ -276,6 +276,28 @@ class FeedViewModel(
                 alterarPost(id) { it.copy(reacoes = r.contagens, minhaReacao = r.minha) }
             }
         }
+        // Enquetes vêm à parte; se falhar, os posts aparecem sem enquete (como antes da função existir).
+        viewModelScope.launch {
+            val mapa = try { fonte.enquetesDosPosts(ids) } catch (e: ErroApi) { return@launch }
+            for ((id, e) in mapa) alterarPost(id) { it.copy(enquete = e) }
+        }
+    }
+
+    private val votando = HashSet<String>()
+
+    /** Vota (ou troca o voto). O resultado novo vem do servidor; [aoFim] roda ao terminar, com sucesso ou não. */
+    fun votarEnquete(postId: String, opcaoId: String, aoFim: () -> Unit = {}) {
+        val fonte = acoes ?: run { aoFim(); return }
+        if (!votando.add(postId)) { aoFim(); return }
+        viewModelScope.launch {
+            try {
+                val nova = fonte.votarEnquete(postId, opcaoId)
+                alterarPost(postId) { it.copy(enquete = nova) }
+            } catch (e: ErroApi) { falhou(e) } finally {
+                votando.remove(postId)
+                aoFim()
+            }
+        }
     }
 
     /** Chamado pela tela do post quando comentários foram criados (+1) ou apagados (-1). */

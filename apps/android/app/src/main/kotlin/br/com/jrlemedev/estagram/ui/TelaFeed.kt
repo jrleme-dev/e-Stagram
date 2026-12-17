@@ -161,6 +161,7 @@ class AcoesCartao(
     val aoExcluir: (PostFeed) -> Unit,
     val aoDenunciar: (PostFeed) -> Unit,
     val aoAbrirAutor: (PostFeed) -> Unit = {},
+    val aoVotar: (PostFeed, String, () -> Unit) -> Unit = { _, _, fim -> fim() },
 )
 
 @Composable
@@ -206,6 +207,7 @@ fun CartaoPost(p: PostFeed, agora: Instant, imagens: CarregadorImagens, acoes: A
         }
         // Texto do post é sempre exibido como texto puro (Compose não interpreta HTML nem links).
         if (p.texto.isNotBlank()) Text(p.texto, color = c.textPrimary, style = MaterialTheme.typography.bodyLarge)
+        p.enquete?.let { CartaoEnquete(it, p.ehMeu, agora) { opcao, fim -> acoes.aoVotar(p, opcao, fim) } }
         var coracao by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
         Box {
             // Duplo toque na imagem curte (nunca descurte); toque simples amplia.

@@ -3,6 +3,7 @@ package br.com.jrlemedev.estagram.publicar
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.jrlemedev.estagram.imagem.ProcessadorImagem
+import br.com.jrlemedev.estagram.feed.LogicaEnquete
 import br.com.jrlemedev.estagram.rede.ErroApi
 import br.com.jrlemedev.estagram.rede.FontePublicar
 import br.com.jrlemedev.estagram.rede.ImagemParaPublicar
@@ -19,6 +20,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/** Enquete em montagem: de 2 a 4 opções digitadas e a duração. */
+data class RascunhoEnquete(val opcoes: List<String> = listOf("", ""), val duracaoMin: Int = LogicaEnquete.DURACAO_PADRAO_MIN)
+
 class ImagemEscolhida(val chave: Long, val imagem: ImagemPreparada, val alt: String = "")
 
 data class EstadoPublicar(
@@ -28,6 +32,7 @@ data class EstadoPublicar(
     val enviando: Boolean = false,
     val erro: String? = null,
     val sugestoes: List<SugestaoMencao> = emptyList(),
+    val enquete: RascunhoEnquete? = null,
 )
 
 class PublicarViewModel(
@@ -68,6 +73,7 @@ class PublicarViewModel(
 
     /** Recebe as imagens escolhidas (uris `content://`). Só cabem 4 no total. */
     fun adicionar(origens: List<String>, aoTerminar: (String) -> Unit = {}) {
+        if (_estado.value.enquete != null) { origens.forEach(aoTerminar); _estado.update { it.copy(erro = "Uma enquete não leva imagens.") }; return }
         val vagas = MAX_IMAGENS - _estado.value.imagens.size - _estado.value.preparando
         if (vagas <= 0) { _estado.update { it.copy(erro = "No máximo 4 imagens por publicação.") }; origens.forEach(aoTerminar); return }
         origens.drop(vagas).forEach(aoTerminar)
@@ -89,10 +95,41 @@ class PublicarViewModel(
     fun mudarAlt(chave: Long, alt: String) =
         _estado.update { s -> s.copy(imagens = s.imagens.map { if (it.chave == chave) ImagemEscolhida(it.chave, it.imagem, alt.take(250)) else it }) }
 
+    /** Liga ou desliga a enquete (só sem imagens: as duas coisas não convivem). */
+    fun alternarEnquete() = _estado.update { s ->
+        when {
+            s.enquete != null -> s.copy(enquete = null, erro = null)
+            s.imagens.isNotEmpty() || s.preparando > 0 -> s.copy(erro = "Remova as imagens para criar uma enquete.")
+            else -> s.copy(enquete = RascunhoEnquete(), erro = null)
+        }
+    }
+
+    fun mudarOpcao(i: Int, texto: String) = _estado.update { s ->
+        val e = s.enquete ?: return@update s
+        if (i !in e.opcoes.indices) return@update s
+        s.copy(enquete = e.copy(opcoes = e.opcoes.mapIndexed { k, o -> if (k == i) texto.take(LogicaEnquete.LIMITE_OPCAO * 2) else o }), erro = null)
+    }
+
+    fun adicionarOpcao() = _estado.update { s ->
+        val e = s.enquete ?: return@update s
+        if (e.opcoes.size >= LogicaEnquete.OPCOES_MAX) s else s.copy(enquete = e.copy(opcoes = e.opcoes + ""))
+    }
+
+    fun removerOpcao(i: Int) = _estado.update { s ->
+        val e = s.enquete ?: return@update s
+        if (e.opcoes.size <= LogicaEnquete.OPCOES_MIN || i !in e.opcoes.indices) s else s.copy(enquete = e.copy(opcoes = e.opcoes.filterIndexed { k, _ -> k != i }))
+    }
+
+    fun mudarDuracao(min: Int) = _estado.update { s ->
+        val e = s.enquete ?: return@update s
+        if (LogicaEnquete.DURACOES.none { it.first == min }) s else s.copy(enquete = e.copy(duracaoMin = min))
+    }
+
     fun publicar(aoConcluir: () -> Unit) {
         val s = _estado.value
         if (s.enviando || s.preparando > 0) return
         val texto = s.texto.trim()
+        if (s.enquete != null) { publicarEnquete(s, texto, s.enquete, aoConcluir); return }
         val erro = when {
             texto.isEmpty() && s.imagens.isEmpty() -> "Escreva algo ou adicione uma imagem."
             !Validacao.textoPost(texto) -> "O texto passa de 280 caracteres ou tem caracteres não permitidos."
@@ -109,6 +146,30 @@ class PublicarViewModel(
             } catch (e: ErroApi) {
                 if (e.tipo == ErroApi.Tipo.SESSAO_EXPIRADA) aoSessaoExpirar()
                 _estado.update { it.copy(enviando = false, erro = Mensagens.dePost(e)) }
+            }
+        }
+    }
+
+    private fun publicarEnquete(s: EstadoPublicar, texto: String, e: RascunhoEnquete, aoConcluir: () -> Unit) {
+        val opcoes = when (val v = LogicaEnquete.validarOpcoes(e.opcoes)) {
+            is LogicaEnquete.ResultadoOpcoes.Erro -> { _estado.update { it.copy(erro = v.mensagem) }; return }
+            is LogicaEnquete.ResultadoOpcoes.Ok -> v.opcoes
+        }
+        val erro = when {
+            texto.isEmpty() -> "Escreva a pergunta da enquete."
+            !Validacao.textoPost(texto) -> "O texto passa de 280 caracteres ou tem caracteres não permitidos."
+            else -> null
+        }
+        if (erro != null) { _estado.update { it.copy(erro = erro) }; return }
+        _estado.update { it.copy(enviando = true, erro = null) }
+        viewModelScope.launch {
+            try {
+                fonte.publicarComEnquete(texto, opcoes, e.duracaoMin)
+                _estado.value = EstadoPublicar()
+                aoConcluir()
+            } catch (ex: ErroApi) {
+                if (ex.tipo == ErroApi.Tipo.SESSAO_EXPIRADA) aoSessaoExpirar()
+                _estado.update { it.copy(enviando = false, erro = Mensagens.dePost(ex)) }
             }
         }
     }

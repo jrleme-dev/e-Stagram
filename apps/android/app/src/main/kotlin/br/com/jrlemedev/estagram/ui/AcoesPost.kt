@@ -51,6 +51,7 @@ fun rememberAcoesDoPost(feed: FeedViewModel, aoAbrir: (PostFeed) -> Unit, aoAbri
         aoExcluir = { dialogo = DialogoPost.Excluir(it) },
         aoDenunciar = { dialogo = DialogoPost.Denunciar(it) },
         aoAbrirAutor = aoAbrirAutor,
+        aoVotar = { p, opcao, fim -> feed.votarEnquete(p.id, opcao, fim) },
     )
     val janelas: @Composable () -> Unit = {
         when (val d = dialogo) {

@@ -235,6 +235,39 @@ class SupabaseApi(
         }
     }
 
+    @Serializable
+    private data class LinhaEnquete(@SerialName("post_id") val postId: String, val enquete: EnqueteApp)
+
+    /** Só aceita enquete bem formada: 2 a 4 opções com id válido, texto curto e votos não negativos. */
+    private fun enqueteValida(e: EnqueteApp): Boolean =
+        e.opcoes.size in 2..4 && e.total >= 0 && (e.meuVoto == null || UUID.matches(e.meuVoto)) &&
+            e.opcoes.all { UUID.matches(it.id) && it.texto.length in 1..80 && (it.votos ?: 0) >= 0 } &&
+            runCatching { java.time.OffsetDateTime.parse(e.encerraEm) }.isSuccess
+
+    override suspend fun enquetesDosPosts(ids: List<String>): Map<String, EnqueteApp> {
+        val validos = ids.filter { UUID.matches(it) }.distinct().take(50)
+        if (validos.isEmpty()) return emptyMap()
+        val corpo = buildJsonObject { put("p_ids", kotlinx.serialization.json.JsonArray(validos.map { JsonPrimitive(it) })) }
+        return decodificar(ListSerializer(LinhaEnquete.serializer()), rpc("enquetes_dos_posts", corpo))
+            .filter { UUID.matches(it.postId) && enqueteValida(it.enquete) }.associate { it.postId.lowercase() to it.enquete }
+    }
+
+    override suspend fun votarEnquete(postId: String, opcaoId: String): EnqueteApp {
+        val corpo = buildJsonObject { put("p_post", idValido(postId)); put("p_opcao", idValido(opcaoId)) }
+        val e = decodificar(EnqueteApp.serializer(), rpc("votar_enquete", corpo))
+        if (!enqueteValida(e)) throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA)
+        return e
+    }
+
+    override suspend fun publicarComEnquete(texto: String, opcoes: List<String>, duracaoMin: Int) {
+        require(opcoes.size in 2..4 && duracaoMin in DURACOES_ENQUETE_MIN)
+        val corpo = buildJsonObject {
+            put("p_id", java.util.UUID.randomUUID().toString()); put("p_texto", texto)
+            put("p_opcoes", kotlinx.serialization.json.JsonArray(opcoes.map { JsonPrimitive(it) })); put("p_duracao_min", duracaoMin)
+        }
+        rpc("publicar_post_com_enquete", corpo)
+    }
+
     private fun contagem(bruto: String): Int = bruto.trim().toIntOrNull()?.takeIf { it >= 0 } ?: throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA)
 
     private fun idValido(id: String): String {
@@ -772,6 +805,7 @@ class SupabaseApi(
         private const val MAX_URLS_POR_PEDIDO = 8
         // Caminhos gerados pelo servidor: pastas e arquivo de letras, números, _ e -, com extensão de imagem.
         private val CAMINHO_POST = Regex("^[A-Za-z0-9_-]{1,64}(/[A-Za-z0-9_-]{1,64}){0,3}/[A-Za-z0-9_-]{1,64}\\.(jpg|jpeg|png|webp)$")
+        val DURACOES_ENQUETE_MIN = setOf(60, 360, 1440, 4320, 10080)
         private val NOME_RPC = Regex("^[a-z_]{3,40}$")
         private val CAMINHO_PAGINA = Regex("^/(?!/)[A-Za-z0-9/_.@~%-]{0,198}$")
         val CODIGOS_DO_BANCO = setOf(
@@ -781,6 +815,7 @@ class SupabaseApi(
             "limite_instants", "sem_destinatarios", "arquivo_invalido", "instant_indisponivel", "ja_reagiu", "reacao_invalida", "perfil_invalido", "limite_silenciados",
             "figurinha_nao_encontrada", "figurinha_invalida", "figurinha_indisponivel", "limite_figurinhas",
             "limite_tickets", "ticket_invalido", "pedido_invalido",
+            "enquete_invalida", "enquete_encerrada", "opcao_invalida", "limite_votos",
             "nome_invalido", "bio_invalida", "cargo_setor_invalido", "usuario_formato", "usuario_reservado", "usuario_indisponivel", "usuario_troca_recente", "usuario_invalido",
         )
         private val CAMINHO_INSTANT = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\.jpg$")

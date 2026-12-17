@@ -60,6 +60,8 @@ data class PostFeed(
     /** Reações por tipo (mais usada primeiro) e a minha; vêm de uma consulta à parte (`reacoes_de_posts`). */
     val reacoes: List<ContagemReacao> = emptyList(),
     @SerialName("minha_reacao") val minhaReacao: String? = null,
+    /** Enquete do post (vem de uma consulta à parte, `enquetes_dos_posts`); a maioria dos posts não tem. */
+    val enquete: EnqueteApp? = null,
 ) {
     /** Reações para exibir: enquanto o detalhamento não chegou, as curtidas existentes valem como corações. */
     val resumo: ResumoReacoes
@@ -82,6 +84,21 @@ enum class Reacao(val codigo: String, val emoji: String, val rotulo: String) {
     companion object {
         fun de(codigo: String?): Reacao? = entries.firstOrNull { it.codigo == codigo }
     }
+}
+
+@Serializable
+data class OpcaoEnquete(val id: String, val posicao: Int, val texto: String, /** Nulo enquanto o resultado está escondido (antes de votar). */ val votos: Int? = null)
+
+@Serializable
+data class EnqueteApp(
+    @SerialName("encerra_em") val encerraEm: String,
+    val encerrada: Boolean = false,
+    val total: Int = 0,
+    @SerialName("meu_voto") val meuVoto: String? = null,
+    val opcoes: List<OpcaoEnquete> = emptyList(),
+) {
+    /** O resultado só aparece depois de votar, ao encerrar ou para o autor: o banco manda os votos nulos nos outros casos. */
+    val resultadoVisivel: Boolean get() = opcoes.isNotEmpty() && opcoes.all { it.votos != null }
 }
 
 @Serializable
@@ -189,6 +206,10 @@ interface FontePosts {
     /** Reações de posts ou comentários (até 50 ids) por id; falha de rede devolve vazio na tela, não derruba a lista. */
     suspend fun reacoesDePosts(ids: List<String>): Map<String, ResumoReacoes> = emptyMap()
     suspend fun reacoesDeComentarios(ids: List<String>): Map<String, ResumoReacoes> = emptyMap()
+    /** Enquetes dos posts (até 50 ids), por id do post; falha de rede devolve vazio na tela, os posts aparecem sem enquete. */
+    suspend fun enquetesDosPosts(ids: List<String>): Map<String, EnqueteApp> = emptyMap()
+    /** Vota (ou troca o voto, enquanto aberta); devolve a enquete já com o resultado à mostra. */
+    suspend fun votarEnquete(postId: String, opcaoId: String): EnqueteApp { throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA) }
     suspend fun comentarios(postId: String, cursor: CursorFeed?, tamanho: Int = TAMANHO_PAGINA_FEED): PaginaComentarios
     suspend fun comentar(id: String, postId: String, texto: String)
     /** Responde a um comentário (a resposta vai sempre para o comentário de origem). */
@@ -215,6 +236,8 @@ data class SugestaoMencao(
 /** Publicar um post. O banco decide permissão, limites e valida as menções; o app só sugere. */
 interface FontePublicar {
     suspend fun publicar(texto: String, imagens: List<ImagemParaPublicar>)
+    /** Post só de texto (a pergunta) com enquete de 2 a 4 opções; o post e a enquete nascem juntos ou nenhum. */
+    suspend fun publicarComEnquete(texto: String, opcoes: List<String>, duracaoMin: Int) { throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA) }
     suspend fun sugerirMencoes(consulta: String): List<SugestaoMencao>
 }
 

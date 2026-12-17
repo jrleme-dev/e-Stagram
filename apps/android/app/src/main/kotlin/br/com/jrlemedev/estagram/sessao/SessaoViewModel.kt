@@ -89,6 +89,10 @@ fun Mensagens.dePost(e: ErroApi): String = when (e.codigo) {
     "mencoes_excesso" -> "Marque no máximo 5 pessoas por publicação."
     "limite_mencoes" -> "Você atingiu o limite de 30 marcações por dia. Tente de novo mais tarde."
     "sem_permissao" -> "Sua conta não pode publicar agora."
+    "enquete_invalida" -> "Confira a enquete: de 2 a 4 opções diferentes, de até 40 caracteres cada."
+    "enquete_encerrada" -> "Esta enquete já foi encerrada."
+    "opcao_invalida" -> "Essa opção não existe mais. Atualize o feed."
+    "limite_votos" -> "Muitos votos seguidos. Aguarde um minuto."
     else -> de(e)
 }
 
