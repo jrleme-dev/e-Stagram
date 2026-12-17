@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { CancelarMfa } from "@/features/acesso/CancelarMfa";
 import { FormConfigurarMfa } from "@/features/acesso/FormMfa";
 import s from "@/features/acesso/acesso.module.css";
 import { destinoSeguro } from "@/lib/rotas";
@@ -25,6 +26,7 @@ export default async function Configurar({ searchParams }: PageProps<"/2fa/confi
         autenticador (Google Authenticator, Authy, 1Password…) para ler o QR code e confirme com o código de 6 dígitos.
       </p>
       <FormConfigurarMfa proxima={proxima} />
+      <CancelarMfa voltarPara={proxima === "/" ? undefined : proxima} />
     </>
   );
 }
