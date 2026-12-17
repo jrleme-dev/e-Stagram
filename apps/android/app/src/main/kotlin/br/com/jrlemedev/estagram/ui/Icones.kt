@@ -43,5 +43,8 @@ object Icones {
     val Fechar: ImageVector by lazy { icone("Fechar", false, "M6 6l12 12M18 6 6 18") }
     val Voltar: ImageVector by lazy { icone("Voltar", false, "m15 18-6-6 6-6") }
     val Info: ImageVector by lazy { icone("Info", false, "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0", "M12 11v5M12 8v.1") }
+    val Lapis: ImageVector by lazy { icone("Lapis", false, "M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1Z", "m14.5 6.5 3 3") }
+    val Lixeira: ImageVector by lazy { icone("Lixeira", false, "M4 7h16", "M9 7V4h6v3", "M6 7l1 13h10l1-13", "M10 11v6M14 11v6") }
+    val Escudo: ImageVector by lazy { icone("Escudo", false, "M12 3 4.5 6v5.5c0 4.5 3 8 7.5 9.5 4.5-1.5 7.5-5 7.5-9.5V6L12 3Z", "m9 12 2 2 4-4") }
     val Sair: ImageVector by lazy { icone("Sair", false, "M9 21H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h4", "m16 17 5-5-5-5", "M21 12H9") }
 }

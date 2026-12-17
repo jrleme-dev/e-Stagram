@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { Button, Input, Textarea } from "@/components/ui";
+import { Button, Input, Select, Textarea } from "@/components/ui";
+import { SETORES } from "@/lib/setores";
 import { salvarPerfil } from "./configuracoes";
 import { contarPontos, LIMITE_BIO, LIMITE_CARGO_SETOR, LIMITE_NOME, type EstadoConfig } from "./config-tipos";
 import s from "./config.module.css";
@@ -36,7 +37,12 @@ export function FormPerfil(inicial: Props) {
         hint={`${n}/${LIMITE_BIO}`}
       />
       <Input label="Cargo (opcional)" name="cargo" defaultValue={inicial.cargo} maxLength={LIMITE_CARGO_SETOR * 2} autoComplete="organization-title" />
-      <Input label="Setor (opcional)" name="setor" defaultValue={inicial.setor} maxLength={LIMITE_CARGO_SETOR * 2} />
+      <Select label="Setor (opcional)" name="setor" defaultValue={inicial.setor}>
+        <option value="">Não informar</option>
+        {/* Um setor antigo (texto livre de antes da lista) continua aparecendo até a pessoa escolher outro. */}
+        {inicial.setor && !(SETORES as readonly string[]).includes(inicial.setor) ? <option value={inicial.setor}>{inicial.setor}</option> : null}
+        {SETORES.map((x) => <option key={x} value={x}>{x}</option>)}
+      </Select>
       {estado.erro ? <p className={s.erro} role="alert">{estado.erro}</p> : null}
       {estado.ok ? <p className={s.ok} role="status">{estado.ok}</p> : null}
       <div><Button type="submit" loading={pendente} disabled={n > LIMITE_BIO}>Salvar perfil</Button></div>

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { Avatar, Button } from "@/components/ui";
+import { Avatar, IconButton, IconPencil, IconTrash, Spinner } from "@/components/ui";
 import { enviarFoto, removerFoto } from "./configuracoes";
 import type { ResultadoFoto } from "./config-tipos";
 import s from "./config.module.css";
@@ -52,8 +52,16 @@ export function FotoPerfil({ nome, usuario, temFoto }: { nome: string; usuario: 
     <div className={s.foto}>
       <Avatar nome={nome} size={96} usuario={usuario} versao={versao} />
       <div className={s.fotoAcoes}>
-        <Button variant="secondary" onClick={() => seletor.current?.click()} loading={ocupado}>{temFoto || versao > 0 ? "Trocar foto" : "Escolher foto"}</Button>
-        {temFoto || versao > 0 ? <Button variant="ghost" onClick={() => void remover()} disabled={ocupado}>Remover foto</Button> : null}
+        <div className={s.fotoBotoes}>
+          <IconButton
+            label={temFoto || versao > 0 ? "Trocar foto" : "Escolher foto"}
+            icon={ocupado ? <Spinner /> : <IconPencil />}
+            onClick={() => seletor.current?.click()}
+            disabled={ocupado}
+            aria-busy={ocupado || undefined}
+          />
+          {temFoto || versao > 0 ? <IconButton label="Remover foto" variant="danger" icon={<IconTrash />} onClick={() => void remover()} disabled={ocupado} /> : null}
+        </div>
         <input ref={seletor} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={escolher} aria-label="Arquivo da foto de perfil" />
         <p className={s.dica}>A foto vira um quadrado e os dados do arquivo (como o local) são apagados. Os membros do grupo a veem.</p>
         {msg ? <p className={msg.tipo === "erro" ? s.erro : s.ok} role={msg.tipo === "erro" ? "alert" : "status"}>{msg.texto}</p> : null}

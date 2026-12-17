@@ -442,6 +442,18 @@ class SupabaseApi(
         return decodificar(ListSerializer(PerfilEditavel.serializer()), linhas).firstOrNull() ?: throw ErroApi(ErroApi.Tipo.SEM_PERMISSAO)
     }
 
+    @Serializable
+    private data class AvatarLinha(@SerialName("avatar_path") val avatarPath: String? = null)
+
+    /** Caminho da foto de um perfil (null = sem foto). O banco decide quem pode ler; só caminho no formato esperado passa. */
+    suspend fun caminhoAvatar(perfilId: String): String? {
+        val id = idValido(perfilId)
+        val linhas = autenticado { acesso ->
+            requisicao("rest/v1/perfil", "select" to "avatar_path", "id" to "eq.$id", "limit" to "1").bearer(acesso).get().build()
+        }
+        return decodificar(ListSerializer(AvatarLinha.serializer()), linhas).firstOrNull()?.avatarPath?.takeIf { CAMINHO_AVATAR.matches(it) }
+    }
+
     override suspend fun atualizarPerfil(nome: String, usuario: String, bio: String, cargo: String, setor: String) {
         rpc("atualizar_perfil", buildJsonObject {
             put("p_nome", nome); put("p_usuario", usuario); put("p_bio", bio); put("p_cargo", cargo); put("p_setor", setor)

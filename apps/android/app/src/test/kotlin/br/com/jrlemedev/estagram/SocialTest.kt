@@ -104,4 +104,33 @@ class SocialTest {
         assertEquals("Titulo bom", ValidacaoAviso.titulo("  Titulo   bom "))
         assertEquals("Em análise", ValidacaoAviso.rotuloStatus("em_analise"))
     }
+
+    @Test fun `caminho do avatar so passa no formato esperado`() = runBlocking {
+        val bom = "$eu/55555555-5555-4555-8555-555555555555.webp"
+        servidor.enqueue(json("""[{"avatar_path":"$bom"}]"""))
+        servidor.enqueue(json("""[{"avatar_path":"../../outro/arquivo.webp"}]"""))
+        servidor.enqueue(json("""[{"avatar_path":null}]"""))
+        val a = api()
+        assertEquals(bom, a.caminhoAvatar(outro))
+        assertNull(a.caminhoAvatar(outro))
+        assertNull(a.caminhoAvatar(outro))
+        val req = servidor.takeRequest()
+        assertTrue(req.path!!.startsWith("/rest/v1/perfil?"))
+        assertTrue(req.path!!.contains("id=eq.$outro"))
+    }
+
+    @Test fun `caminho do avatar recusa id que nao e uuid sem ir a rede`() = runBlocking {
+        try { api().caminhoAvatar("x' or 1=1"); fail("deveria recusar") } catch (_: Exception) { }
+        assertEquals(0, servidor.requestCount)
+    }
+
+    @Test fun `setor so da lista, ou o valor antigo ja salvo`() {
+        val m = br.com.jrlemedev.estagram.configuracoes.ValidacaoPerfil
+        assertEquals(listOf("DS", "TI", "SUP", "COM", "DP", "DH", "VEN"), m.SETORES)
+        assertNull(m.mensagem("Ana", "ana.s", "", "", "TI"))
+        assertNull(m.mensagem("Ana", "ana.s", "", "", ""))
+        assertNotNull(m.mensagem("Ana", "ana.s", "", "", "Qualidade"))
+        assertNull(m.mensagem("Ana", "ana.s", "", "", "Qualidade", setorAtual = "Qualidade"))
+        assertNotNull(m.mensagem("Ana", "ana.s", "", "", "ti"))
+    }
 }

@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { exigirMembro } from "@/lib/sessao";
 import { destinoSeguro } from "@/lib/rotas";
+import { ehSetor } from "@/lib/setores";
 import {
   VERSAO_DOCUMENTOS, codigoTotpValido, emailValido, nomeValido, normalizarEmail, normalizarUsuario,
   senhaValida, textoCampo, tokenRecuperacaoValido, usuarioValido,
@@ -155,6 +156,7 @@ export async function criarConvite(_: EstadoForm, fd: FormData): Promise<EstadoF
   const reservado = normalizarUsuario(fd.get("usuario"));
   const campos = { email, cargo, setor, usuario: reservado };
   if (!emailValido(email)) return { erro: "E-mail inválido.", campos };
+  if (setor && !ehSetor(setor)) return { erro: "Escolha um setor da lista.", campos };
   if (cargo.length > 60 || setor.length > 60) return { erro: "Cargo e setor aceitam até 60 caracteres.", campos };
   if (reservado && !usuarioValido(reservado)) return { erro: "@usuario reservado em formato inválido.", campos };
 

@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes, type TextareaHTMLAttributes, type ReactNode } from "react";
+import { useId, type InputHTMLAttributes, type SelectHTMLAttributes, type TextareaHTMLAttributes, type ReactNode } from "react";
 import s from "./ui.module.css";
 import { cx } from "./cx";
 import { IconAlert } from "./icons";
@@ -42,6 +42,18 @@ export function Textarea({ label, hint, error, counter, className, ...rest }: Co
   return (
     <Wrapper id={id} label={label} hint={hint} error={error} counter={counter}>
       <textarea id={id} className={cx(s.control, className)} aria-invalid={error ? true : undefined} aria-describedby={descr(id, { label, hint, error })} {...rest} />
+    </Wrapper>
+  );
+}
+
+/** Lista de opções (select nativo: teclado, leitor de tela e seletor do celular de graça). */
+export function Select({ label, hint, error, counter, className, children, ...rest }: Comum & SelectHTMLAttributes<HTMLSelectElement>) {
+  const id = useId();
+  return (
+    <Wrapper id={id} label={label} hint={hint} error={error} counter={counter}>
+      <select id={id} className={cx(s.control, s.select, className)} aria-invalid={error ? true : undefined} aria-describedby={descr(id, { label, hint, error })} {...rest}>
+        {children}
+      </select>
     </Wrapper>
   );
 }

@@ -26,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,7 +55,7 @@ fun iniciais(nome: String): String {
     return (a + b).uppercase()
 }
 
-/** Avatar de iniciais sobre o degradê da marca (a foto de perfil ainda não vem para o app). Decorativo. */
+/** Avatar: iniciais sobre o degradê da marca e, com `perfilId`, a foto de perfil por cima assim que carregar. Decorativo. */
 @Composable
 fun AvatarIniciais(nome: String, tamanho: Dp = 40.dp, perfilId: String? = null) {
     val c = LocalCores.current
@@ -64,6 +65,11 @@ fun AvatarIniciais(nome: String, tamanho: Dp = 40.dp, perfilId: String? = null) 
             contentAlignment = Alignment.Center,
         ) {
             Text(iniciais(nome), color = c.actionOnPrimary, fontWeight = FontWeight.Bold, fontSize = (tamanho.value * 0.38f).sp)
+            val imagens = LocalImagens.current
+            if (perfilId != null && imagens != null) {
+                val foto by androidx.compose.runtime.produceState<ImageBitmap?>(null, perfilId, imagens) { value = imagens.avatar(perfilId) }
+                foto?.let { Image(it, null, Modifier.size(tamanho).clip(CircleShape), contentScale = ContentScale.Crop) }
+            }
         }
         // Com o id do perfil (e dentro da área de membros), mostra a bolinha de online/offline.
         if (perfilId != null) BoxScopeBolinha(perfilId, Modifier.align(Alignment.BottomEnd))

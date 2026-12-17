@@ -171,6 +171,17 @@ textarea.control { resize: vertical; min-height: 96px; }
   animation: giro 0.8s linear infinite;
 }
 @keyframes giro { to { transform: rotate(360deg); } }
+/* Com "reduzir movimento" a regra global zera as animações e o anel ficava parado (parecia um "{").
+   Aqui o carregamento vira um anel inteiro que só pulsa em opacidade (sem girar), e continua indicando atividade. */
+@keyframes pulsoCarregando { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    border-right-color: currentColor;
+    animation: pulsoCarregando 1.2s ease-in-out infinite !important;
+    animation-duration: 1.2s !important;
+    animation-iteration-count: infinite !important;
+  }
+}
 
 /* ---------- Estados ---------- */
 .state { display: grid; justify-items: center; gap: var(--space-3); padding: var(--space-8) var(--space-4); text-align: center; }
@@ -242,3 +253,39 @@ textarea.control { resize: vertical; min-height: 96px; }
   box-shadow: var(--elevation-2);
   font-size: var(--text-body-sm-size);
 }
+
+/* ---------- Menu de três pontos ---------- */
+.menuAcoes { position: relative; flex-shrink: 0; margin-left: auto; margin-top: calc((var(--text-body-line) - var(--target-size)) / 2); }
+.menuAcoesBotao { display: contents; }
+.menuLista {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 20;
+  min-width: 180px;
+  display: grid;
+  padding: var(--space-1);
+  background: var(--bg-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  box-shadow: var(--elevation-2);
+}
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target-size);
+  padding: 0 var(--space-3);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.menuItem:hover, .menuItem:focus-visible { background: var(--bg-surface); }
+.menuItem:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.menuItemPerigo { color: var(--status-error); }
+
+select.select { appearance: auto; cursor: pointer; }

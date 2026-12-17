@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 import { abrirSecao, desconectar } from "./util";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
@@ -14,6 +14,12 @@ const USUARIO = process.env.E2E_USUARIO ?? "";
 // E2E_SENHA fixa + E2E_JA_CADASTRADO=1 permitem repetir a suíte sem criar outro convite (pula só a criação da conta).
 const SENHA = process.env.E2E_SENHA || "Senha-de-teste-" + Math.random().toString(36).slice(2, 10);
 const JA_CADASTRADO = process.env.E2E_JA_CADASTRADO === "1";
+
+// Abre o menu de três pontos do post e escolhe um item (Editar, Excluir ou Denunciar).
+async function abrirItemMenu(page: Page, post: Locator, item: string) {
+  await post.getByRole("button", { name: "Mais ações do post" }).click();
+  await page.getByRole("menuitem", { name: item }).click();
+}
 
 test.skip(!TOKEN || !EMAIL || !USUARIO, "defina E2E_TOKEN, E2E_EMAIL e E2E_USUARIO");
 
@@ -225,7 +231,7 @@ test("publicar: contador, limites, imagem com alt e EXIF removido", async ({ pag
   expect(violacoes).toEqual([]);
 
   // não deixa rastro: a suíte pode ser repetida
-  await post.getByRole("button", { name: "Excluir este post" }).click();
+  await abrirItemMenu(page, post, "Excluir");
   await page.getByRole("dialog", { name: "Excluir este post?" }).getByRole("button", { name: "Excluir" }).click();
   await expect(page.getByText("Meu primeiro post com imagem 📷")).toHaveCount(0);
   await desconectar(page);
@@ -288,8 +294,10 @@ test("perfil: seguir/deixar de seguir, detalhe do post e rotas inválidas", asyn
   await page.getByRole("article").filter({ hasText: "E2E seed 25" }).getByRole("link", { name: /agora|há/ }).click();
   await expect(page).toHaveURL(/\/post\/[0-9a-f-]{36}/);
   await expect(page.getByRole("article")).toContainText("E2E seed 25");
-  await expect(page.getByRole("button", { name: "Editar este post" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Excluir este post" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Mais ações do post" }).click();
+  await expect(page.getByRole("menuitem", { name: "Denunciar" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Editar" })).toHaveCount(0);
+  await expect(page.getByRole("menuitem", { name: "Excluir" })).toHaveCount(0);
 
   // deixar de seguir
   await page.goBack();
@@ -321,7 +329,7 @@ test("editar e excluir o próprio post", async ({ page }) => {
   await expect(post).toBeVisible();
   await expect(post).not.toContainText("· editado");
 
-  await post.getByRole("button", { name: "Editar este post" }).click();
+  await abrirItemMenu(page, post, "Editar");
   const dialogo = page.getByRole("dialog", { name: "Editar post" });
   await dialogo.getByLabel("Texto do post").fill("a".repeat(281));
   await expect(dialogo.getByText(/acima do limite/)).toBeVisible();
@@ -333,11 +341,11 @@ test("editar e excluir o próprio post", async ({ page }) => {
   await expect(editado).toContainText("· editado");
 
   // excluir pede confirmação; cancelar não apaga
-  await editado.getByRole("button", { name: "Excluir este post" }).click();
+  await abrirItemMenu(page, editado, "Excluir");
   const confirmar = page.getByRole("dialog", { name: "Excluir este post?" });
   await confirmar.getByRole("button", { name: "Cancelar" }).click();
   await expect(editado).toBeVisible();
-  await editado.getByRole("button", { name: "Excluir este post" }).click();
+  await abrirItemMenu(page, editado, "Excluir");
   await page.getByRole("dialog", { name: "Excluir este post?" }).getByRole("button", { name: "Excluir" }).click();
   await expect(page.getByText("Texto corrigido ✏️")).toHaveCount(0);
 
@@ -490,7 +498,7 @@ test.describe("denunciar", () => {
     await entrar(page);
     const post = page.getByRole("article").filter({ hasText: "E2E seed 24" });
     await expect(post).toBeVisible();
-    await post.getByRole("button", { name: "Denunciar este post" }).click();
+    await abrirItemMenu(page, post, "Denunciar");
     const dialogo = page.getByRole("dialog", { name: "Denunciar este post" });
     await expect(dialogo).toBeVisible();
     const enviar = dialogo.getByRole("button", { name: "Enviar denúncia" });
@@ -516,7 +524,7 @@ test.describe("denunciar", () => {
     await page.getByRole("dialog", { name: "Denúncia enviada" }).getByRole("button", { name: "Fechar" }).last().click();
 
     // denunciar de novo o mesmo post é aceito sem duplicar (o banco trata)
-    await post.getByRole("button", { name: "Denunciar este post" }).click();
+    await abrirItemMenu(page, post, "Denunciar");
     await page.getByRole("dialog", { name: "Denunciar este post" }).getByLabel("Assédio ou ofensa").check();
     await page.getByRole("dialog", { name: "Denunciar este post" }).getByRole("button", { name: "Enviar denúncia" }).click();
     await expect(page.getByRole("dialog", { name: "Denúncia enviada" })).toBeVisible();

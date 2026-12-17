@@ -78,7 +78,7 @@ fun TelaPrincipal(
     // Um batimento e uma consulta a cada 45 s, só com o app visível (o banco só grava se passaram 20 s do último).
     EnquantoVisivel(presenca) { while (true) { presenca.batimento(); presenca.atualizar(); kotlinx.coroutines.delay(45_000) } }
     LaunchedEffect(presenca.registros) { kotlinx.coroutines.delay(300); presenca.atualizar() }
-    androidx.compose.runtime.CompositionLocalProvider(LocalSocial provides modelos.social, LocalPresenca provides presenca) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalSocial provides modelos.social, LocalPresenca provides presenca, LocalImagens provides imagens) {
         ConteudoPrincipal(perfil, feed, imagens, modelos, aoSair, aoVerBoasVindas)
     }
 }

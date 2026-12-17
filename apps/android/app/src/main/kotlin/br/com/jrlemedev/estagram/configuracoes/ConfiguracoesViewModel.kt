@@ -32,7 +32,12 @@ data class EstadoConfiguracoes(
 object ValidacaoPerfil {
     private val USUARIO = Regex("^[a-z0-9_][a-z0-9_.]{1,28}[a-z0-9_]$")
     private val CONTROLE = Regex("[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F]")
-    fun mensagem(nome: String, usuario: String, bio: String, cargo: String, setor: String): String? = when {
+    /** Setores da empresa oferecidos na escolha (mesma lista da web, `lib/setores.ts`). */
+    val SETORES = listOf("DS", "TI", "SUP", "COM", "DP", "DH", "VEN")
+
+    /** `setorAtual`: um valor antigo (texto livre de antes da lista) continua aceito enquanto não for trocado. */
+    fun mensagem(nome: String, usuario: String, bio: String, cargo: String, setor: String, setorAtual: String? = null): String? = when {
+        setor.trim().isNotEmpty() && setor.trim() !in SETORES && setor.trim() != setorAtual -> "Escolha um setor da lista."
         nome.trim().let { Validacao.pontos(it) !in 1..60 || CONTROLE.containsMatchIn(it) } -> "O nome precisa ter de 1 a 60 caracteres."
         !USUARIO.matches(usuario.trim().lowercase()) || usuario.contains("..") -> "Usuário inválido: use de 3 a 30 letras minúsculas, números, _ ou ponto."
         Validacao.pontos(bio) > 160 || CONTROLE.containsMatchIn(bio.replace("\n", "")) -> "A bio pode ter no máximo 160 caracteres."
@@ -71,7 +76,7 @@ class ConfiguracoesViewModel(
 
     fun salvar(nome: String, usuario: String, bio: String, cargo: String, setor: String) {
         if (_estado.value.salvando) return
-        ValidacaoPerfil.mensagem(nome, usuario, bio, cargo, setor)?.let { m -> _estado.update { it.copy(aviso = m) }; return }
+        ValidacaoPerfil.mensagem(nome, usuario, bio, cargo, setor, _estado.value.perfil?.setor)?.let { m -> _estado.update { it.copy(aviso = m) }; return }
         val n = nome.trim(); val u = usuario.trim().lowercase(); val b = bio.trim(); val c = cargo.trim(); val s = setor.trim()
         _estado.update { it.copy(salvando = true, aviso = null) }
         viewModelScope.launch {

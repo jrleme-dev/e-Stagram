@@ -45,6 +45,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -90,6 +92,8 @@ fun TelaConfiguracoes(modelo: ConfiguracoesViewModel, aoVoltar: () -> Unit) {
                         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(EstagramSpacing.s4.dp),
                         verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s3.dp),
                     ) {
+                        val imagensApp = LocalImagens.current
+                        androidx.compose.runtime.LaunchedEffect(s.foto, p.avatarPath) { imagensApp?.esquecerAvatar(p.id) }
                         Secao("Foto de perfil")
                         Row(horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s3.dp), verticalAlignment = Alignment.CenterVertically) {
                             val bmp = remember(s.foto) { s.foto?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
@@ -97,12 +101,19 @@ fun TelaConfiguracoes(modelo: ConfiguracoesViewModel, aoVoltar: () -> Unit) {
                                 Image(bmp, "Sua foto de perfil", Modifier.size(72.dp).clip(CircleShape), contentScale = ContentScale.Crop)
                             } else AvatarIniciais(nome.ifBlank { p.nome }, 72.dp)
                             Column(verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s1.dp)) {
-                                BotaoCarregando(
-                                    "Trocar foto", "Enviando…", s.trocandoFoto, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp),
-                                ) { escolher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-                                if (p.avatarPath != null) {
-                                    TextButton(onClick = modelo::removerFoto, enabled = !s.trocandoFoto, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp)) {
-                                        Text("Remover foto", color = c.statusError)
+                                Row(horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    // Só ícones (lápis e lixeira); o texto fica na descrição para o leitor de tela.
+                                    androidx.compose.material3.FilledTonalIconButton(
+                                        onClick = { escolher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                                        enabled = !s.trocandoFoto, modifier = Modifier.size(EstagramBrand.targetDp.dp),
+                                    ) {
+                                        if (s.trocandoFoto) androidx.compose.material3.CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                                        else androidx.compose.material3.Icon(Icones.Lapis, if (p.avatarPath != null) "Trocar foto" else "Escolher foto")
+                                    }
+                                    if (p.avatarPath != null) {
+                                        androidx.compose.material3.IconButton(onClick = modelo::removerFoto, enabled = !s.trocandoFoto, modifier = Modifier.size(EstagramBrand.targetDp.dp)) {
+                                            androidx.compose.material3.Icon(Icones.Lixeira, "Remover foto", tint = c.statusError)
+                                        }
                                     }
                                 }
                             }
@@ -116,7 +127,7 @@ fun TelaConfiguracoes(modelo: ConfiguracoesViewModel, aoVoltar: () -> Unit) {
                         OutlinedTextField(bio, { bio = it.take(200) }, Modifier.fillMaxWidth(), label = { Text("Bio") }, minLines = 2, maxLines = 4, enabled = !s.salvando,
                             supportingText = { Text("${Validacao.pontos(bio)}/160") }, isError = Validacao.pontos(bio) > 160)
                         OutlinedTextField(cargo, { cargo = it.take(80) }, Modifier.fillMaxWidth(), label = { Text("Cargo (opcional)") }, singleLine = true, enabled = !s.salvando)
-                        OutlinedTextField(setor, { setor = it.take(80) }, Modifier.fillMaxWidth(), label = { Text("Setor (opcional)") }, singleLine = true, enabled = !s.salvando)
+                        SeletorSetor(setor, setorAtual = p.setor, habilitado = !s.salvando) { setor = it }
                         BotaoCarregando(
                             "Salvar perfil", "Salvando…", s.salvando, modifier = Modifier.fillMaxWidth().heightIn(min = EstagramBrand.targetDp.dp),
                         ) { modelo.salvar(nome, usuario, bio, cargo, setor) }
@@ -156,4 +167,33 @@ fun TelaConfiguracoes(modelo: ConfiguracoesViewModel, aoVoltar: () -> Unit) {
 @Composable
 private fun Secao(titulo: String) {
     Text(titulo, style = MaterialTheme.typography.titleSmall, color = LocalCores.current.textPrimary, modifier = Modifier.semantics { heading() })
+}
+
+/** Lista de setores (DS, TI, SUP…); "Não informar" limpa. Um setor antigo, de texto livre, aparece até a pessoa trocar. */
+@Composable
+private fun SeletorSetor(setor: String, setorAtual: String?, habilitado: Boolean, aoEscolher: (String) -> Unit) {
+    var aberto by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    val opcoes = buildList {
+        add("")
+        setorAtual?.takeIf { it.isNotBlank() && it !in br.com.jrlemedev.estagram.configuracoes.ValidacaoPerfil.SETORES }?.let { add(it) }
+        addAll(br.com.jrlemedev.estagram.configuracoes.ValidacaoPerfil.SETORES)
+    }
+    // Campo somente leitura que abre um menu; o toque fica numa camada por cima (o campo desabilitado/readOnly não recebe toque).
+    Box {
+        OutlinedTextField(
+            value = setor.ifEmpty { "Não informar" }, onValueChange = {}, readOnly = true, enabled = habilitado, singleLine = true,
+            label = { Text("Setor (opcional)") },
+            trailingIcon = { androidx.compose.material3.Icon(Icones.Voltar, null, Modifier.rotate(-90f)) },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Box(
+            Modifier.matchParentSize().clickable(enabled = habilitado, role = Role.DropdownList, onClickLabel = "Escolher o setor") { aberto = true }
+                .semantics { contentDescription = "Setor: ${setor.ifEmpty { "não informado" }}" },
+        )
+        androidx.compose.material3.DropdownMenu(expanded = aberto, onDismissRequest = { aberto = false }) {
+            opcoes.forEach { o ->
+                androidx.compose.material3.DropdownMenuItem(text = { Text(o.ifEmpty { "Não informar" }) }, onClick = { aoEscolher(o); aberto = false })
+            }
+        }
+    }
 }

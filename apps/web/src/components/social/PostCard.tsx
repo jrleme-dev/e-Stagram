@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Avatar, Card, IconComment } from "@/components/ui";
-import { BotaoDenunciar } from "@/features/governanca/BotaoDenunciar";
 import { TextoComMencoes } from "@/features/mencoes/TextoComMencoes";
+import { MenuDenunciaPost } from "@/features/posts/MenuDenunciaPost";
 import { MenuPost } from "@/features/posts/MenuPost";
 import type { PostView } from "@/features/feed/tipos";
 import { CurtidaProvider } from "./CurtidaContexto";
@@ -20,27 +20,29 @@ export function PostCard({ post, detalhe = false }: { post: PostView; detalhe?: 
         <header className={s.postHead}>
           <Avatar nome={autor.nome} size={40} usuario={real ? autor.usuario : undefined} perfilId={real ? autor.id : undefined} />
           <div className={s.postWho}>
+            {/* Nome, @usuario e tempo na mesma linha (como na prancha); o menu de três pontos fica à direita. */}
             <p className={s.postName}>
               {real ? (
-                <Link href={`/u/${autor.usuario}`} className={s.autorLink}><strong>@{autor.usuario}</strong></Link>
+                <Link href={`/u/${autor.usuario}`} className={s.autorLink}>
+                  <strong>{autor.nome}</strong> <span className={s.postUsuario}>@{autor.usuario}</span>
+                </Link>
               ) : (
-                <strong>@{autor.usuario}</strong>
+                <><strong>{autor.nome}</strong> <span className={s.postUsuario}>@{autor.usuario}</span></>
               )}
-            </p>
-            <p className={s.caption}>
-              {autor.cargo ? <>{autor.cargo} · </> : null}
+              <span className={s.postUsuario} aria-hidden="true"> · </span>
               {real ? (
                 <Link href={`/post/${post.id}`} className={s.tempoLink}><time title={post.quandoAbsoluto}>{post.quando}</time></Link>
               ) : (
-                <time title={post.quandoAbsoluto}>{post.quando}</time>
+                <time className={s.postUsuario} title={post.quandoAbsoluto}>{post.quando}</time>
               )}
-              {post.editado ? <> · editado</> : null}
+              {post.editado ? <span className={s.postUsuario}> · editado</span> : null}
             </p>
+            {autor.cargo ? <p className={s.caption}>{autor.cargo}</p> : null}
           </div>
           {post.meu ? (
             <MenuPost id={post.id} texto={post.texto} podeEditar={post.podeEditar ?? false} aposExcluir={detalhe ? "feed" : "atualizar"} />
           ) : real ? (
-            <div className={s.postAcoes}><BotaoDenunciar tipo="post" alvo={post.id} /></div>
+            <MenuDenunciaPost id={post.id} />
           ) : null}
         </header>
         {/* Texto do usuário é sempre renderizado como texto (React escapa); nunca como HTML. */}

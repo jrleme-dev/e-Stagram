@@ -1,6 +1,14 @@
 package br.com.jrlemedev.estagram.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import br.com.jrlemedev.estagram.design.EstagramRadius
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -44,13 +52,23 @@ import androidx.compose.ui.unit.dp
 import br.com.jrlemedev.estagram.design.EstagramSpacing
 
 @Composable
-private fun Moldura(titulo: String, conteudo: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+private fun Moldura(
+    titulo: String, centralizar: Boolean = false, icone: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    conteudo: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
     val c = LocalCores.current
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()).padding(EstagramSpacing.s6.dp),
         verticalArrangement = Arrangement.Center,
     ) {
-        Text(titulo, style = MaterialTheme.typography.headlineMedium, color = c.textPrimary)
+        if (icone != null) {
+            androidx.compose.material3.Icon(icone, null, tint = c.actionPrimary, modifier = Modifier.size(48.dp).align(Alignment.CenterHorizontally))
+            Spacer(Modifier.height(EstagramSpacing.s3.dp))
+        }
+        Text(
+            titulo, style = MaterialTheme.typography.headlineMedium, color = c.textPrimary,
+            textAlign = if (centralizar) androidx.compose.ui.text.style.TextAlign.Center else null, modifier = Modifier.fillMaxWidth().semantics { heading() },
+        )
         Spacer(Modifier.height(EstagramSpacing.s6.dp))
         conteudo()
     }
@@ -173,19 +191,16 @@ fun TelaRecuperarSenha(
 @Composable
 fun TelaMfa(erro: String?, ocupado: Boolean, aoConfirmar: (String) -> Unit, aoCancelar: () -> Unit) {
     var codigo by androidx.compose.runtime.remember { mutableStateOf("") }
-    Moldura("Verificação em duas etapas") {
-        Text("Digite o código de 6 dígitos do aplicativo autenticador.", color = LocalCores.current.textSecondary)
-        Spacer(Modifier.height(EstagramSpacing.s4.dp))
-        OutlinedTextField(
-            value = codigo, onValueChange = { codigo = it.filter(Char::isDigit).take(6) }, label = { Text("Código") },
-            singleLine = true, enabled = !ocupado, modifier = Modifier.fillMaxWidth(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done, autoCorrectEnabled = false),
-            keyboardActions = KeyboardActions(onDone = { if (!ocupado) aoConfirmar(codigo) }),
-        )
+    val c = LocalCores.current
+    // Layout da prancha: escudo, título e texto centralizados, seis caixas para o código e o botão "Verificar".
+    Moldura("Verificação em duas etapas", centralizar = true, icone = Icones.Escudo) {
+        Text("Digite o código de 6 dígitos do seu aplicativo autenticador.", color = c.textSecondary, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        Spacer(Modifier.height(EstagramSpacing.s5.dp))
+        CampoCodigo(codigo, enabled = !ocupado, aoMudar = { codigo = it }, aoCompletar = { if (!ocupado) aoConfirmar(it) })
         Erro(erro)
         Spacer(Modifier.height(EstagramSpacing.s5.dp))
-        Button(onClick = { aoConfirmar(codigo) }, enabled = !ocupado, modifier = Modifier.fillMaxWidth()) {
-            if (ocupado) CircularProgressIndicator(Modifier.height(EstagramSpacing.s5.dp), strokeWidth = 2.dp) else Text("Confirmar")
+        Button(onClick = { aoConfirmar(codigo) }, enabled = !ocupado && codigo.length == 6, modifier = Modifier.fillMaxWidth()) {
+            if (ocupado) CircularProgressIndicator(Modifier.height(EstagramSpacing.s5.dp), strokeWidth = 2.dp) else Text("Verificar")
         }
         TextButton(onClick = aoCancelar, enabled = !ocupado, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Voltar") }
     }
@@ -206,4 +221,43 @@ fun TelaSemConexao(tentando: Boolean, aoTentar: () -> Unit, aoSair: () -> Unit) 
         Button(onClick = aoTentar, enabled = !tentando, modifier = Modifier.fillMaxWidth()) { Text("Tentar de novo") }
         TextButton(onClick = aoSair, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Sair") }
     }
+}
+
+/**
+ * Código de 6 dígitos em seis caixas. Por baixo é um único campo de texto (aceita colar e o código vindo do
+ * preenchimento automático do aparelho); as caixas só desenham os dígitos. Ao completar, chama `aoCompletar`.
+ */
+@Composable
+private fun CampoCodigo(codigo: String, enabled: Boolean, aoMudar: (String) -> Unit, aoCompletar: (String) -> Unit) {
+    val c = LocalCores.current
+    val foco = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
+    androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { foco.requestFocus() } }
+    androidx.compose.foundation.text.BasicTextField(
+        value = codigo,
+        onValueChange = { novo ->
+            val limpo = novo.filter(Char::isDigit).take(6)
+            aoMudar(limpo)
+            if (limpo.length == 6 && limpo != codigo) aoCompletar(limpo)
+        },
+        enabled = enabled,
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done, autoCorrectEnabled = false),
+        keyboardActions = KeyboardActions(onDone = { if (codigo.length == 6) aoCompletar(codigo) }),
+        textStyle = MaterialTheme.typography.headlineSmall.copy(color = c.textPrimary, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+        cursorBrush = androidx.compose.ui.graphics.SolidColor(c.textPrimary),
+        modifier = Modifier.fillMaxWidth().focusRequester(foco).semantics { contentType = ContentType.SmsOtpCode; contentDescription = "Código de 6 dígitos" },
+        decorationBox = {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp, Alignment.CenterHorizontally)) {
+                repeat(6) { i ->
+                    val ativa = enabled && i == codigo.length.coerceAtMost(5)
+                    androidx.compose.foundation.layout.Box(
+                        Modifier.weight(1f).widthIn(max = 52.dp).height(56.dp)
+                            .background(c.bgSurface, androidx.compose.foundation.shape.RoundedCornerShape(EstagramRadius.md.dp))
+                            .border(if (ativa) 2.dp else 1.dp, if (ativa) c.actionPrimary else c.borderControl, androidx.compose.foundation.shape.RoundedCornerShape(EstagramRadius.md.dp)),
+                        contentAlignment = Alignment.Center,
+                    ) { Text(codigo.getOrNull(i)?.toString().orEmpty(), style = MaterialTheme.typography.headlineSmall, color = c.textPrimary) }
+                }
+            }
+        },
+    )
 }

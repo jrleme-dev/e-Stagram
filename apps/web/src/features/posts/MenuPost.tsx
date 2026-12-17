@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Button, Dialog, IconButton, IconPencil, IconSave, IconTrash, Spinner } from "@/components/ui";
+import { Button, Dialog, IconButton, IconPencil, IconSave, IconTrash, MenuAcoes, Spinner, type ItemMenu } from "@/components/ui";
 import { editarPost, removerPost } from "./acoes";
 import s from "./posts.module.css";
 
@@ -54,12 +54,14 @@ export function MenuPost({ id, texto, podeEditar, aposExcluir }: Props) {
     });
   }
 
+  const itens: ItemMenu[] = [
+    ...(podeEditar ? [{ rotulo: "Editar", icone: <IconPencil size={20} />, aoSelecionar: abrirEdicao }] : []),
+    { rotulo: "Excluir", icone: <IconTrash size={20} />, perigo: true, aoSelecionar: () => { setErro(null); setExcluindo(true); } },
+  ];
+
   return (
     <>
-      <div className={s.menu}>
-        {podeEditar ? <IconButton label="Editar este post" icon={<IconPencil />} onClick={abrirEdicao} /> : null}
-        <IconButton label="Excluir este post" variant="danger" icon={<IconTrash />} onClick={() => { setErro(null); setExcluindo(true); }} />
-      </div>
+      <MenuAcoes label="Mais ações do post" itens={itens} />
 
       <Dialog
         aberto={editando}

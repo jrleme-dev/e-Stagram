@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { exigirMembro } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
+import { ehSetor } from "@/lib/setores";
 import { codigoTotpValido, normalizarUsuario, textoCampo } from "@/lib/validacao";
 import { processarAvatar } from "./foto";
 import { contarPontos, LIMITE_BIO, LIMITE_CARGO_SETOR, LIMITE_NOME, type EstadoConfig, type ResultadoFoto } from "./config-tipos";
@@ -37,6 +38,11 @@ export async function salvarPerfil(_: EstadoConfig, fd: FormData): Promise<Estad
   }
 
   const supabase = await criarClienteServidor();
+  // Setor: vazio, um da lista, ou o mesmo valor antigo que já está salvo (texto livre de antes da lista).
+  if (setor && !ehSetor(setor)) {
+    const { data: atual } = await supabase.from("perfil").select("setor").eq("id", eu.id).single();
+    if (atual?.setor !== setor) return { erro: "Escolha um setor da lista." };
+  }
   const { error } = await supabase.rpc("atualizar_perfil", { p_nome: nome, p_usuario: usuario, p_bio: bio, p_cargo: cargo, p_setor: setor });
   if (error) {
     const chave = Object.keys(ERROS_PERFIL).find((k) => error.message.includes(k));

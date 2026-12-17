@@ -184,16 +184,23 @@ fun CartaoPost(p: PostFeed, agora: Instant, imagens: CarregadorImagens, acoes: A
             AvatarIniciais(p.autorNome, 40.dp, p.autorId)
             Spacer(Modifier.width(EstagramSpacing.s3.dp))
             Column(Modifier.weight(1f)) {
-                // Só o @usuário, como na web (o nome fica no perfil).
+                // Nome, @usuário e tempo na mesma linha (como na prancha); o cargo vai embaixo e o menu de três pontos à direita.
+                val linha = androidx.compose.ui.text.buildAnnotatedString {
+                    pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = c.textPrimary))
+                    append(p.autorNome)
+                    pop()
+                    pushStyle(androidx.compose.ui.text.SpanStyle(color = c.textSecondary))
+                    append(" @${p.autorUsuario} · ${Tempo.relativo(p.criadoEm, agora)}")
+                    if (p.editadoEm != null) append(" · editado")
+                    pop()
+                }
                 Text(
-                    "@${p.autorUsuario}", style = MaterialTheme.typography.titleSmall, color = c.textPrimary,
+                    linha, style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.heightIn(min = 24.dp).clickable(role = Role.Button, onClickLabel = "Abrir o perfil de @${p.autorUsuario}") { acoes.aoAbrirAutor(p) },
                 )
-                val cargo = p.autorCargo?.let { "$it · " }.orEmpty()
-                Text(
-                    cargo + Tempo.relativo(p.criadoEm, agora) + if (p.editadoEm != null) " · editado" else "",
-                    style = MaterialTheme.typography.bodySmall, color = c.textSecondary,
-                )
+                p.autorCargo?.takeIf { it.isNotBlank() }?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
+                }
             }
             MenuPost(p, agora, acoes)
         }

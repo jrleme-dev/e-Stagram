@@ -22,23 +22,26 @@ type Props = { tipo: TipoAlvo; alvo: string; nome?: string };
 
 // Qualquer membro ativo pode denunciar o que não é seu. O limite e a permissão são do banco; aqui só a interface.
 export function BotaoDenunciar({ tipo, alvo, nome }: Props) {
+  const [aberto, setAberto] = useState(false);
+  return (
+    <>
+      <Button variant="ghost" onClick={() => setAberto(true)} aria-label={`Denunciar ${nome ? `o perfil de ${nome}` : ROTULO_ALVO[tipo]}`}>Denunciar</Button>
+      {/* Montado só quando aberto: cada abertura começa com o formulário limpo. */}
+      {aberto ? <DialogoDenuncia tipo={tipo} alvo={alvo} aoFechar={() => setAberto(false)} /> : null}
+    </>
+  );
+}
+
+/** Diálogo de denúncia; quem usa monta o componente só enquanto estiver aberto. */
+export function DialogoDenuncia({ tipo, alvo, aoFechar }: { tipo: TipoAlvo; alvo: string; aoFechar: () => void }) {
   const grupo = useId();
   const campo = useId();
-  const [aberto, setAberto] = useState(false);
   const [motivo, setMotivo] = useState<MotivoDenuncia | null>(null);
   const [detalhe, setDetalhe] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [enviada, setEnviada] = useState(false);
   const n = contar(detalhe);
-
-  function abrir() {
-    setMotivo(null);
-    setDetalhe("");
-    setErro(null);
-    setEnviada(false);
-    setAberto(true);
-  }
 
   async function enviar() {
     if (!motivo || enviando) return;
@@ -52,17 +55,16 @@ export function BotaoDenunciar({ tipo, alvo, nome }: Props) {
 
   return (
     <>
-      <Button variant="ghost" onClick={abrir} aria-label={`Denunciar ${nome ? `o perfil de ${nome}` : ROTULO_ALVO[tipo]}`}>Denunciar</Button>
       <Dialog
-        aberto={aberto}
-        onFechar={() => setAberto(false)}
+        aberto
+        onFechar={aoFechar}
         titulo={enviada ? "Denúncia enviada" : `Denunciar ${ROTULO_ALVO[tipo]}`}
         acoes={
           enviada ? (
-            <Button onClick={() => setAberto(false)}>Fechar</Button>
+            <Button onClick={aoFechar}>Fechar</Button>
           ) : (
             <>
-              <Button variant="secondary" onClick={() => setAberto(false)} disabled={enviando}>Cancelar</Button>
+              <Button variant="secondary" onClick={aoFechar} disabled={enviando}>Cancelar</Button>
               <Button variant="danger" onClick={() => void enviar()} loading={enviando} disabled={!motivo || n > LIMITE_DETALHE}>Enviar denúncia</Button>
             </>
           )

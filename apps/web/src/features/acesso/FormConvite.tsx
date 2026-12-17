@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { Button, Input } from "@/components/ui";
+import { Button, Input, Select } from "@/components/ui";
+import { SETORES } from "@/lib/setores";
 import { criarConvite, reemitirConvite } from "./acoes";
 import type { EstadoForm } from "./estado";
 import s from "./acesso.module.css";
@@ -38,7 +39,10 @@ export function FormConvite() {
     <form action={acao} className={s.form}>
       <Input label="E-mail da pessoa convidada" name="email" type="email" required maxLength={254} defaultValue={estado.campos?.email} autoComplete="off" />
       <Input label="Cargo (opcional)" name="cargo" maxLength={60} defaultValue={estado.campos?.cargo} />
-      <Input label="Setor (opcional)" name="setor" maxLength={60} defaultValue={estado.campos?.setor} />
+      <Select label="Setor (opcional)" name="setor" defaultValue={estado.campos?.setor ?? ""}>
+        <option value="">Não informar</option>
+        {SETORES.map((x) => <option key={x} value={x}>{x}</option>)}
+      </Select>
       <Input label="@usuario reservado (opcional)" name="usuario" maxLength={30} autoCapitalize="none" spellCheck={false} defaultValue={estado.campos?.usuario} hint="Guarda esse @usuario para a pessoa convidada." />
       {estado.erro ? <p className={s.erro} role="alert">{estado.erro}</p> : null}
       <Button type="submit" loading={pendente}>Criar convite</Button>

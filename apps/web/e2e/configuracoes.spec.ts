@@ -37,7 +37,7 @@ test("editar perfil: salva, valida e mostra no perfil", async ({ page }) => {
   await abrirSecao(page, "Perfil");
   await page.getByLabel("Bio").fill("Bio de teste e2e");
   await page.getByLabel("Cargo (opcional)").fill("Analista E2E");
-  await page.getByLabel("Setor (opcional)").fill("Qualidade");
+  await page.getByLabel("Setor (opcional)").selectOption("TI");
   await page.getByRole("button", { name: "Salvar perfil" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Perfil salvo" })).toBeVisible();
 
@@ -53,7 +53,7 @@ test("editar perfil: salva, valida e mostra no perfil", async ({ page }) => {
   expect(usuario.length).toBeGreaterThan(2);
   await page.goto(`/u/${usuario}`);
   await expect(page.getByText("Bio de teste e2e")).toBeVisible();
-  await expect(page.getByText("Analista E2E · Qualidade")).toBeVisible();
+  await expect(page.getByText("Analista E2E · TI")).toBeVisible();
 });
 
 test("foto: trocar, aparecer em /avatar, remover; arquivo ruim é recusado", async ({ page }) => {

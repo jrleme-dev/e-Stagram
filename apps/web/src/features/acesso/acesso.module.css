@@ -31,7 +31,24 @@
 .rodape { display: flex; gap: var(--space-4); justify-content: center; font-size: var(--text-caption-size); }
 .rodape a { color: var(--text-secondary); }
 .erro { color: var(--status-error); font-size: var(--text-body-sm-size); line-height: var(--text-body-sm-line); margin: 0; }
-.codigo { letter-spacing: 0.4em; text-align: center; font-variant-numeric: tabular-nums; font-size: 1.5rem; }
+.codigoGrupo { display: grid; justify-items: center; }
+.codigoCaixas { display: flex; gap: var(--space-2); justify-content: center; }
+.codigoCaixa {
+  width: 44px;
+  height: 52px;
+  padding: 0;
+  text-align: center;
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-md);
+}
+.codigoCaixa:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-color: var(--action-primary); }
+@media (max-width: 360px) { .codigoCaixa { width: 38px; height: 48px; } .codigoCaixas { gap: var(--space-1); } }
+.icone2fa { display: flex; justify-content: center; color: var(--action-primary); }
+.centro { text-align: center; }
 .qr { display: block; margin: 0 auto; width: 200px; height: 200px; background: #fff; border-radius: var(--radius-md); padding: var(--space-2); }
 .segredo { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-all; background: var(--bg-surface); border-radius: var(--radius-md); padding: var(--space-2) var(--space-3); color: var(--text-primary); font-size: var(--text-body-sm-size); }
 .linkConvite { display: grid; gap: var(--space-2); background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-3); }

@@ -1,6 +1,7 @@
 export { Button } from "./Button";
 export { IconButton } from "./IconButton";
-export { Input, Textarea } from "./Field";
+export { MenuAcoes, type ItemMenu } from "./MenuAcoes";
+export { Input, Select, Textarea } from "./Field";
 export { Avatar } from "./Avatar";
 export { Badge, CountBadge } from "./Badge";
 export { Card } from "./Card";

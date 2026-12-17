@@ -66,6 +66,9 @@ import java.time.Instant
 /** Fonte de sugestões, quem reagiu e presença; fornecida pela tela principal (nula na prévia e nos testes). */
 val LocalSocial = compositionLocalOf<FonteSocial?> { null }
 
+/** Carregador de imagens (fotos de perfil nos avatares); nulo na prévia e nos testes. */
+val LocalImagens = compositionLocalOf<br.com.jrlemedev.estagram.rede.CarregadorImagens?> { null }
+
 /** Presença online dos perfis que estão na tela; nula fora da área de membros (a bolinha não aparece). */
 val LocalPresenca = compositionLocalOf<PresencaApp?> { null }
 

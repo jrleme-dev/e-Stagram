@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { IconShield } from "@/components/ui";
 import { FormVerificarMfa } from "@/features/acesso/FormMfa";
 import s from "@/features/acesso/acesso.module.css";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
@@ -18,8 +19,9 @@ export default async function Verificar({ searchParams }: PageProps<"/2fa">) {
 
   return (
     <>
-      <h1 className={s.titulo}>Verificação em duas etapas</h1>
-      <p className={s.texto}>Digite o código de 6 dígitos do seu aplicativo autenticador.</p>
+      <div className={s.icone2fa} aria-hidden="true"><IconShield size={24} style={{ width: 40, height: 40 }} /></div>
+      <h1 className={`${s.titulo} ${s.centro}`}>Verificação em duas etapas</h1>
+      <p className={`${s.texto} ${s.centro}`}>Digite o código de 6 dígitos do seu aplicativo autenticador.</p>
       <FormVerificarMfa proxima={proxima} />
     </>
   );
