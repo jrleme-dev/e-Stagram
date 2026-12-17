@@ -1,0 +1,80 @@
+.enquete {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--bg-raised);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  animation: entrar 360ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes entrar { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+.opcoes { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+
+.opcao {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  overflow: hidden;
+  isolation: isolate;
+  text-align: left;
+  font: inherit;
+  color: var(--text-primary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+.opcao:hover:not(:disabled) { transform: translateY(-1px); border-color: var(--action-primary); box-shadow: var(--elevation-1); }
+.opcao:active:not(:disabled) { transform: scale(0.985); }
+.opcao:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+/* Desabilitada (encerrada ou aguardando): continua legível, só deixa de parecer clicável. */
+.opcao:disabled { cursor: default; color: var(--text-primary); }
+.opcao[data-minha] { border-color: var(--action-primary); border-width: 2px; }
+.opcao[data-escolhendo] { animation: pulsar 900ms ease-in-out infinite; }
+@keyframes pulsar { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--action-primary) 30%, transparent); } }
+
+.barra {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: -1;
+  background: color-mix(in srgb, var(--action-primary) 22%, transparent);
+  transition: width 900ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.opcao[data-lider] .barra { background: color-mix(in srgb, var(--action-primary) 42%, transparent); }
+
+.conteudo { display: flex; align-items: center; gap: var(--space-2); min-height: 46px; padding: 0 var(--space-4); }
+.marca { display: inline-flex; width: 18px; flex-shrink: 0; color: var(--action-primary); }
+.opcao[data-minha] .marca > svg { animation: pop 420ms cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+@keyframes pop { from { transform: scale(0); } to { transform: scale(1); } }
+.rotulo { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
+.opcao[data-lider] .rotulo, .opcao[data-minha] .rotulo { font-weight: 700; }
+.pct { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--text-primary); }
+
+.rodape { margin: 0; font-size: var(--text-body-sm-size); color: var(--text-secondary); }
+.aberta { color: var(--text-primary); }
+.dica { margin: 0; font-size: var(--text-body-sm-size); color: var(--text-secondary); }
+.erro { margin: 0; font-size: var(--text-body-sm-size); color: var(--status-error); }
+
+/* Criação (no compositor) */
+.criar { display: grid; gap: var(--space-2); padding: var(--space-3); background: var(--bg-raised); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); animation: entrar 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.criarTitulo { margin: 0; font-weight: 700; }
+.linhaOpcao { display: flex; gap: var(--space-2); align-items: center; animation: entrar 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.campoOpcao {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--target-size);
+  padding: 0 var(--space-4);
+  font: inherit;
+  color: var(--text-primary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-full);
+}
+.campoOpcao:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.duracao { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; font-size: var(--text-body-sm-size); color: var(--text-secondary); }
+.duracao select { min-height: var(--target-size); padding: 0 var(--space-3); font: inherit; color: var(--text-primary); background: var(--bg-surface); border: 1px solid var(--border-control); border-radius: var(--radius-md); }
+.criarAcoes { display: flex; gap: var(--space-2); flex-wrap: wrap; justify-content: space-between; }

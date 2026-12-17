@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { exigirMembro } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { processarImagem } from "./imagem";
+import { duracaoValida, validarOpcoes, OPCOES_MAX } from "@/features/enquetes/tipos";
 import type { EstadoPublicar } from "./estado";
 
 const RE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -20,6 +21,7 @@ const MENSAGENS: Record<string, string> = {
   mencoes_excesso: "Marque no máximo 5 pessoas por publicação.",
   limite_mencoes: "Você atingiu o limite de 30 marcações por dia. Tente de novo mais tarde.",
   sem_permissao: "Sua conta não pode publicar agora.",
+  enquete_invalida: "Confira a enquete: de 2 a 4 opções diferentes, de até 40 caracteres cada.",
 };
 const ERRO_GENERICO = "Não foi possível publicar agora. Tente de novo em instantes.";
 
@@ -49,6 +51,33 @@ export async function publicar(_: EstadoPublicar, fd: FormData): Promise<EstadoP
     return { erro: "No máximo 4 imagens por publicação.", texto };
   }
   if (texto.trim().length === 0 && arquivos.length === 0) return { erro: MENSAGENS.post_vazio, texto };
+
+  // Enquete: só texto (a pergunta) mais as opções; o banco cria o post e a enquete juntos ou nada.
+  const duracaoBruta = fd.get("enquete_duracao");
+  if (duracaoBruta !== null) {
+    const duracao = typeof duracaoBruta === "string" ? Number(duracaoBruta) : NaN;
+    if (!Number.isInteger(duracao) || !duracaoValida(duracao)) return { erro: MENSAGENS.enquete_invalida, texto };
+    if (arquivos.length > 0) return { erro: "Uma enquete não leva imagens.", texto };
+    if (texto.trim().length === 0) return { erro: "Escreva a pergunta da enquete.", texto };
+    const brutas: string[] = [];
+    for (let i = 0; i < OPCOES_MAX; i++) {
+      const o = fd.get(`enquete_${i}`);
+      brutas.push(typeof o === "string" ? o : "");
+    }
+    const v = validarOpcoes(brutas);
+    if (!v.ok) return { erro: v.erro, texto };
+    const supa = await criarClienteServidor();
+    const { data: ja } = await supa.from("post").select("id").eq("id", id).maybeSingle();
+    if (ja) redirect("/feed");
+    const { error: erroEnquete } = await supa.rpc("publicar_post_com_enquete", {
+      p_id: id, p_texto: texto, p_opcoes: v.opcoes, p_duracao_min: duracao,
+    });
+    if (erroEnquete) {
+      const chave = Object.keys(MENSAGENS).find((k) => erroEnquete.message.includes(k));
+      return { erro: chave ? MENSAGENS[chave] : ERRO_GENERICO, texto };
+    }
+    redirect("/feed");
+  }
 
   const supabase = await criarClienteServidor();
 

@@ -1,14 +1,12 @@
-.mencao { color: var(--action-link); font-weight: 600; text-decoration: none; }
-.mencao:hover { text-decoration: underline; }
-.mencao:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-sm); }
-
-.caixa { position: relative; }
-.lista {
-  position: absolute; left: 0; right: 0; top: 100%; z-index: 20; margin: var(--space-1) 0 0; padding: var(--space-1);
-  list-style: none; max-height: 260px; overflow-y: auto;
-  background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
+/* Menção em gradiente roxo→azul (token --border-gradient). A cor sólida é a reserva para quem não suporta background-clip:text. */
+.mencao {
+  color: var(--action-link);
+  font-weight: 600;
+  text-decoration: none;
+  background-image: var(--border-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
-.opcao { display: flex; flex-direction: column; gap: 2px; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); cursor: pointer; color: var(--text-primary); }
-.opcao[aria-selected="true"] { background: var(--bg-canvas); outline: 2px solid var(--focus-ring); outline-offset: -2px; }
-.nomeOpcao { font-size: 0.8125rem; color: var(--text-secondary); }
-.etiqueta { font-size: 0.75rem; color: var(--text-secondary); }
+.mencao:hover { text-decoration: underline; text-decoration-color: var(--action-link); }
+.mencao:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-sm); }

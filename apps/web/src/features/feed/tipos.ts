@@ -18,6 +18,8 @@ export type PostView = {
   /** Reações por tipo e a minha (ausente na prévia). */
   reacoes?: import("@/features/interacoes/reacoes-tipos").ResumoReacoes;
   meu?: boolean;
+  /** Enquete do post (ausente na maioria dos posts). */
+  enquete?: import("@/features/enquetes/tipos").EnqueteView;
   /** Só o autor vê o botão de editar, e só dentro da janela de 30 min (o banco é quem decide de verdade). */
   podeEditar?: boolean;
 };

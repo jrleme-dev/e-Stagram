@@ -1,6 +1,7 @@
 import "server-only";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { mencoesDosPosts } from "@/features/mencoes/dados";
+import { enquetesDosPosts } from "@/features/enquetes/dados";
 import { reacoesDe } from "@/features/interacoes/reacoes-dados";
 import { codificarCursor, type Cursor } from "./cursor";
 import { quandoAbsoluto, quandoRelativo } from "./tempo";
@@ -59,7 +60,11 @@ export async function buscarPagina(consulta: Consulta): Promise<PaginaFeed> {
   }
 
   const ids = pagina.map((l) => l.id);
-  const [mencionadosPorPost, reacoesPorPost] = await Promise.all([mencoesDosPosts(supabase, ids), reacoesDe(supabase, "post", ids)]);
+  const [mencionadosPorPost, reacoesPorPost, enquetesPorPost] = await Promise.all([
+    mencoesDosPosts(supabase, ids),
+    reacoesDe(supabase, "post", ids),
+    enquetesDosPosts(supabase, ids),
+  ]);
   const agora = new Date();
   const posts: PostView[] = pagina.map((l) => ({
     id: l.id,
@@ -75,6 +80,7 @@ export async function buscarPagina(consulta: Consulta): Promise<PaginaFeed> {
     comentarios: l.comentarios,
     curtido: l.eu_curti,
     reacoes: reacoesPorPost.get(l.id),
+    enquete: enquetesPorPost.get(l.id),
     podeEditar: l.eh_meu && agora.getTime() - new Date(l.criado_em).getTime() < JANELA_EDICAO_MS,
   }));
 

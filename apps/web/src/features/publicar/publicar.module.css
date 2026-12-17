@@ -24,3 +24,5 @@
 .anexar:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .contador { font-size: var(--text-body-sm-size); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .contador[data-alerta] { color: var(--status-warning); font-weight: 600; }
+
+.anexar[data-ativo] { color: var(--action-primary); background: var(--bg-raised); }

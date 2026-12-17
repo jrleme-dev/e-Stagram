@@ -1,7 +1,9 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState, startTransition } from "react";
-import { Avatar, Button, IconCamera, IconImage, Input } from "@/components/ui";
+import { Avatar, Button, IconCamera, IconImage, IconPoll, Input } from "@/components/ui";
+import { CriarEnquete, rascunhoInicial, type RascunhoEnquete } from "@/features/enquetes/CriarEnquete";
+import { DURACAO_PADRAO, validarOpcoes } from "@/features/enquetes/tipos";
 import { useOnline } from "@/lib/conectividade";
 import { SeletorEmoji } from "@/features/emoji/SeletorEmoji";
 import { sugerirMencoes, type Sugestao } from "@/features/mencoes/acoes";
@@ -26,6 +28,7 @@ export function FormPublicar({ nome }: { nome: string }) {
   const [anexos, setAnexos] = useState<Anexo[]>([]);
   const [aviso, setAviso] = useState<string | null>(null);
   const [lendo, setLendo] = useState(false);
+  const [enquete, setEnquete] = useState<RascunhoEnquete | null>(null);
   const idEnvio = useRef<string | null>(null);
   const urlsAtivas = useRef<Set<string>>(new Set());
   const seletor = useRef<HTMLInputElement>(null);
@@ -96,6 +99,7 @@ export function FormPublicar({ nome }: { nome: string }) {
   const passou = n > LIMITE;
   const perto = n >= LIMITE - 20;
   const vazio = texto.trim().length === 0 && anexos.length === 0;
+  const opcoesOk = enquete === null || validarOpcoes(enquete.opcoes).ok;
 
   async function escolher(arquivos: FileList | null) {
     if (!arquivos || arquivos.length === 0) return;
@@ -139,15 +143,20 @@ export function FormPublicar({ nome }: { nome: string }) {
 
   function enviar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (pendente || lendo || passou || vazio) return;
+    if (pendente || lendo || passou || vazio || !opcoesOk) return;
     idEnvio.current ??= crypto.randomUUID();
     const fd = new FormData();
     fd.set("id", idEnvio.current);
     fd.set("texto", texto);
-    anexos.forEach((a, i) => {
-      fd.set(`imagem_${i}`, a.blob, `imagem_${i}.jpg`);
-      fd.set(`alt_${i}`, a.alt);
-    });
+    if (enquete) {
+      fd.set("enquete_duracao", String(enquete.duracao));
+      enquete.opcoes.forEach((o, i) => fd.set(`enquete_${i}`, o));
+    } else {
+      anexos.forEach((a, i) => {
+        fd.set(`imagem_${i}`, a.blob, `imagem_${i}.jpg`);
+        fd.set(`alt_${i}`, a.alt);
+      });
+    }
     startTransition(() => acao(fd));
   }
 
@@ -219,6 +228,8 @@ export function FormPublicar({ nome }: { nome: string }) {
           </ul>
         ) : null}
 
+        {enquete ? <CriarEnquete valor={enquete} aoMudar={setEnquete} aoRemover={() => setEnquete(null)} desabilitado={pendente} /> : null}
+
         {aviso ? <p className={s.erro} role="alert">{aviso}</p> : null}
         {estado.erro ? <p className={s.erro} role="alert">{estado.erro}</p> : null}
 
@@ -231,7 +242,7 @@ export function FormPublicar({ nome }: { nome: string }) {
             multiple
             hidden
             onChange={(e) => void escolher(e.target.files)}
-            disabled={pendente || anexos.length >= MAX_IMAGENS}
+            disabled={pendente || anexos.length >= MAX_IMAGENS || enquete !== null}
           />
           {/* Câmera: em celular abre o app de câmera; no computador cai no seletor de arquivos. A foto passa pela mesma validação e redução. */}
           <input
@@ -252,7 +263,7 @@ export function FormPublicar({ nome }: { nome: string }) {
               title="Tirar foto com a câmera"
               aria-busy={lendo || undefined}
               onClick={() => seletorCamera.current?.click()}
-              disabled={pendente || lendo || anexos.length >= MAX_IMAGENS}
+              disabled={pendente || lendo || anexos.length >= MAX_IMAGENS || enquete !== null}
             >
               <IconCamera size={24} /> <span className={s.anexarRotulo}>Câmera</span>
             </button>
@@ -263,9 +274,21 @@ export function FormPublicar({ nome }: { nome: string }) {
               title={`Escolher da galeria (${anexos.length}/${MAX_IMAGENS})`}
               aria-busy={lendo || undefined}
               onClick={() => seletor.current?.click()}
-              disabled={pendente || lendo || anexos.length >= MAX_IMAGENS}
+              disabled={pendente || lendo || anexos.length >= MAX_IMAGENS || enquete !== null}
             >
               <IconImage size={24} /> <span className={s.anexarRotulo}>Galeria</span>
+            </button>
+            <button
+              type="button"
+              className={s.anexar}
+              aria-pressed={enquete !== null}
+              aria-label={enquete ? "Remover a enquete" : "Criar uma enquete"}
+              title={anexos.length > 0 ? "Remova as imagens para criar uma enquete" : "Criar uma enquete"}
+              onClick={() => setEnquete((e) => (e ? null : rascunhoInicial(DURACAO_PADRAO)))}
+              disabled={pendente || lendo || anexos.length > 0}
+              data-ativo={enquete !== null || undefined}
+            >
+              <IconPoll size={24} /> <span className={s.anexarRotulo}>Enquete</span>
             </button>
           </div>
           <SeletorEmoji campo={areaTexto} valor={texto} aoMudar={setTexto} desabilitado={pendente} />
@@ -273,7 +296,7 @@ export function FormPublicar({ nome }: { nome: string }) {
             {n}/{LIMITE}
             {passou ? <span> · acima do limite</span> : perto ? <span className="sr-only"> · perto do limite</span> : null}
           </span>
-          <Button type="submit" loading={pendente} disabled={vazio || passou || lendo || !online}>{online ? "Publicar" : "Sem conexão"}</Button>
+          <Button type="submit" loading={pendente} disabled={vazio || passou || lendo || !online || !opcoesOk}>{online ? "Publicar" : "Sem conexão"}</Button>
         </div>
       </div>
     </form>

@@ -42,6 +42,7 @@ export const IconCamera = (p: P) => <Base {...p}><path d="M4 8h3l1.5-2h7L17 8h3a
 export const IconMore = (p: P) => <Base {...p}><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></Base>;
 export const IconAlert = (p: P) => <Base {...p}><path d="M12 3 2 20h20L12 3Z" /><path d="M12 10v4M12 17v.1" /></Base>;
 export const IconInfo = (p: P) => <Base {...p}><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8v.1" /></Base>;
+export const IconPoll = (p: P) => <Base {...p}><path d="M5 20V11M12 20V4M19 20v-6" /></Base>;
 export const IconCheck = (p: P) => <Base {...p}><path d="m5 12.5 4.5 4.5L19 7" /></Base>;
 export const IconWifiOff = (p: P) => <Base {...p}><path d="M2 8.8a15 15 0 0 1 4-2.3M22 8.8a15 15 0 0 0-8-3.7M5 12.5a10 10 0 0 1 3-1.8M19 12.5a10 10 0 0 0-4-2.3M9 16.5a5 5 0 0 1 6 0M12 20v.1M3 3l18 18" /></Base>;
 export const IconDownload = (p: P) => <Base {...p}><path d="M12 4v11M7 11l5 5 5-5M5 20h14" /></Base>;

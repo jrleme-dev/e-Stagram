@@ -476,3 +476,6 @@ Estado: migrations `20261216290000` e `20261216300000` NÃO aplicadas em produç
 ## Ticket 40 — Android (tickets, quem reagiu, presença)
 - Achado e corrigido no mesmo ticket: a validação de `p_pagina` no app aceitava `//host` (open redirect em potencial no painel); regex agora recusa `//` no início (teste `SocialTest`). O banco já descartava valores fora do padrão.
 - Residual: nenhum novo. O APK 0.3.0 é de teste (chave de debug); o AAB da Play deve ser gerado na máquina do dono com versionCode ≥ 3.
+
+## Ticket 43 — enquetes (17/12/2026)
+Verificado: RLS ligada e sem grants diretos nas 3 tabelas; funções `security definer` com `search_path = ''`, chamador validado dentro (`membro_ativo`, `post_visivel`), execute só para `authenticated`; voto anônimo e resultado oculto antes de votar (o JSON só traz contagem a quem votou, ao autor ou após encerrar); criação atômica (post + enquete); voto serializado por advisory lock e limitado a 60/min (`consumir_limite`); opção de outra enquete e enquete encerrada rejeitadas; entrada validada no servidor (web) e no banco; saída escapada pelo React; parser defensivo no cliente. `npm audit` 0. Residual: o autor vê a contagem parcial enquanto aberta (decisão de produto).
