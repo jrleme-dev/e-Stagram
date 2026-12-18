@@ -63,3 +63,6 @@ Foto tirada na hora, enviada aos seguidores mútuos, vista uma vez por destinat�
 - Quem esqueceu a senha pode tocar em "Avisar o administrador" (web e app); a resposta é sempre a mesma. Cada admin ativo recebe um aviso (sino e push) que abre Administração, Membros, onde há a fila "Pedidos de troca de senha"; liberar o código encerra o pedido. Limites: 1 pedido aberto por pessoa, 10/h por origem, 40/h no total.
 - O app Android tem a Administração (Membros, Denúncias, Convites, Tickets, Auditoria, Manutenção) para o admin, no menu da conta. Fica só na web: apagar membro por completo e ver foto de Instant.
 - Imagens de post aparecem inteiras (sem corte): uma imagem usa a proporção real; várias ficam na grade.
+
+## Ticket 48 — Mensagens diretas (desenho aprovado em 2026-12-18, ainda não implementado)
+Mensagens 1:1 só com texto, entre seguidores mútuos; bloqueio de pessoas junto; responder, editar por 30 minutos e apagar; confirmação de leitura opcional; contador próprio no menu e push sem conteúdo. O admin não lê conversas: só o recorte de 20 mensagens de uma denúncia, guardado por 30 dias e auditado. Sem criptografia ponta a ponta (os termos dizem que o texto fica legível no banco). Desenho completo e ordem dos tickets em `.scratch/e-stagram/issues/48-mensagens-diretas.md`.
