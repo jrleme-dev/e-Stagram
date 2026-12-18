@@ -227,11 +227,11 @@ fun TelaConversa(modelo: ConversaViewModel, aoVoltar: () -> Unit, aoVerPerfil: (
                 }
             }
             val validoAgora = LogicaMensagens.texto(texto) != null
-            Row(Modifier.fillMaxWidth().padding(EstagramSpacing.s2.dp), verticalAlignment = Alignment.Bottom) {
+            // O contador fica abaixo da linha (não dentro do campo), para o botão centralizar com o campo.
+            Row(Modifier.fillMaxWidth().padding(start = EstagramSpacing.s2.dp, end = EstagramSpacing.s2.dp, top = EstagramSpacing.s2.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
                     value = texto, onValueChange = { texto = it.take(LogicaMensagens.LIMITE_TEXTO + 50) }, modifier = Modifier.weight(1f),
                     minLines = 1, maxLines = 4, label = { Text("Mensagem") },
-                    supportingText = { Text("${br.com.jrlemedev.estagram.sessao.Validacao.pontos(texto)}/${LogicaMensagens.LIMITE_TEXTO}") },
                 )
                 Spacer(Modifier.width(EstagramSpacing.s2.dp))
                 Button(
@@ -242,6 +242,12 @@ fun TelaConversa(modelo: ConversaViewModel, aoVoltar: () -> Unit, aoVerPerfil: (
                     modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp),
                 ) { Text(if (editando != null) "Salvar" else "Enviar") }
             }
+            Text(
+                "${br.com.jrlemedev.estagram.sessao.Validacao.pontos(texto)}/${LogicaMensagens.LIMITE_TEXTO}",
+                color = c.textSecondary, style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = EstagramSpacing.s3.dp, vertical = EstagramSpacing.s1.dp),
+                textAlign = androidx.compose.ui.text.style.TextAlign.End,
+            )
         }
     }
 
