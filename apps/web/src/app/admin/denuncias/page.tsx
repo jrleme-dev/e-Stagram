@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Badge, EmptyState, ErrorState } from "@/components/ui";
 import { quandoAbsoluto } from "@/features/feed/tempo";
 import { VerDenunciado } from "@/features/instants/VerDenunciado";
+import { VerRecorte } from "@/features/governanca/VerRecorte";
 import { ResolverDenuncia } from "@/features/governanca/ResolverDenuncia";
 import { listarDenuncias } from "@/features/governanca/dados";
 import { ROTULO_ALVO, ROTULO_MOTIVO, type DenunciaAdmin } from "@/features/governanca/tipos";
@@ -26,6 +27,14 @@ function Alvo({ d }: { d: DenunciaAdmin }) {
       <>
         <p>Instant de <strong>{d.alvo_nome}</strong> <span className={s.meta}>@{d.alvo_usuario}</span></p>
         {d.removido ? <p className={s.removido}>Conteúdo já removido ou expirado.</p> : <><p className={s.trecho}>Legenda: {d.trecho}</p><VerDenunciado id={d.alvo_id} /></>}
+      </>
+    );
+  }
+  if (d.tipo === "mensagem") {
+    return (
+      <>
+        <p>Mensagem de <strong>{d.alvo_nome}</strong> <span className={s.meta}>@{d.alvo_usuario}</span></p>
+        {d.removido ? <p className={s.removido}>Recorte indisponível (expirou ou foi apagado).</p> : <VerRecorte denuncia={d.id} />}
       </>
     );
   }

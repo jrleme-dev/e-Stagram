@@ -105,6 +105,22 @@ enum class AcaoMembroAdmin(val rpc: String, val rotulo: String, val texto: Strin
     ANONIMIZAR("admin_anonimizar", "Anonimizar", "Apaga nome, @usuário, bio, cargo, foto e e-mail. Não dá para desfazer. Os posts e comentários continuam ocultos.", true),
 }
 
+@Serializable
+data class MensagemRecorteApp(
+    val id: Long = 0,
+    val autor: String,
+    @SerialName("criada_em") val criadaEm: String,
+    val texto: String? = null,
+)
+
+/** Recorte (até 20 mensagens) de uma mensagem denunciada. Cada leitura fica na auditoria (o banco grava antes de devolver). */
+@Serializable
+data class RecorteMensagemApp(
+    val denunciada: Long = 0,
+    @SerialName("retido_ate") val retidoAte: String,
+    val mensagens: List<MensagemRecorteApp> = emptyList(),
+)
+
 /** Funções de administração (admin_*, convites, tickets, manutenção). Permissão, limite e estado são do banco. */
 interface FonteAdmin {
     suspend fun pedidosSenha(): List<PedidoSenhaApp>
@@ -114,6 +130,7 @@ interface FonteAdmin {
     suspend fun liberarTrocaSenha(perfilId: String, motivo: String): String
     suspend fun listarDenuncias(status: String): List<DenunciaAdminApp>
     suspend fun resolverDenuncia(id: String, procedente: Boolean, acao: String, motivo: String)
+    suspend fun lerRecorteMensagem(denunciaId: String): RecorteMensagemApp
     suspend fun listarConvites(): List<ConviteAdminApp>
     /** Devolve o token do convite (vira o link /convite/<token>). */
     suspend fun criarConvite(email: String, cargo: String?, setor: String?, usuarioReservado: String?): String

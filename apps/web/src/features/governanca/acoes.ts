@@ -56,6 +56,7 @@ function erroAdmin(msg: string): string {
   if (msg.includes("membro_anonimizado")) return "Esta conta já foi anonimizada e não pode ser reativada.";
   if (msg.includes("denuncia_nao_encontrada")) return "Denúncia não encontrada ou já resolvida.";
   if (msg.includes("post_nao_encontrado") || msg.includes("comentario_nao_encontrado")) return "O conteúdo não existe mais ou já foi removido.";
+  if (msg.includes("recorte_indisponivel")) return "O recorte não está mais disponível (passou de 30 dias, foi apagado ou a denúncia é de outro tipo).";
   if (msg.includes("acao_invalida")) return "Essa decisão não combina com a ação escolhida.";
   if (msg.includes("motivo_invalido")) return ERRO_MOTIVO;
   if (msg.includes("arquivos_pendentes")) return "Ainda há arquivos desta pessoa no armazenamento. Tente de novo.";
@@ -221,4 +222,29 @@ export async function excluirMinhaConta(_: EstadoAdmin, fd: FormData): Promise<E
 
   await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
   redirect("/entrar?excluida=1");
+}
+
+// --- Admin: ler o recorte de uma mensagem denunciada (até 20 mensagens). A leitura é auditada no banco ANTES de o conteúdo voltar. ---
+export type RecorteMensagem = { autor: string; criada_em: string; texto: string | null; denunciada: boolean };
+export type ResultadoRecorte = { ok: true; recorte: RecorteMensagem[]; retidoAte: string } | { ok: false; indisponivel: boolean };
+
+export async function verRecorteMensagem(denuncia: unknown): Promise<ResultadoRecorte> {
+  await exigirMembro({ admin: true, proxima: "/admin/denuncias" });
+  if (!ehUuid(denuncia)) return { ok: false, indisponivel: false };
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.rpc("admin_ver_recorte_mensagem", { p_denuncia: denuncia });
+  if (error) return { ok: false, indisponivel: error.message.includes("recorte_indisponivel") };
+  const r = data as { denunciada?: number; retido_ate?: string; mensagens?: unknown } | null;
+  if (!r || !Array.isArray(r.mensagens) || typeof r.retido_ate !== "string") return { ok: false, indisponivel: false };
+  const recorte: RecorteMensagem[] = [];
+  for (const m of r.mensagens.slice(0, 20)) {
+    const o = m as { id?: unknown; autor?: unknown; criada_em?: unknown; texto?: unknown };
+    if (typeof o.autor !== "string" || typeof o.criada_em !== "string") continue;
+    recorte.push({
+      autor: o.autor.slice(0, 40), criada_em: o.criada_em,
+      texto: typeof o.texto === "string" ? o.texto.slice(0, 1000) : null,
+      denunciada: o.id === r.denunciada,
+    });
+  }
+  return { ok: true, recorte, retidoAte: r.retido_ate };
 }

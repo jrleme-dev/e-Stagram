@@ -547,7 +547,7 @@ Só `firebase-messaging` via BoM 35.3.0 (sem Analytics, para coletar o mínimo).
 - Residual (baixo): a tela da conversa não usa proteção contra captura de tela (decisão do ticket 48: texto, sem expiração).
 - Residual (baixo): o app mostra o perfil de quem bloqueou você (posts visíveis por decisão do ticket 48).
 
-## Ticket 48d — Mensagens diretas, push e preferência (migration 20261218170000, ainda NÃO aplicada; função enviar-push ainda NÃO publicada)
+## Ticket 48d — Mensagens diretas, push e preferência (migration 20261218170000 aplicada e função enviar-push publicada em 18/12/2026; web publicada)
 - Controle de acesso: `push_preparar_mensagem` só para `service_role`; gatilho `private.mensagem_push` sem execute para clientes; só conversa direta, destinatário ativo, não silenciado, ainda mútuo (bloqueio corta o push) e com a preferência ligada. Falha do gatilho nunca impede o envio da mensagem (exception swallow).
 - Privacidade (LGPD): o push nunca leva o texto ("Fulano enviou uma mensagem"; teste confere que o payload não contém o conteúdo); notificação Android com visibilidade privada; mensagens continuam fora do sino.
 - Abuso: mesmo teto de 30 pushes/hora por pessoa dos demais avisos; tag por conversa substitui o aviso anterior no aparelho; limite de 30 mensagens/min já barra rajada na origem.
@@ -555,4 +555,14 @@ Só `firebase-messaging` via BoM 35.3.0 (sem Analytics, para coletar o mínimo).
 - Compatibilidade: a função de 5 parâmetros de `push_definir_preferencias` foi mantida durante a publicação (a web nova usa a de 6). Ordem: aplicar a migration, publicar a função `enviar-push`, depois a web.
 - Residual (baixo): no Android a preferência "Conversas" só se altera pela web (o app tem apenas liga/desliga geral de avisos); o app respeita a escolha feita na web.
 - Residual (baixo): tocar no aviso com a sessão expirada abre o login e a conversa pedida é descartada.
-- Pendente antes de aplicar: rodar `supabase/tests/push_mensagens.test.sql` (e a parte de denúncia de `mensagens.test.sql`) em transação revertida; depois get_advisors.
+- Verificado: `push_mensagens.test.sql` rodou em transação revertida (TESTES_OK_REVERTIDO) antes de aplicar; advisors de segurança sem achado novo.
+
+## Ticket 48e — Fila de denúncias de mensagens para o admin (migrations 20261218180000 e 20261218180100, ainda NÃO aplicadas)
+- Controle de acesso (1): `admin_ver_recorte_mensagem` e as versões novas de `admin_listar_denuncias`/`admin_resolver_denuncia` chamam `private.exigir_admin()` dentro da função (admin ativo + 2FA aal2); execute revogado de public/anon. Testado como membro, anônimo e admin sem aal2 (todos barrados), e admin aal2 (lê).
+- Privacidade (8): a lista NÃO traz o texto da mensagem (só autor, motivo e se o recorte ainda existe); o conteúdo só sai pela leitura explícita do recorte, que grava `mensagem_recorte_visualizado_admin` em `log_auditoria` ANTES de devolver (9). O admin só alcança o recorte de uma denúncia (até 20 mensagens, 30 dias), nunca a conversa inteira.
+- Retenção: denúncia improcedente apaga o recorte na hora; procedente mantém até vencer os 30 dias; o cron horário apaga os vencidos. Termo e aviso de privacidade já citavam recorte de 20 mensagens/30 dias; agora também citam Instants (versão 2026-12-19, migration de documentos).
+- Moderação: para mensagem, "remover conteúdo" apaga a mensagem denunciada para todos (marca "mensagem apagada"); suspender autor continua valendo; ação inválida é recusada no banco.
+- Saída (3): web e app mostram o texto como texto puro (React escapa; Compose Text), limitado a 20 mensagens de 1.000 caracteres; ids validados como UUID antes de ir à rede; erros com frases fixas.
+- Residual (baixo): o admin lê o recorte quantas vezes quiser; cada leitura fica auditada, mas não há limite por hora.
+- Residual (baixo): se a denúncia for resolvida como procedente "sem ação" e o recorte vencer, só resta o registro da denúncia (sem o conteúdo).
+- Ordem ao publicar: aplicar as duas migrations, rodar advisors, depois a web (a tela de cadastro envia a versão 2026-12-19).

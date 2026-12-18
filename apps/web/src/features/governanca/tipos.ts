@@ -11,7 +11,9 @@ export type MotivoDenuncia = (typeof MOTIVOS_DENUNCIA)[number]["valor"];
 export const ROTULO_MOTIVO: Record<string, string> = Object.fromEntries(MOTIVOS_DENUNCIA.map((m) => [m.valor, m.rotulo]));
 
 export type TipoAlvo = "post" | "comentario" | "perfil" | "instant";
-export const ROTULO_ALVO: Record<TipoAlvo, string> = { post: "Post", comentario: "Comentário", perfil: "Perfil", instant: "Instant" };
+// Na fila do admin também aparece "mensagem" (denúncia de conversa); membros não denunciam por aqui (usam denunciar_mensagem).
+export type TipoAlvoAdmin = TipoAlvo | "mensagem";
+export const ROTULO_ALVO: Record<TipoAlvoAdmin, string> = { post: "Post", comentario: "Comentário", perfil: "Perfil", instant: "Instant", mensagem: "Mensagem" };
 
 export const LIMITE_DETALHE = 300;
 export const MOTIVO_ADMIN_MIN = 3;
@@ -36,7 +38,7 @@ export type EstadoAdmin = { erro?: string; ok?: string; codigo?: string };
 
 export type DenunciaAdmin = {
   id: string;
-  tipo: TipoAlvo;
+  tipo: TipoAlvoAdmin;
   motivo: string;
   detalhe: string | null;
   status: "aberta" | "procedente" | "improcedente";

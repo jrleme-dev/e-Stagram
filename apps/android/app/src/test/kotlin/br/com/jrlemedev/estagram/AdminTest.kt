@@ -159,4 +159,24 @@ class AdminTest {
         val m = TextoNotificacao.montar(NotificacaoApp("m", "moderacao", 1, "2026-01-01T00:00:00Z", false, null, null, null, null, null, "Um post seu foi removido."))
         assertEquals("Um post seu foi removido.", m.frase); assertEquals(DestinoNotificacao.Nenhum, m.destino)
     }
+
+    @Test fun `recorte de mensagem denunciada chama so a funcao de admin e limita o texto`() = aguardar {
+        val longo = "x".repeat(1500)
+        ok("""{"denunciada":7,"retido_ate":"2027-01-17T00:00:00Z","mensagens":[{"id":6,"autor":"bob","criada_em":"2026-12-18T10:00:00Z","texto":"oi"},{"id":7,"autor":"bob","criada_em":"2026-12-18T10:01:00Z","texto":"$longo"},{"id":8,"autor":"ana","criada_em":"2026-12-18T10:02:00Z","texto":null}]}""")
+        val r = api().lerRecorteMensagem(id)
+        val req = servidor.takeRequest()
+        assertTrue(req.path!!.endsWith("/rpc/admin_ver_recorte_mensagem"))
+        assertTrue(req.body.readUtf8().contains(id))
+        assertEquals(3, r.mensagens.size)
+        assertEquals(1000, r.mensagens[1].texto!!.length)
+        assertNull(r.mensagens[2].texto)
+        assertEquals(7L, r.denunciada)
+    }
+
+    @Test fun `recorte so aceita id em formato de uuid e erro de recorte expirado tem frase fixa`() {
+        assertTrue(runCatching { aguardar { api().lerRecorteMensagem("../x") } }.isFailure)
+        assertEquals("Mensagem", RotulosAdmin.ALVO["mensagem"])
+        val m = Mensagens.deAdmin(ErroApi(ErroApi.Tipo.SERVIDOR, "recorte_indisponivel"))
+        assertEquals("O recorte não está mais disponível (expirou ou foi apagado).", m)
+    }
 }

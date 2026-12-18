@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -62,6 +63,7 @@ import br.com.jrlemedev.estagram.feed.Tempo
 import br.com.jrlemedev.estagram.rede.AcaoMembroAdmin
 import br.com.jrlemedev.estagram.rede.ConviteAdminApp
 import br.com.jrlemedev.estagram.rede.DenunciaAdminApp
+import br.com.jrlemedev.estagram.rede.RecorteMensagemApp
 import br.com.jrlemedev.estagram.rede.ErroApi
 import br.com.jrlemedev.estagram.rede.FonteAdmin
 import br.com.jrlemedev.estagram.rede.MembroAdminApp
@@ -330,8 +332,11 @@ private fun SecaoDenuncias(fonte: FonteAdmin) {
                         Text("${RotulosAdmin.ALVO[d.tipo] ?: "Item"} de ${d.alvoNome} (@${d.alvoUsuario})", fontWeight = FontWeight.SemiBold, color = c.textPrimary)
                         Meta("${RotulosAdmin.MOTIVO_DENUNCIA[d.motivo] ?: "Outro motivo"} · ${quando(d.criadaEm)}" + (d.denunciante?.let { " · por @$it" } ?: "") + if (d.abertas > 1) " · ${d.abertas} abertas" else "")
                         d.trecho?.let { Text(it, color = c.textPrimary) }
+                        if (d.tipo == "mensagem") {
+                            if (d.removido) Meta("Recorte indisponível (expirou ou foi apagado).") else RecorteDenunciado(fonte, d.id)
+                        }
                         d.detalhe?.let { Meta("Detalhe: $it") }
-                        if (d.removido) Meta("Conteúdo já removido.")
+                        if (d.removido && d.tipo != "mensagem") Meta("Conteúdo já removido.")
                         d.resolucao?.let { Meta("Resolução: $it") }
                         if (d.status == "aberta") OutlinedButton(onClick = { resolver = d }) { Text("Resolver") }
                     }
@@ -346,7 +351,9 @@ private fun SecaoDenuncias(fonte: FonteAdmin) {
                         Column(Modifier.selectableGroup()) {
                             OpcaoRadio("Improcedente (nada a fazer)", !procedente) { procedente = false }
                             OpcaoRadio("Procedente", procedente) { procedente = true }
-                            if (procedente) RotulosAdmin.ACAO_DENUNCIA.forEach { (v, r) -> OpcaoRadio("   $r", acao == v) { acao = v } }
+                            if (procedente) RotulosAdmin.ACAO_DENUNCIA.forEach { (v, r) ->
+                                OpcaoRadio("   " + if (v == "remover_conteudo" && d.tipo == "mensagem") "Apagar a mensagem denunciada" else r, acao == v) { acao = v }
+                            }
                         }
                     },
                     aoConfirmar = { motivo -> fonte.resolverDenuncia(d.id, procedente, acao, motivo); versao++ },
@@ -354,6 +361,41 @@ private fun SecaoDenuncias(fonte: FonteAdmin) {
                 )
             }
         }
+    }
+}
+
+/** Admin: só o recorte da mensagem denunciada. Cada toque é uma leitura registrada na auditoria. O texto vai como texto puro. */
+@Composable
+private fun RecorteDenunciado(fonte: FonteAdmin, denunciaId: String) {
+    val c = LocalCores.current
+    var estado by remember(denunciaId) { mutableStateOf<Carga<RecorteMensagemApp>?>(null) }
+    val escopo = rememberCoroutineScope()
+    val r = (estado as? Carga.Ok)?.valor
+    if (r == null) {
+        OutlinedButton(onClick = {
+            estado = Carga.Carregando
+            escopo.launch {
+                estado = try { Carga.Ok(fonte.lerRecorteMensagem(denunciaId)) }
+                catch (e: CancellationException) { throw e }
+                catch (e: Exception) { Carga.Erro(mensagemDe(e)) }
+            }
+        }, enabled = estado != Carga.Carregando) { Text("Ler recorte (fica registrado na auditoria)") }
+        (estado as? Carga.Erro)?.let { Text(it.mensagem, color = c.statusError) }
+        return
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp)) {
+        r.mensagens.forEach { m ->
+            val alvo = m.id == r.denunciada
+            Column(
+                Modifier.fillMaxWidth()
+                    .border(if (alvo) 2.dp else 1.dp, if (alvo) c.statusError else c.borderControl, RoundedCornerShape(8.dp))
+                    .padding(EstagramSpacing.s2.dp),
+            ) {
+                Meta("@${m.autor} · ${quando(m.criadaEm)}" + if (alvo) " · denunciada" else "")
+                Text(m.texto ?: "(mensagem apagada)", color = c.textPrimary)
+            }
+        }
+        Meta("O recorte é apagado em ${quando(r.retidoAte)}.")
     }
 }
 

@@ -19,6 +19,12 @@ export default function Privacidade() {
       <p>Apenas para operar o e-Stagram: autenticar você, exibir seu perfil e conteúdo aos demais membros e manter a segurança. Não vendemos nem compartilhamos dados para publicidade.</p>
       <h2>Quem vê o quê</h2>
       <p>Seu e-mail é visível somente ao operador. Nome, @usuario, foto, bio, cargo, setor e publicações são visíveis aos membros ativos.</p>
+      <h2>Instants</h2>
+      <ul>
+        <li>O Instant é uma foto tirada na hora e enviada aos seus seguidores mútuos. Cada pessoa vê uma vez e ele expira em 24 horas; depois a foto é apagada do armazenamento.</li>
+        <li>O operador não vê os Instants no uso normal. A exceção é a denúncia: o Instant denunciado fica guardado por até 30 dias para análise, e cada visualização pelo operador é registrada.</li>
+        <li>Não há como impedir que alguém fotografe a tela ao ver um Instant. Envie só o que você aceitaria que fosse guardado.</li>
+      </ul>
       <h2>Mensagens diretas</h2>
       <ul>
         <li>As mensagens trocadas entre dois membros ficam guardadas no banco de dados do e-Stagram em texto legível: não há criptografia de ponta a ponta. Por isso, não use as mensagens para senhas, dados bancários ou segredos.</li>

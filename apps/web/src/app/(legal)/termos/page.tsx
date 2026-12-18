@@ -18,6 +18,11 @@ export default function Termos() {
         <li>Não tente burlar convites, limites ou controles de acesso, nem acessar dados de outras pessoas.</li>
         <li>Você pode denunciar conteúdos. O operador pode remover conteúdo e suspender contas que violem estas regras.</li>
       </ul>
+      <h2>Instants</h2>
+      <ul>
+        <li>Instants são fotos tiradas na hora, enviadas só aos seus seguidores mútuos, vistas uma vez e que expiram em 24 horas. As regras de convivência valem também para eles.</li>
+        <li>Você pode denunciar um Instant enquanto o vê. Nesse caso, a foto fica guardada por até 30 dias para análise do operador, conforme o aviso de privacidade.</li>
+      </ul>
       <h2>Mensagens diretas</h2>
       <ul>
         <li>Só é possível enviar mensagem a quem você e a outra pessoa se seguem mutuamente. As regras de convivência valem também nas conversas.</li>

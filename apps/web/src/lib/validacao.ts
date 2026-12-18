@@ -1,5 +1,5 @@
 // Validação de entrada no servidor. Espelha as regras do banco (que continua sendo a barreira final).
-export const VERSAO_DOCUMENTOS = "2026-12-18";
+export const VERSAO_DOCUMENTOS = "2026-12-19";
 
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,255}\.[^\s@]{2,}$/;
 const USUARIO = /^[a-z0-9_][a-z0-9_.]{1,28}[a-z0-9_]$/;

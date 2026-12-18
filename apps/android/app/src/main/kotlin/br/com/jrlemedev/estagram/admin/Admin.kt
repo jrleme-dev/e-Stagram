@@ -32,7 +32,7 @@ object RotulosAdmin {
         "spam" to "Spam ou propaganda", "assedio" to "Assédio ou ofensa", "conteudo_improprio" to "Conteúdo impróprio",
         "dados_pessoais" to "Expõe dados pessoais", "outro" to "Outro motivo",
     )
-    val ALVO = mapOf("post" to "Post", "comentario" to "Comentário", "perfil" to "Perfil", "instant" to "Instant")
+    val ALVO = mapOf("post" to "Post", "comentario" to "Comentário", "perfil" to "Perfil", "instant" to "Instant", "mensagem" to "Mensagem")
     val ESTADO_CONVITE = mapOf("aberto" to "Aberto", "usado" to "Usado", "revogado" to "Revogado", "expirado" to "Expirado")
     val TIPO_TICKET = mapOf("sugestao" to "Sugestão", "bug" to "Problema")
     val STATUS_TICKET = listOf("aberto" to "Aberto", "em_analise" to "Em análise", "resolvido" to "Resolvido", "descartado" to "Descartado")
@@ -57,6 +57,7 @@ fun Mensagens.deAdmin(e: ErroApi): String = when {
     e.codigo == "membro_anonimizado" -> "Esta conta já foi anonimizada e não pode ser reativada."
     e.codigo == "denuncia_nao_encontrada" -> "Denúncia não encontrada ou já resolvida."
     e.codigo == "post_nao_encontrado" || e.codigo == "comentario_nao_encontrado" -> "O conteúdo não existe mais ou já foi removido."
+    e.codigo == "recorte_indisponivel" -> "O recorte não está mais disponível (expirou ou foi apagado)."
     e.codigo == "acao_invalida" -> "Essa decisão não combina com a ação escolhida."
     e.codigo == "motivo_invalido" -> ValidacaoAdmin.ERRO_MOTIVO
     e.codigo == "limite_acoes" -> "Muitas ações em pouco tempo. Aguarde um pouco."

@@ -3,11 +3,11 @@
 import { useActionState, useState } from "react";
 import { Button, Textarea } from "@/components/ui";
 import { resolverDenuncia } from "./acoes";
-import { MOTIVO_ADMIN_MAX, type EstadoAdmin, type TipoAlvo } from "./tipos";
+import { MOTIVO_ADMIN_MAX, type EstadoAdmin, type TipoAlvoAdmin } from "./tipos";
 import s from "./governanca.module.css";
 
 // Resolve todas as denúncias abertas do mesmo alvo de uma vez. Cada decisão exige um motivo e vai para a auditoria.
-export function ResolverDenuncia({ id, tipo }: { id: string; tipo: TipoAlvo }) {
+export function ResolverDenuncia({ id, tipo }: { id: string; tipo: TipoAlvoAdmin }) {
   const [estado, acao, pendente] = useActionState<EstadoAdmin, FormData>(resolverDenuncia, {});
   const [decisao, setDecisao] = useState<"procedente" | "improcedente">("procedente");
   const [a, setA] = useState<"nenhuma" | "remover_conteudo" | "suspender_autor">("nenhuma");
@@ -38,7 +38,7 @@ export function ResolverDenuncia({ id, tipo }: { id: string; tipo: TipoAlvo }) {
           {tipo !== "perfil" ? (
             <label className={s.opcao}>
               <input type="radio" name="acao" value="remover_conteudo" checked={a === "remover_conteudo"} onChange={() => setA("remover_conteudo")} />
-              <span>Remover o conteúdo (a pessoa é avisada)</span>
+              <span>{tipo === "mensagem" ? "Apagar a mensagem denunciada (fica a marca \"mensagem apagada\")" : "Remover o conteúdo (a pessoa é avisada)"}</span>
             </label>
           ) : null}
           <label className={s.opcao}>

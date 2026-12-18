@@ -269,6 +269,12 @@ class SupabaseApi(
         })
     }
 
+    override suspend fun lerRecorteMensagem(denunciaId: String): RecorteMensagemApp {
+        val r = decodificar(RecorteMensagemApp.serializer(), rpc("admin_ver_recorte_mensagem", buildJsonObject { put("p_denuncia", idAdmin(denunciaId)) }))
+        // Texto do banco vira só texto na tela; aqui se limita o tamanho e a quantidade.
+        return r.copy(mensagens = r.mensagens.take(20).map { it.copy(autor = it.autor.take(40), texto = it.texto?.take(1000)) })
+    }
+
     override suspend fun listarConvites(): List<ConviteAdminApp> =
         decodificar(ListSerializer(ConviteAdminApp.serializer()), rpc("listar_convites", buildJsonObject { })).filter { UUID.matches(it.id) }
 
@@ -1044,7 +1050,7 @@ class SupabaseApi(
             "limite_instants", "sem_destinatarios", "arquivo_invalido", "instant_indisponivel", "ja_reagiu", "reacao_invalida", "perfil_invalido", "limite_silenciados",
             "figurinha_nao_encontrada", "figurinha_invalida", "figurinha_indisponivel", "limite_figurinhas",
             "limite_tickets", "ticket_invalido", "pedido_invalido",
-            "estado_invalido", "acao_nao_permitida", "membro_anonimizado", "denuncia_nao_encontrada", "motivo_invalido", "acao_invalida",
+            "estado_invalido", "acao_nao_permitida", "membro_anonimizado", "denuncia_nao_encontrada", "motivo_invalido", "acao_invalida", "recorte_indisponivel",
             "email_invalido", "convite_aberto", "ja_cadastrado", "limite_convites",
             "enquete_invalida", "enquete_encerrada", "opcao_invalida", "limite_votos", "token_invalido",
             "limite_mensagens", "limite_conversas", "conversa_indisponivel", "mensagem_invalida", "mensagem_nao_editavel",
