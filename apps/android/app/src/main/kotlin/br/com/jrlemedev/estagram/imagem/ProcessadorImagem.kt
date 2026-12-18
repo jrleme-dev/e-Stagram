@@ -38,7 +38,8 @@ object GeometriaImagem {
     const val BYTES_ENTRADA_MAXIMOS = 25L * 1024 * 1024
     const val BYTES_SAIDA_MAXIMOS = 4L * 1024 * 1024 // o balde aceita 5 MB; fica folga
 
-    val FORMATOS = setOf("image/jpeg", "image/png", "image/webp")
+    // A saída é sempre WebP: fotos de galeria em HEIC/HEIF/AVIF também servem, se o aparelho souber decodificar.
+    val FORMATOS = setOf("image/jpeg", "image/png", "image/webp", "image/heic", "image/heif", "image/avif")
 
     fun aceita(largura: Int, altura: Int, tipo: String?): Boolean =
         tipo in FORMATOS && largura > 0 && altura > 0 && largura.toLong() * altura <= PIXELS_MAXIMOS
@@ -74,7 +75,8 @@ class ProcessadorImagemAndroid(private val contexto: Context, private val perfil
             if (tamanho > GeometriaImagem.BYTES_ENTRADA_MAXIMOS) return@withContext null
 
             val limites = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, limites) } ?: return@withContext null
+            // Com inJustDecodeBounds o decodeStream sempre devolve null (só preenche `limites`): o que vale é conseguir abrir o arquivo.
+            resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, limites); true } ?: return@withContext null
             if (!GeometriaImagem.aceita(limites.outWidth, limites.outHeight, limites.outMimeType)) return@withContext null
 
             val orientacao = resolver.openInputStream(uri)?.use {

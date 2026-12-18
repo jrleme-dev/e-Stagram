@@ -121,3 +121,14 @@ class EnquetesTest {
         assertEquals(0, servidor.requestCount)
     }
 }
+
+class MencoesTextoTest {
+    private fun trechos(t: String) = br.com.jrlemedev.estagram.ui.TrechosMencao.achar(t).map { t.substring(it.first, it.last + 1) }
+
+    @Test fun `acha mencoes validas e ignora e-mail e ponto final`() {
+        assertEquals(listOf("@ana.silva", "@jr_1"), trechos("oi @ana.silva e @jr_1."))
+        assertEquals(listOf("@ana"), trechos("@ana, tudo bem?"))
+        assertEquals(emptyList<String>(), trechos("fale com a@exemplo.com ou @ab ou @@dup"))
+        assertEquals(listOf("@bia"), trechos("(@bia)"))
+    }
+}

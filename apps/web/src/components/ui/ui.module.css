@@ -163,25 +163,12 @@ textarea.control { resize: vertical; min-height: 96px; }
 }
 @keyframes pulse { 50% { opacity: 0.55; } }
 .spinner {
+  display: inline-flex;
   width: 20px;
   height: 20px;
-  border: 2px solid currentColor;
-  border-right-color: transparent;
-  border-radius: 50%;
-  animation: giro 0.8s linear infinite;
+  flex-shrink: 0;
 }
-@keyframes giro { to { transform: rotate(360deg); } }
-/* Com "reduzir movimento" a regra global zera as animações e o anel ficava parado (parecia um "{").
-   Aqui o carregamento vira um anel inteiro que só pulsa em opacidade (sem girar), e continua indicando atividade. */
-@keyframes pulsoCarregando { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
-@media (prefers-reduced-motion: reduce) {
-  .spinner {
-    border-right-color: currentColor;
-    animation: pulsoCarregando 1.2s ease-in-out infinite !important;
-    animation-duration: 1.2s !important;
-    animation-iteration-count: infinite !important;
-  }
-}
+.spinner svg { display: block; }
 
 /* ---------- Estados ---------- */
 .state { display: grid; justify-items: center; gap: var(--space-3); padding: var(--space-8) var(--space-4); text-align: center; }

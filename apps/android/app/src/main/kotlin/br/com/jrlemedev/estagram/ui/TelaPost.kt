@@ -182,7 +182,7 @@ private fun LinhaComentario(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s1.dp)) {
             Text("@${cm.autorUsuario} · ${Tempo.relativo(cm.criadoEm, agora)}", style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
             // Texto de comentário é sempre texto puro.
-            if (cm.texto.isNotEmpty()) Text(cm.texto, color = c.textPrimary, style = MaterialTheme.typography.bodyMedium)
+            if (cm.texto.isNotEmpty()) TextoComMencoes(cm.texto, c.textPrimary, MaterialTheme.typography.bodyMedium)
             if (cm.figurinhaId != null) {
                 if (cm.figurinhaPath != null) ImagemFigurinha(cm.figurinhaPath, cm.figurinhaAnimada == true, imagens, 128.dp, somPath = cm.figurinhaSomPath)
                 else Text("Figurinha removida", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
