@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { Avatar } from "@/components/ui";
 import { buscarPagina } from "@/features/feed/dados";
 import { BotaoDenunciar } from "@/features/governanca/BotaoDenunciar";
+import { BotaoBloquear } from "@/features/mensagens/BotaoBloquear";
+import { BotaoMensagem } from "@/features/mensagens/BotaoMensagem";
 import { BotaoSeguir } from "@/features/perfil/BotaoSeguir";
 import { buscarPerfil } from "@/features/perfil/dados";
 import { ListaPosts } from "@/features/perfil/ListaPosts";
@@ -39,6 +41,8 @@ export default async function PerfilPage({ params }: PageProps<"/u/[usuario]">) 
         {!perfil.ehEu ? (
           <div className={s.acoes}>
             <BotaoSeguir id={perfil.id} nome={perfil.nome} inicial={perfil.euSigo} />
+            {perfil.euSigo && perfil.meSegue ? <BotaoMensagem id={perfil.id} nome={perfil.nome} /> : null}
+            <BotaoBloquear id={perfil.id} nome={perfil.nome} />
             <BotaoDenunciar tipo="perfil" alvo={perfil.id} nome={perfil.nome} />
           </div>
         ) : null}

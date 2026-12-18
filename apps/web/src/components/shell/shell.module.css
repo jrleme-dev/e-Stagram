@@ -18,6 +18,9 @@
 .search { display: none; }
 .topActions { display: flex; align-items: center; gap: var(--space-2); }
 .bell { display: none; }
+.msgLink { position: relative; display: inline-grid; place-items: center; width: var(--target-size); height: var(--target-size); border-radius: var(--radius-full); color: var(--text-secondary); }
+.msgLink:hover { background: var(--bg-raised); }
+.msgLink:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .avatarLink { display: inline-grid; place-items: center; min-width: var(--target-size); min-height: var(--target-size); border-radius: var(--radius-full); }
 
 /* ---------- Corpo ---------- */

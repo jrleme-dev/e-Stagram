@@ -528,3 +528,11 @@ Só `firebase-messaging` via BoM 35.3.0 (sem Analytics, para coletar o mínimo).
 - Residual (baixo): polling tem custo proporcional ao número de abas abertas (intervalo adaptativo previsto no 48b).
 - Achado corrigido no ticket: limite diário via `consumir_limite` seria ineficaz (janela de 24 h apagada pelo limpador de 1 h); trocado por contagem em `conversa.criada_por`.
 - Ordem de publicação: aplicar as 3 migrations (a do enum antes, sozinha) e só depois publicar a web com `VERSAO_DOCUMENTOS` 2026-12-18; a seção de denúncia do teste só roda depois que o enum estiver aplicado de verdade.
+
+## Ticket 48b — Mensagens diretas, web
+- Entrada: todas as Server Actions validam formato no servidor (UUID, id inteiro seguro, texto 1–1000 por pontos de código sem caracteres de controle, tempo ISO, motivo de denúncia); permissão, limite e contador ficam no banco. Erros viram motivos fixos (`motivoDoErro`), sem texto interno.
+- Saída: texto das mensagens só por React (escapado); sem `dangerouslySetInnerHTML`; citação truncada no banco (100 caracteres) e vazia se a original foi apagada.
+- Abuso: envio idempotente por `id_cliente` gerado na tela; sem internet o envio fica desligado; sondagem 3–10 s com a conversa aberta e visível (pausa com a aba escondida), 30 s na lista e no contador.
+- Privacidade: “visto” só aparece se os dois mantêm ligado (preferência em Preferências > Mensagens e bloqueios); lista de bloqueados só do próprio.
+- Residual (baixo): o botão Mensagem no perfil usa o estado lido na abertura da página (o banco confere de novo ao abrir a conversa).
+- Residual (baixo): o perfil de quem bloqueou você continua abrindo (posts ficam visíveis por decisão do ticket 48).

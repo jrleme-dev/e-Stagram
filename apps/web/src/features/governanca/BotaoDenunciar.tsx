@@ -13,7 +13,7 @@ const MENSAGENS: Record<Exclude<ResultadoDenuncia, { ok: true }>["motivo"], stri
   invalido: "Confira o motivo e o texto (até 300 caracteres, sem caracteres de controle).",
   indisponivel: "Não foi possível enviar agora. Tente de novo.",
 };
-const ROTULO_ALVO: Record<TipoAlvo, string> = { post: "este post", comentario: "este comentário", perfil: "este perfil", instant: "este Instant" };
+const ROTULO_ALVO: Record<TipoAlvo | "mensagem", string> = { post: "este post", comentario: "este comentário", perfil: "este perfil", instant: "este Instant", mensagem: "esta mensagem" };
 
 // Conta por pontos de código Unicode, igual ao banco.
 const contar = (t: string) => Array.from(t).length;
@@ -33,7 +33,13 @@ export function BotaoDenunciar({ tipo, alvo, nome }: Props) {
 }
 
 /** Diálogo de denúncia; quem usa monta o componente só enquanto estiver aberto. */
-export function DialogoDenuncia({ tipo, alvo, aoFechar }: { tipo: TipoAlvo; alvo: string; aoFechar: () => void }) {
+export function DialogoDenuncia({ tipo, alvo, aoFechar, enviarCom }: {
+  tipo: TipoAlvo | "mensagem";
+  alvo: string;
+  aoFechar: () => void;
+  /** Envio próprio (mensagens têm função própria no banco). Sem ele, usa a denúncia comum. */
+  enviarCom?: (motivo: MotivoDenuncia, detalhe: string) => Promise<ResultadoDenuncia>;
+}) {
   const grupo = useId();
   const campo = useId();
   const [motivo, setMotivo] = useState<MotivoDenuncia | null>(null);
@@ -47,7 +53,7 @@ export function DialogoDenuncia({ tipo, alvo, aoFechar }: { tipo: TipoAlvo; alvo
     if (!motivo || enviando) return;
     setEnviando(true);
     setErro(null);
-    const r = await denunciar(tipo, alvo, motivo, detalhe).catch(() => ({ ok: false as const, motivo: "indisponivel" as const }));
+    const r = await (enviarCom ? enviarCom(motivo, detalhe) : denunciar(tipo, alvo, motivo, detalhe)).catch(() => ({ ok: false as const, motivo: "indisponivel" as const }));
     if (r.ok) setEnviada(true);
     else setErro(MENSAGENS[r.motivo]);
     setEnviando(false);

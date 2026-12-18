@@ -12,6 +12,7 @@ export type PerfilView = {
   seguidores: number;
   seguindo: number;
   euSigo: boolean;
+  meSegue: boolean;
   ehEu: boolean;
 };
 
@@ -28,16 +29,18 @@ export async function buscarPerfil(usuarioBruto: string, meuId: string): Promise
     .maybeSingle();
   if (!p) return null;
 
-  const [seguidores, seguindo, sigo] = await Promise.all([
+  const [seguidores, seguindo, sigo, segueMe] = await Promise.all([
     supabase.from("seguidor").select("seguidor_id", { count: "exact", head: true }).eq("seguido_id", p.id),
     supabase.from("seguidor").select("seguido_id", { count: "exact", head: true }).eq("seguidor_id", p.id),
     supabase.from("seguidor").select("seguido_id", { head: true, count: "exact" }).eq("seguidor_id", meuId).eq("seguido_id", p.id),
+    supabase.from("seguidor").select("seguido_id", { head: true, count: "exact" }).eq("seguidor_id", p.id).eq("seguido_id", meuId),
   ]);
   return {
     ...p,
     seguidores: seguidores.count ?? 0,
     seguindo: seguindo.count ?? 0,
     euSigo: (sigo.count ?? 0) > 0,
+    meSegue: (segueMe.count ?? 0) > 0,
     ehEu: p.id === meuId,
   };
 }

@@ -11,6 +11,8 @@ import { SecaoExpansivel } from "@/features/perfil/SecaoExpansivel";
 import c from "@/features/perfil/config.module.css";
 import { BotaoSair } from "@/features/push/BotaoSair";
 import { SecaoMfa } from "@/features/perfil/SecaoMfa";
+import { ConfigMensagens } from "@/features/mensagens/ConfigMensagens";
+import { buscarConfiguracao } from "@/features/mensagens/dados";
 import { PushConfig } from "@/features/push/PushConfig";
 import { exigirMembro } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
@@ -26,6 +28,7 @@ export default async function ConfiguracoesPage() {
     supabase.rpc("minha_config_presenca"),
   ]);
   const mostrarPresenca = mostrar !== false;
+  const msgConfig = await buscarConfiguracao().catch(() => ({ confirmarLeitura: true, bloqueados: [] }));
   return (
     <Card>
       <h1 style={{ fontSize: "var(--text-heading-lg-size)", lineHeight: "var(--text-heading-lg-line)", fontWeight: 700, marginBottom: "var(--space-4)" }}>
@@ -46,6 +49,9 @@ export default async function ConfiguracoesPage() {
         </SecaoExpansivel>
         <SecaoExpansivel titulo="Status online">
           <ConfigPresenca inicial={mostrarPresenca} />
+        </SecaoExpansivel>
+        <SecaoExpansivel titulo="Mensagens e bloqueios">
+          <ConfigMensagens confirmarLeitura={msgConfig.confirmarLeitura} bloqueados={msgConfig.bloqueados} />
         </SecaoExpansivel>
         <SecaoExpansivel titulo="Aparência">
           <ThemeSelect />
