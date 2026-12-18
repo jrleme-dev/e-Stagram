@@ -1,4 +1,4 @@
-// Envio de push na web (fatia 9) e no Android (FCM, ticket 45). Chamada só pelo banco (gatilho em notificacao via pg_net), com um token gerado no Vault.
+// Envio de push na web (fatia 9) e no Android (FCM, ticket 45) e das mensagens diretas (48d). Chamada só pelo banco (gatilhos em notificacao e mensagem via pg_net), com um token gerado no Vault.
 // verify_jwt = false de propósito: a autenticação é o token, conferido por verificar_token_push (só service_role).
 // A resposta traz só contagens. O texto do push nunca inclui conteúdo de post, comentário ou foto.
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -81,7 +81,7 @@ Deno.serve(async (req: Request) => {
   const { data: ok } = await supabase.rpc("verificar_token_push", { p_token: token });
   if (ok !== true) return new Response(null, { status: 401 });
 
-  let corpo: { acao?: string; notificacao?: string } = {};
+  let corpo: { acao?: string; notificacao?: string; mensagem?: number } = {};
   try {
     corpo = await req.json();
   } catch {
@@ -110,10 +110,17 @@ Deno.serve(async (req: Request) => {
   }
   if (corpo.acao === "gerar") return json({ chaves: true });
 
+  // Dois tipos de disparo: notificação (uuid) ou mensagem direta (id inteiro). O banco decide se há o que enviar.
   const idNotificacao = corpo.notificacao;
-  if (typeof idNotificacao !== "string" || !RE_UUID.test(idNotificacao)) return json({ erro: "corpo_invalido" }, 400);
+  const idMensagem = corpo.mensagem;
+  const ehMensagem = idMensagem !== undefined;
+  if (ehMensagem) {
+    if (typeof idMensagem !== "number" || !Number.isSafeInteger(idMensagem) || idMensagem <= 0) return json({ erro: "corpo_invalido" }, 400);
+  } else if (typeof idNotificacao !== "string" || !RE_UUID.test(idNotificacao)) return json({ erro: "corpo_invalido" }, 400);
 
-  const { data: prep, error: erroPrep } = await supabase.rpc("push_preparar", { p_notificacao: idNotificacao });
+  const { data: prep, error: erroPrep } = ehMensagem
+    ? await supabase.rpc("push_preparar_mensagem", { p_mensagem: idMensagem })
+    : await supabase.rpc("push_preparar", { p_notificacao: idNotificacao });
   if (erroPrep) return json({ erro: "falha_preparar" }, 500);
   if (!prep) return json({ enviados: 0 });
 

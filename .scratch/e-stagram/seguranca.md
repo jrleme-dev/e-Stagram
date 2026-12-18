@@ -546,3 +546,13 @@ Só `firebase-messaging` via BoM 35.3.0 (sem Analytics, para coletar o mínimo).
 - Residual (baixo): sem push ainda (48d): quem não abre o app só vê a mensagem na próxima abertura.
 - Residual (baixo): a tela da conversa não usa proteção contra captura de tela (decisão do ticket 48: texto, sem expiração).
 - Residual (baixo): o app mostra o perfil de quem bloqueou você (posts visíveis por decisão do ticket 48).
+
+## Ticket 48d — Mensagens diretas, push e preferência (migration 20261218170000, ainda NÃO aplicada; função enviar-push ainda NÃO publicada)
+- Controle de acesso: `push_preparar_mensagem` só para `service_role`; gatilho `private.mensagem_push` sem execute para clientes; só conversa direta, destinatário ativo, não silenciado, ainda mútuo (bloqueio corta o push) e com a preferência ligada. Falha do gatilho nunca impede o envio da mensagem (exception swallow).
+- Privacidade (LGPD): o push nunca leva o texto ("Fulano enviou uma mensagem"; teste confere que o payload não contém o conteúdo); notificação Android com visibilidade privada; mensagens continuam fora do sino.
+- Abuso: mesmo teto de 30 pushes/hora por pessoa dos demais avisos; tag por conversa substitui o aviso anterior no aparelho; limite de 30 mensagens/min já barra rajada na origem.
+- Entrada: a Edge Function valida `mensagem` como inteiro seguro positivo (o outro disparo continua exigindo UUID); no Android, o caminho só passa em `/mensagens/<uuid>` e o extra da Intent é conferido como UUID de novo; o acesso real à conversa é decidido pelo banco ao abrir.
+- Compatibilidade: a função de 5 parâmetros de `push_definir_preferencias` foi mantida durante a publicação (a web nova usa a de 6). Ordem: aplicar a migration, publicar a função `enviar-push`, depois a web.
+- Residual (baixo): no Android a preferência "Conversas" só se altera pela web (o app tem apenas liga/desliga geral de avisos); o app respeita a escolha feita na web.
+- Residual (baixo): tocar no aviso com a sessão expirada abre o login e a conversa pedida é descartada.
+- Pendente antes de aplicar: rodar `supabase/tests/push_mensagens.test.sql` (e a parte de denúncia de `mensagens.test.sql`) em transação revertida; depois get_advisors.

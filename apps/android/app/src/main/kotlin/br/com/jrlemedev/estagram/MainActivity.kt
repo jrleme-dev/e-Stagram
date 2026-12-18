@@ -49,12 +49,29 @@ import br.com.jrlemedev.estagram.ui.TelaMfa
 import br.com.jrlemedev.estagram.ui.TelaSemConexao
 
 class MainActivity : ComponentActivity() {
+    /** Conversa pedida pelo toque num aviso de mensagem (UUID conferido); a tela principal abre e zera. */
+    private var conversaPendente by androidx.compose.runtime.mutableStateOf<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val api = (application as EstagramApp).api
         val app = application as EstagramApp
-        setContent { EstagramTema { Raiz(api, app.boasVindas, app.acesso, app.cache, app.imagens, app.push) } }
+        lerConversa(intent)
+        setContent { EstagramTema { Raiz(api, app.boasVindas, app.acesso, app.cache, app.imagens, app.push, conversaPendente) { conversaPendente = null } } }
     }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        lerConversa(intent)
+    }
+
+    private fun lerConversa(intent: android.content.Intent?) {
+        val id = intent?.getStringExtra(EXTRA_CONVERSA)
+        if (id != null && br.com.jrlemedev.estagram.push.ValidacaoPush.UUID_CONVERSA.matches(id)) conversaPendente = id
+    }
+
+    companion object { const val EXTRA_CONVERSA = "conversa" }
 }
 
 private fun <T : ViewModel> fabrica(criar: () -> T) = object : ViewModelProvider.Factory {
@@ -63,7 +80,9 @@ private fun <T : ViewModel> fabrica(criar: () -> T) = object : ViewModelProvider
 }
 
 @Composable
-private fun Raiz(api: SupabaseApi, boasVindas: BoasVindasPrefs, acesso: PreferenciasAcesso, cache: CacheLocal, imagens: br.com.jrlemedev.estagram.rede.CarregadorImagens, push: br.com.jrlemedev.estagram.push.ControladorPush) {
+private fun Raiz(api: SupabaseApi, boasVindas: BoasVindasPrefs, acesso: PreferenciasAcesso, cache: CacheLocal, imagens: br.com.jrlemedev.estagram.rede.CarregadorImagens, push: br.com.jrlemedev.estagram.push.ControladorPush,
+    conversaPendente: String? = null, aoAbrirConversa: () -> Unit = {},
+) {
     val sessao: SessaoViewModel = viewModel(factory = fabrica { SessaoViewModel(api, acesso, cache, antesDeSair = push::desligar) })
     val contexto = LocalContext.current
     val conectado: Flow<Boolean> = androidx.compose.runtime.remember { observarRede(contexto) }
@@ -143,7 +162,7 @@ private fun Raiz(api: SupabaseApi, boasVindas: BoasVindasPrefs, acesso: Preferen
                     conversa = { id -> viewModel(key = "conversa-${e.perfil.id}-$id", factory = fabrica { ConversaViewModel(api, id, sessao::sair) }) },
                 )
                 androidx.compose.runtime.CompositionLocalProvider(br.com.jrlemedev.estagram.ui.LocalPush provides push) {
-                    TelaPrincipal(e.perfil, feed, imagens, modelos, aoSair = sessao::sair, aoVerBoasVindas = { mostrarBoasVindas = true })
+                    TelaPrincipal(e.perfil, feed, imagens, modelos, aoSair = sessao::sair, aoVerBoasVindas = { mostrarBoasVindas = true }, conversaInicial = conversaPendente, aoAbrirConversa = aoAbrirConversa)
                 }
             }
         }

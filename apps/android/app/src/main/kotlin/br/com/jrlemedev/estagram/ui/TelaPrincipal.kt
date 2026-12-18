@@ -75,21 +75,21 @@ class FabricaModelos(
 @Composable
 fun TelaPrincipal(
     perfil: PerfilApp, feed: FeedViewModel, imagens: CarregadorImagens, modelos: FabricaModelos,
-    aoSair: () -> Unit, aoVerBoasVindas: () -> Unit,
+    aoSair: () -> Unit, aoVerBoasVindas: () -> Unit, conversaInicial: String? = null, aoAbrirConversa: () -> Unit = {},
 ) {
     val presenca = remember(modelos.social) { PresencaApp(modelos.social) }
     // Um batimento e uma consulta a cada 45 s, só com o app visível (o banco só grava se passaram 20 s do último).
     EnquantoVisivel(presenca) { while (true) { presenca.batimento(); presenca.atualizar(); kotlinx.coroutines.delay(45_000) } }
     LaunchedEffect(presenca.registros) { kotlinx.coroutines.delay(300); presenca.atualizar() }
     androidx.compose.runtime.CompositionLocalProvider(LocalSocial provides modelos.social, LocalAdmin provides modelos.admin, LocalPresenca provides presenca, LocalImagens provides imagens) {
-        ConteudoPrincipal(perfil, feed, imagens, modelos, aoSair, aoVerBoasVindas)
+        ConteudoPrincipal(perfil, feed, imagens, modelos, aoSair, aoVerBoasVindas, conversaInicial, aoAbrirConversa)
     }
 }
 
 @Composable
 private fun ConteudoPrincipal(
     perfil: PerfilApp, feed: FeedViewModel, imagens: CarregadorImagens, modelos: FabricaModelos,
-    aoSair: () -> Unit, aoVerBoasVindas: () -> Unit,
+    aoSair: () -> Unit, aoVerBoasVindas: () -> Unit, conversaInicial: String?, aoAbrirConversa: () -> Unit,
 ) {
     val c = LocalCores.current
     var destino by rememberSaveable { mutableStateOf(Destino.INICIO) }
@@ -115,6 +115,8 @@ private fun ConteudoPrincipal(
     var mensagensAberto by rememberSaveable { mutableStateOf<String?>(null) }
     val conversasVm = modelos.conversas
     val estadoConversas = conversasVm?.estado?.collectAsState()?.value
+    // Toque no aviso de uma mensagem: abre a conversa (o banco confere o acesso ao carregar).
+    LaunchedEffect(conversaInicial) { if (conversaInicial != null && conversasVm != null) { mensagensAberto = conversaInicial; aoAbrirConversa() } }
     // Selo da barra: consulta o número a cada 60 s, só com o app visível.
     EnquantoVisivel { while (true) { notif.atualizarContador(); instants.atualizarRecebidos(); conversasVm?.atualizarContador(); kotlinx.coroutines.delay(60_000) } }
     fun abrirPerfil(usuario: String) { aberturas++; listaAberta = null; perfilAberto = usuario }

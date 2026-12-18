@@ -106,6 +106,19 @@ class PushTest {
         assertEquals("/post/$post", a.caminho)
     }
 
+    @Test fun `aviso de mensagem so aceita conversa em uuid e vira id da conversa`() {
+        val conv = "22222222-2222-4222-8222-222222222222"
+        val base = mapOf("c" to "Ana enviou uma mensagem", "u" to "/mensagens/$conv", "g" to "mensagem:$conv")
+        val a = ValidacaoPush.aviso(base)
+        assertNotNull(a)
+        assertEquals(conv, ValidacaoPush.conversa(a!!.caminho))
+        assertNull(ValidacaoPush.conversa("/post/$conv"))
+        assertNull(ValidacaoPush.conversa("/mensagens/../admin"))
+        assertNull(ValidacaoPush.aviso(base + ("u" to "/mensagens/1 or 1=1")))
+        assertNull(ValidacaoPush.aviso(base + ("u" to "/mensagens/$conv/x")))
+        assertTrue(ValidacaoPush.UUID_CONVERSA.matches(conv)); assertFalse(ValidacaoPush.UUID_CONVERSA.matches("$conv\n"))
+    }
+
     @Test fun `aviso fora do formato e descartado`() {
         val base = mapOf("c" to "Ana curtiu o seu post", "u" to "/post/$post", "g" to "curtida:$post")
         assertNull(ValidacaoPush.aviso(base - "c"))

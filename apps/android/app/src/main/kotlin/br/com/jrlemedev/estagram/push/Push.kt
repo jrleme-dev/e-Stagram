@@ -8,10 +8,15 @@ import br.com.jrlemedev.estagram.rede.SupabaseApi
 data class AvisoPush(val corpo: String, val caminho: String, val tag: String)
 
 object ValidacaoPush {
-    private val CAMINHO = Regex("^/(u/[a-z0-9_.]{3,30}|post/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|instants)$")
+    private val CAMINHO = Regex("^/(u/[a-z0-9_.]{3,30}|post/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|instants|mensagens/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$")
     private val TAG = Regex("^[a-z_]{3,20}:[0-9a-fA-F-]{36}$")
     private val CONTROLE = Regex("[\\u0000-\\u001F\\u007F]")
+    private val CONVERSA = Regex("^/mensagens/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$")
+    val UUID_CONVERSA = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
     val TOKEN = Regex("^[A-Za-z0-9_:.-]{80,400}$")
+
+    /** Id da conversa se o aviso é de mensagem direta; senão nulo (os outros avisos só abrem o app). */
+    fun conversa(caminho: String): String? = CONVERSA.matchEntire(caminho)?.groupValues?.get(1)
 
     /** O título é sempre "e-Stagram" (não vem do servidor); o corpo é só "Fulano fez algo". Qualquer coisa fora do formato é descartada. */
     fun aviso(dados: Map<String, String>): AvisoPush? {

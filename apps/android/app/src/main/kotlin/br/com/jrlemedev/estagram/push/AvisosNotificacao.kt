@@ -12,7 +12,7 @@ import android.os.Build
 import br.com.jrlemedev.estagram.MainActivity
 import br.com.jrlemedev.estagram.R
 
-/** Mostra o aviso do push. Tocar nele só abre o app (nada vindo do servidor vira Intent ou destino). */
+/** Mostra o aviso do push. Tocar nele abre o app; só o id de uma conversa (UUID conferido) vira destino, nada mais vindo do servidor. */
 object AvisosNotificacao {
     private const val CANAL = "avisos"
 
@@ -20,10 +20,10 @@ object AvisosNotificacao {
         if (Build.VERSION.SDK_INT >= 33 && contexto.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         val gerente = contexto.getSystemService(NotificationManager::class.java) ?: return
         gerente.createNotificationChannel(NotificationChannel(CANAL, "Avisos", NotificationManager.IMPORTANCE_DEFAULT))
-        val abrir = PendingIntent.getActivity(
-            contexto, 0, Intent(contexto, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
+        // Aviso de mensagem leva só o id da conversa (já conferido como UUID); o app confere de novo e o banco decide o acesso.
+        val intencao = Intent(contexto, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        ValidacaoPush.conversa(aviso.caminho)?.let { intencao.putExtra(MainActivity.EXTRA_CONVERSA, it) }
+        val abrir = PendingIntent.getActivity(contexto, aviso.tag.hashCode(), intencao, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = Notification.Builder(contexto, CANAL)
             .setSmallIcon(R.drawable.ic_notificacao)
             .setContentTitle("e-Stagram")
