@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Avatar, EmptyState } from "@/components/ui";
 import { sondarLista } from "./acoes";
@@ -11,6 +12,8 @@ import s from "./mensagens.module.css";
 // A lista é atualizada por consulta a cada 30 s, só com a aba visível (sem Realtime: a sessão é cookie HttpOnly).
 export function ListaConversas({ iniciais }: { iniciais: ConversaView[] }) {
   const [itens, setItens] = useState(iniciais);
+  const [busca, setBusca] = useState("");
+  const aberta = usePathname().split("/")[2];
   const { definir } = useMensagensNaoLidas();
 
   useEffect(() => {
@@ -35,27 +38,48 @@ export function ListaConversas({ iniciais }: { iniciais: ConversaView[] }) {
     return <EmptyState titulo="Nenhuma conversa" texto="Quem você segue e também segue você pode trocar mensagens. Abra o perfil da pessoa e toque em Mensagem." />;
   }
 
+  // Filtro local só pelo nome já carregado; não consulta o servidor nem guarda o que foi digitado.
+  const termo = busca.trim().toLocaleLowerCase("pt-BR");
+  const visiveis = termo ? itens.filter((c) => `${c.nome ?? ""} ${c.usuario ?? ""}`.toLocaleLowerCase("pt-BR").includes(termo)) : itens;
+
   return (
-    <ul className={s.lista}>
-      {itens.map((c) => {
-        const nome = c.nome ?? "Conta indisponível";
-        const previa = c.ultimaRemovida ? "Mensagem apagada" : `${c.ultimaMinha ? "Você: " : ""}${c.ultimoTexto ?? ""}`;
-        return (
-          <li key={c.id} className={s.item} data-nova={c.naoLidas > 0 && !c.silenciada ? "" : undefined}>
-            <Link href={`/mensagens/${c.id}`} className={s.link}>
-              <Avatar nome={nome} size={40} usuario={c.usuario ?? undefined} perfilId={c.outroId ?? undefined} />
-              <span className={s.texto}>
-                <span className={s.linha}>
-                  <span className={`${s.nome} ${c.indisponivel ? s.indisponivel : ""}`}>{nome}</span>
-                  <span className={s.quando}>{c.quando}</span>
-                </span>
-                <span className={s.previa} data-nova={c.naoLidas > 0 ? "" : undefined}>{previa}</span>
-                {c.naoLidas > 0 ? <span className={s.mini}>{c.silenciada ? "Silenciada · " : ""}{c.naoLidas} {c.naoLidas === 1 ? "não lida" : "não lidas"}</span> : c.silenciada ? <span className={s.mini}>Silenciada</span> : null}
-              </span>
-            </Link>
-          </li>
-        );
-      })}
-    </ul>
+    <>
+      <div className={s.pesquisa}>
+        <label htmlFor="pesquisa-conversas" className="sr-only">Pesquisar conversa</label>
+        <input id="pesquisa-conversas" type="search" value={busca} onChange={(e) => setBusca(e.target.value.slice(0, 80))} placeholder="Pesquisar conversa" autoComplete="off" />
+      </div>
+      <div className={s.rolagemLista}>
+        {visiveis.length === 0 ? <p className={s.semResultado} role="status">Nenhuma conversa encontrada.</p> : null}
+        <ul className={s.lista}>
+          {visiveis.map((c) => {
+            const nome = c.nome ?? "Conta indisponível";
+            const previa = c.ultimaRemovida ? "Mensagem apagada" : `${c.ultimaMinha ? "Você: " : ""}${c.ultimoTexto ?? ""}`;
+            const nova = c.naoLidas > 0;
+            return (
+              <li key={c.id} className={s.item} data-nova={nova && !c.silenciada ? "" : undefined} data-ativa={aberta === c.id ? "" : undefined}>
+                <Link href={`/mensagens/${c.id}`} className={s.link} aria-current={aberta === c.id ? "page" : undefined}>
+                  <Avatar nome={nome} size={48} usuario={c.usuario ?? undefined} perfilId={c.outroId ?? undefined} />
+                  <span className={s.texto}>
+                    <span className={s.linha}>
+                      <span className={`${s.nome} ${c.indisponivel ? s.indisponivel : ""}`}>{nome}</span>
+                      <span className={s.quando}>{c.quando}</span>
+                    </span>
+                    <span className={s.linha2}>
+                      <span className={s.previa} data-nova={nova ? "" : undefined}>{previa}</span>
+                      {nova ? (
+                        <span className={s.selo} data-silenciada={c.silenciada ? "" : undefined}>
+                          <span aria-hidden="true">{c.naoLidas > 99 ? "99+" : c.naoLidas}</span>
+                          <span className="sr-only">{c.silenciada ? "Silenciada, " : ""}{c.naoLidas} {c.naoLidas === 1 ? "não lida" : "não lidas"}</span>
+                        </span>
+                      ) : c.silenciada ? <span className={s.mini}>Silenciada</span> : null}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </>
   );
 }

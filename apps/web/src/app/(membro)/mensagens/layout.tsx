@@ -13,7 +13,7 @@ export default async function MensagensLayout({ children }: { children: ReactNod
     <PainelDuplo
       lista={
         <>
-          <h1 className={s.titulo}>Conversas</h1>
+          <div className={s.cabecaLista}><h1 className={s.titulo}>Conversas</h1></div>
           {conversas ? <ListaConversas iniciais={conversas} /> : <ErrorState titulo="Não foi possível carregar as mensagens" texto="Atualize a página em instantes." />}
         </>
       }

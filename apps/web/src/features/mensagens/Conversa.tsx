@@ -219,6 +219,9 @@ export function Conversa({ conversaId, estado, iniciais, temMaisInicial }: Props
   return (
     <div className={s.conversa}>
       <div className={s.cabeca}>
+        <Link href="/mensagens" className={s.voltar} aria-label="Voltar para as conversas">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+        </Link>
         {estado.usuario ? (
           <Link href={`/u/${estado.usuario}`}>
             <Avatar nome={nome} size={40} usuario={estado.usuario} perfilId={estado.outroId ?? undefined} />
@@ -290,7 +293,9 @@ export function Conversa({ conversaId, estado, iniciais, temMaisInicial }: Props
                 maxLength={LIMITE_TEXTO * 2}
                 aria-describedby="contador-mensagem"
               />
-              <Button type="submit" loading={enviando} disabled={!online || n < 1 || n > LIMITE_TEXTO || texto.trim() === ""}>{editando ? "Salvar" : "Enviar"}</Button>
+              <button type="submit" className={s.enviar} aria-label={editando ? "Salvar mensagem" : "Enviar mensagem"} aria-busy={enviando || undefined} disabled={enviando || !online || n < 1 || n > LIMITE_TEXTO || texto.trim() === ""}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{editando ? <path d="M5 13l4 4L19 7" /> : <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" />}</svg>
+              </button>
             </form>
             <p id="contador-mensagem" className={s.contador} data-alerta={n > LIMITE_TEXTO - 50 || undefined}>{n}/{LIMITE_TEXTO}</p>
           </>
