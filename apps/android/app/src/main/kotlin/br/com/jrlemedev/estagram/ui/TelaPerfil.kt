@@ -15,7 +15,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -27,7 +29,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -51,6 +55,7 @@ import java.time.Instant
 fun TelaPerfil(
     modelo: PerfilViewModel, feed: FeedViewModel, imagens: CarregadorImagens, acoes: AcoesCartao,
     aoLista: (TipoLista, PerfilCompleto) -> Unit, aoVoltar: (() -> Unit)?, rodape: (@Composable () -> Unit)? = null,
+    aoMensagem: ((PerfilCompleto) -> Unit)? = null, aoBloquear: ((PerfilCompleto, () -> Unit) -> Unit)? = null,
 ) {
     val c = LocalCores.current
     if (aoVoltar != null) BackHandler(onBack = aoVoltar)
@@ -61,6 +66,15 @@ fun TelaPerfil(
     val perfilId = s.perfil?.perfil?.id
     LaunchedEffect(perfilId) { if (perfilId != null) feed.abrirAutor(perfilId) }
     val agora = Instant.now()
+    var confirmaBloqueio by remember { mutableStateOf(false) }
+    val pBloqueio = s.perfil
+    if (confirmaBloqueio && pBloqueio != null && aoBloquear != null) AlertDialog(
+        onDismissRequest = { confirmaBloqueio = false },
+        title = { Text("Bloquear @${pBloqueio.perfil.usuario}?") },
+        text = { Text("Vocês deixam de se seguir, e nenhum dos dois consegue mandar mensagem, seguir ou marcar o outro. Dá para desbloquear em Mensagens, nas preferências.") },
+        confirmButton = { TextButton(onClick = { confirmaBloqueio = false; aoBloquear(pBloqueio) { modelo.carregar() } }) { Text("Bloquear", color = c.statusError) } },
+        dismissButton = { TextButton(onClick = { confirmaBloqueio = false }) { Text("Cancelar") } },
+    )
 
     Column(Modifier.fillMaxSize().background(c.bgCanvas)) {
         if (aoVoltar != null) {
@@ -85,7 +99,7 @@ fun TelaPerfil(
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(EstagramSpacing.s3.dp),
                         verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s3.dp),
                     ) {
-                        item { Cabecalho(p, aoSeguir = modelo::alternarSeguir, aoLista = { aoLista(it, p) }) }
+                        item { Cabecalho(p, aoSeguir = modelo::alternarSeguir, aoLista = { aoLista(it, p) }, aoMensagem = aoMensagem?.let { f -> { f(p) } }, aoBloquear = if (aoBloquear != null) ({ confirmaBloqueio = true }) else null) }
                         if (rodape != null) item { rodape() }
                         item { Text("Publicações", style = MaterialTheme.typography.titleSmall, color = c.textPrimary, modifier = Modifier.semantics { heading() }) }
                         items(autor.posts, key = { it.id }) { CartaoPost(it, agora, imagens, acoes) }
@@ -109,7 +123,7 @@ fun TelaPerfil(
 }
 
 @Composable
-private fun Cabecalho(p: PerfilCompleto, aoSeguir: () -> Unit, aoLista: (TipoLista) -> Unit) {
+private fun Cabecalho(p: PerfilCompleto, aoSeguir: () -> Unit, aoLista: (TipoLista) -> Unit, aoMensagem: (() -> Unit)?, aoBloquear: (() -> Unit)?) {
     val c = LocalCores.current
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp)) {
         AvatarIniciais(p.perfil.nome, 80.dp, p.perfil.id)
@@ -124,6 +138,11 @@ private fun Cabecalho(p: PerfilCompleto, aoSeguir: () -> Unit, aoLista: (TipoLis
             Contador(p.seguindo, "seguindo") { aoLista(TipoLista.SEGUINDO) }
         }
         if (!p.ehEu) BotaoSeguir(p.euSigo, p.perfil.usuario, aoSeguir)
+        // Só quem se segue mutuamente pode trocar mensagens (o banco confere de novo ao abrir).
+        if (!p.ehEu && p.euSigo && p.meSegue && aoMensagem != null) {
+            OutlinedButton(onClick = aoMensagem, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp)) { Text("Mensagem") }
+        }
+        if (!p.ehEu && aoBloquear != null) TextButton(onClick = aoBloquear, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp)) { Text("Bloquear", color = c.statusError) }
         Spacer(Modifier.size(EstagramSpacing.s1.dp))
     }
 }

@@ -265,7 +265,7 @@ data class PerfilPublico(
 )
 
 /** Perfil + números e se eu sigo. Os números são só para exibir; quem manda é o banco. */
-data class PerfilCompleto(val perfil: PerfilPublico, val seguidores: Int, val seguindo: Int, val euSigo: Boolean, val ehEu: Boolean)
+data class PerfilCompleto(val perfil: PerfilPublico, val seguidores: Int, val seguindo: Int, val euSigo: Boolean, val ehEu: Boolean, val meSegue: Boolean = false)
 
 /** Cursor do diretório (nome, id) ou das listas de seguidores (criado_em, id). */
 data class CursorPessoas(val nome: String?, val criadoEm: String?, val id: String)

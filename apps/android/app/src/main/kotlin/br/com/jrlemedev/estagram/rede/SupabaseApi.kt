@@ -36,7 +36,7 @@ class SupabaseApi(
     private val armazem: ArmazemSessao,
     private val agoraS: () -> Long = { System.currentTimeMillis() / 1000 },
     permitirHttpEmTeste: Boolean = false,
-) : FonteFeed, FontePosts, FontePublicar, FontePessoas, FonteNotificacoes, FonteInstants, FonteConfiguracoes, FonteSocial, FonteAdmin {
+) : FonteFeed, FontePosts, FontePublicar, FontePessoas, FonteNotificacoes, FonteInstants, FonteConfiguracoes, FonteSocial, FonteAdmin, FonteMensagens {
     private val base: HttpUrl = baseUrl.toHttpUrl().also {
         require(it.isHttps || permitirHttpEmTeste) { "A URL do Supabase precisa ser https." }
     }
@@ -542,6 +542,84 @@ class SupabaseApi(
         })
     }
 
+
+    // --- Mensagens diretas e bloqueio ---
+
+    private fun idMensagem(id: Long): Long { require(id > 0); return id }
+
+    override suspend fun conversas(): List<ConversaApp> =
+        decodificar(ListSerializer(ConversaApp.serializer()), rpc("listar_conversas", buildJsonObject { put("p_limite", 50) }))
+            .filter { UUID.matches(it.id) }
+
+    override suspend fun estadoConversa(conversa: String): EstadoConversaApp {
+        val linhas = decodificar(ListSerializer(EstadoConversaApp.serializer()), rpc("estado_conversa", buildJsonObject { put("p_conversa", idValido(conversa)) }))
+        return linhas.firstOrNull() ?: throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA)
+    }
+
+    override suspend fun mensagens(conversa: String, antes: Long?, depois: Long?, desde: String?, limite: Int): List<MensagemApp> {
+        require(desde == null || TEMPO_ISO.matches(desde))
+        val corpo = buildJsonObject {
+            put("p_conversa", idValido(conversa))
+            if (antes != null) put("p_antes", idMensagem(antes))
+            if (depois != null) put("p_depois", depois.coerceAtLeast(0))
+            if (desde != null) put("p_desde", desde)
+            put("p_limite", limite.coerceIn(1, 100))
+        }
+        return decodificar(ListSerializer(MensagemApp.serializer()), rpc("listar_mensagens", corpo))
+    }
+
+    override suspend fun iniciarConversa(perfilId: String): String {
+        val bruto = rpc("iniciar_conversa", buildJsonObject { put("p_perfil", idValido(perfilId)) })
+        val id = (json.parseToJsonElement(bruto) as? JsonPrimitive)?.content
+        if (id == null || !UUID.matches(id)) throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA)
+        return id
+    }
+
+    override suspend fun enviarMensagem(conversa: String, idCliente: String, texto: String, respostaA: Long?): Long {
+        val corpo = buildJsonObject {
+            put("p_conversa", idValido(conversa)); put("p_id_cliente", idValido(idCliente)); put("p_texto", texto)
+            if (respostaA != null) put("p_resposta_a", idMensagem(respostaA))
+        }
+        return rpc("enviar_mensagem", corpo).trim().toLongOrNull()?.takeIf { it > 0 } ?: throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA)
+    }
+
+    override suspend fun marcarLida(conversa: String, ate: Long) {
+        rpc("marcar_lida", buildJsonObject { put("p_conversa", idValido(conversa)); put("p_ate", ate.coerceAtLeast(0)) })
+    }
+
+    override suspend fun mensagensNaoLidas(): Int = contagem(rpc("mensagens_nao_lidas", buildJsonObject { }))
+
+    override suspend fun editarMensagem(id: Long, texto: String) {
+        rpc("editar_mensagem", buildJsonObject { put("p_id", idMensagem(id)); put("p_texto", texto) })
+    }
+
+    override suspend fun apagarMensagem(id: Long) { rpc("apagar_mensagem", buildJsonObject { put("p_id", idMensagem(id)) }) }
+
+    override suspend fun ocultarConversa(conversa: String) { rpc("ocultar_conversa", buildJsonObject { put("p_conversa", idValido(conversa)) }) }
+
+    override suspend fun silenciarConversa(conversa: String, silenciar: Boolean) {
+        rpc("silenciar_conversa", buildJsonObject { put("p_conversa", idValido(conversa)); put("p_silenciar", silenciar) })
+    }
+
+    override suspend fun bloquear(perfilId: String) { rpc("bloquear", buildJsonObject { put("p_id", idValido(perfilId)) }) }
+
+    override suspend fun desbloquear(perfilId: String) { rpc("desbloquear", buildJsonObject { put("p_id", idValido(perfilId)) }) }
+
+    override suspend fun bloqueados(): List<BloqueadoApp> =
+        decodificar(ListSerializer(BloqueadoApp.serializer()), rpc("listar_bloqueios", buildJsonObject { }))
+            .filter { UUID.matches(it.id) && USUARIO.matches(it.usuario) }
+
+    override suspend fun confirmarLeitura(): Boolean = rpc("minha_config_mensagens", buildJsonObject { }).trim() != "false"
+
+    override suspend fun definirConfirmarLeitura(ativo: Boolean) { rpc("definir_confirmar_leitura", buildJsonObject { put("p_ativo", ativo) }) }
+
+    override suspend fun denunciarMensagem(id: Long, motivo: MotivoDenuncia, detalhe: String?) {
+        rpc("denunciar_mensagem", buildJsonObject {
+            put("p_mensagem", idMensagem(id)); put("p_motivo", motivo.valorApi)
+            if (!detalhe.isNullOrBlank()) put("p_detalhe", detalhe)
+        })
+    }
+
     // --- Instants ---
 
     override suspend fun instantsRecebidos(): List<InstantRecebido> =
@@ -726,7 +804,8 @@ class SupabaseApi(
         val seguidores = contar("seguidor", "seguido_id" to "eq.${idValido(p.id)}")
         val seguindo = contar("seguidor", "seguidor_id" to "eq.${p.id}")
         val sigo = if (p.id == meuId) 0 else contar("seguidor", "seguidor_id" to "eq.${idValido(meuId)}", "seguido_id" to "eq.${p.id}")
-        return PerfilCompleto(p, seguidores, seguindo, sigo > 0, p.id == meuId)
+        val meSegue = if (p.id == meuId || sigo == 0) 0 else contar("seguidor", "seguidor_id" to "eq.${p.id}", "seguido_id" to "eq.${idValido(meuId)}")
+        return PerfilCompleto(p, seguidores, seguindo, sigo > 0, p.id == meuId, meSegue > 0)
     }
 
     /** Conta linhas pelo cabeçalho Content-Range (sem baixar as linhas). */
@@ -968,6 +1047,7 @@ class SupabaseApi(
             "estado_invalido", "acao_nao_permitida", "membro_anonimizado", "denuncia_nao_encontrada", "motivo_invalido", "acao_invalida",
             "email_invalido", "convite_aberto", "ja_cadastrado", "limite_convites",
             "enquete_invalida", "enquete_encerrada", "opcao_invalida", "limite_votos", "token_invalido",
+            "limite_mensagens", "limite_conversas", "conversa_indisponivel", "mensagem_invalida", "mensagem_nao_editavel",
             "nome_invalido", "bio_invalida", "cargo_setor_invalido", "usuario_formato", "usuario_reservado", "usuario_indisponivel", "usuario_troca_recente", "usuario_invalido",
         )
         private val CAMINHO_INSTANT = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\.jpg$")
@@ -977,6 +1057,7 @@ class SupabaseApi(
         const val TAMANHO_MAX_SOM = 40_960
         val REACOES_INSTANT = setOf("coracao", "riso", "surpresa", "triste", "joia", "fogo")
         private val USUARIO = Regex("^[a-z0-9_.]{3,30}$")
+        private val TEMPO_ISO = Regex("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?(Z|[+-]\\d{2}(:\\d{2})?)$")
         private val CODIGO_6 = Regex("^[0-9]{6}$")
         private val TOKEN_CONVITE = Regex("^[A-Za-z0-9_-]{16,128}$")
         private val STATUS_TICKET = setOf("aberto", "em_analise", "resolvido", "descartado")

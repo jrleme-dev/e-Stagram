@@ -536,3 +536,13 @@ Só `firebase-messaging` via BoM 35.3.0 (sem Analytics, para coletar o mínimo).
 - Privacidade: “visto” só aparece se os dois mantêm ligado (preferência em Preferências > Mensagens e bloqueios); lista de bloqueados só do próprio.
 - Residual (baixo): o botão Mensagem no perfil usa o estado lido na abertura da página (o banco confere de novo ao abrir a conversa).
 - Residual (baixo): o perfil de quem bloqueou você continua abrindo (posts ficam visíveis por decisão do ticket 48).
+
+## Ticket 48c — Mensagens diretas, Android
+- Controle de acesso: o app não decide nada; só chama as RPCs (`listar_conversas`, `enviar_mensagem` etc.). Botão "Mensagem" no perfil só aparece se os dois se seguem (conveniência; o banco confere ao abrir). Bloquear tem confirmação.
+- Entrada: ids de conversa/pessoa validados como UUID e id de mensagem como inteiro positivo antes de sair do aparelho; `p_desde` validado como data ISO; texto 1–1.000 por pontos de código, sem caracteres de controle; respostas decodificadas com serializador tipado e linhas com id/@usuário fora do formato são descartadas.
+- Saída: texto das mensagens só em `Text` (nunca HTML nem link); erros viram frases fixas (`LogicaMensagens.erro`), sem texto do servidor; códigos novos só passam pela lista `CODIGOS_DO_BANCO`.
+- Abuso/disponibilidade: envio idempotente (id gerado no aparelho, repetir não duplica); mensagem provisória some se falhar; sondagem 3–10 s só com a conversa aberta e o app visível (`EnquantoVisivel`), 30 s na caixa de entrada, 60 s no selo.
+- Privacidade: "visto" só aparece se os dois mantêm ligado; lista de bloqueados só do próprio; mensagens não vão para log nem para a área de transferência.
+- Residual (baixo): sem push ainda (48d): quem não abre o app só vê a mensagem na próxima abertura.
+- Residual (baixo): a tela da conversa não usa proteção contra captura de tela (decisão do ticket 48: texto, sem expiração).
+- Residual (baixo): o app mostra o perfil de quem bloqueou você (posts visíveis por decisão do ticket 48).

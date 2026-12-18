@@ -74,9 +74,9 @@ class PessoasTest {
 
     @Test fun `perfil le dados e conta pelo Content-Range`() = runBlocking {
         ok("""[{"id":"$ana","usuario":"ana","nome":"Ana","bio":"oi","cargo":"Dev"}]""")
-        ok("[]", "0-0/12"); ok("[]", "0-0/3"); ok("[]", "0-0/1")
+        ok("[]", "0-0/12"); ok("[]", "0-0/3"); ok("[]", "0-0/1"); ok("[]", "0-0/1")
         val r = api().perfilPorUsuario("ana", eu)!!
-        assertEquals(12, r.seguidores); assertEquals(3, r.seguindo); assertTrue(r.euSigo); assertFalse(r.ehEu)
+        assertEquals(12, r.seguidores); assertEquals(3, r.seguindo); assertTrue(r.euSigo); assertFalse(r.ehEu); assertTrue(r.meSegue)
         val req = servidor.takeRequest()
         assertTrue(req.path!!.contains("usuario=eq.ana"))
         val contagem = servidor.takeRequest()

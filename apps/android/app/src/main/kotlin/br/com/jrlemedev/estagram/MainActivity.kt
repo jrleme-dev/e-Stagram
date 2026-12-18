@@ -24,6 +24,8 @@ import br.com.jrlemedev.estagram.instants.InstantsViewModel
 import br.com.jrlemedev.estagram.notificacoes.NotificacoesViewModel
 import br.com.jrlemedev.estagram.pessoas.ListaPessoasViewModel
 import br.com.jrlemedev.estagram.pessoas.PerfilViewModel
+import br.com.jrlemedev.estagram.mensagens.ConversaViewModel
+import br.com.jrlemedev.estagram.mensagens.ConversasViewModel
 import br.com.jrlemedev.estagram.ui.FabricaModelos
 import br.com.jrlemedev.estagram.post.PostViewModel
 import br.com.jrlemedev.estagram.publicar.PublicarViewModel
@@ -137,6 +139,8 @@ private fun Raiz(api: SupabaseApi, boasVindas: BoasVindasPrefs, acesso: Preferen
                     },
                     social = api,
                     admin = api,
+                    conversas = viewModel(key = "conversas-${e.perfil.id}", factory = fabrica { ConversasViewModel(api, sessao::sair) }),
+                    conversa = { id -> viewModel(key = "conversa-${e.perfil.id}-$id", factory = fabrica { ConversaViewModel(api, id, sessao::sair) }) },
                 )
                 androidx.compose.runtime.CompositionLocalProvider(br.com.jrlemedev.estagram.ui.LocalPush provides push) {
                     TelaPrincipal(e.perfil, feed, imagens, modelos, aoSair = sessao::sair, aoVerBoasVindas = { mostrarBoasVindas = true })

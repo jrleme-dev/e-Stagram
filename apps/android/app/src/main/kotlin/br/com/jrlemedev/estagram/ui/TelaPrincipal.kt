@@ -68,6 +68,8 @@ class FabricaModelos(
     val configuracoes: @Composable () -> br.com.jrlemedev.estagram.configuracoes.ConfiguracoesViewModel,
     val social: br.com.jrlemedev.estagram.rede.FonteSocial,
     val admin: br.com.jrlemedev.estagram.rede.FonteAdmin? = null,
+    val conversas: br.com.jrlemedev.estagram.mensagens.ConversasViewModel? = null,
+    val conversa: @Composable (String) -> br.com.jrlemedev.estagram.mensagens.ConversaViewModel = { error("sem mensagens") },
 )
 
 @Composable
@@ -109,8 +111,12 @@ private fun ConteudoPrincipal(
     var avisosAbertos by rememberSaveable { mutableStateOf(false) }
     // Administração (só admin): guarda a busca inicial (vinda do aviso de pedido de senha).
     var adminAberto by rememberSaveable { mutableStateOf<String?>(null) }
+    // Mensagens: "" = caixa de entrada, "cfg" = preferências e bloqueios, outro valor = id da conversa.
+    var mensagensAberto by rememberSaveable { mutableStateOf<String?>(null) }
+    val conversasVm = modelos.conversas
+    val estadoConversas = conversasVm?.estado?.collectAsState()?.value
     // Selo da barra: consulta o número a cada 60 s, só com o app visível.
-    EnquantoVisivel { while (true) { notif.atualizarContador(); instants.atualizarRecebidos(); kotlinx.coroutines.delay(60_000) } }
+    EnquantoVisivel { while (true) { notif.atualizarContador(); instants.atualizarRecebidos(); conversasVm?.atualizarContador(); kotlinx.coroutines.delay(60_000) } }
     fun abrirPerfil(usuario: String) { aberturas++; listaAberta = null; perfilAberto = usuario }
     val (acoes, janelas) = rememberAcoesDoPost(feed, aoAbrir = { postAberto = it.id }, aoAbrirAutor = { abrirPerfil(it.autorUsuario) })
     if (avisoAberto) DialogoAviso(pagina = destino.name.lowercase().let { "/$it" }, aoFechar = { avisoAberto = false }, aoEnviado = { avisoAberto = false; feed.avisar("Recebemos seu aviso. Obrigado!") })
@@ -125,6 +131,17 @@ private fun ConteudoPrincipal(
     }
     if (adminAberto != null && perfil.admin) {
         Box(Modifier.fillMaxSize().background(c.bgCanvas).safeDrawingPadding()) { TelaAdmin(aoVoltar = { adminAberto = null }, buscaInicial = adminAberto.orEmpty()) }
+        return
+    }
+    val msg = mensagensAberto
+    if (msg != null && conversasVm != null) {
+        Box(Modifier.fillMaxSize().background(c.bgCanvas).safeDrawingPadding()) {
+            when {
+                msg == "" -> TelaConversas(conversasVm, aoAbrir = { mensagensAberto = it }, aoConfig = { mensagensAberto = "cfg" }, aoVoltar = { mensagensAberto = null })
+                msg == "cfg" -> TelaConfigMensagens(conversasVm) { mensagensAberto = "" }
+                else -> TelaConversa(modelos.conversa(msg), aoVoltar = { conversasVm.atualizarContador(); mensagensAberto = "" }, aoVerPerfil = { u -> mensagensAberto = null; abrirPerfil(u) })
+            }
+        }
         return
     }
     if (configAberta) {
@@ -162,13 +179,15 @@ private fun ConteudoPrincipal(
                 modelos.perfil(usuarioPerfil, aberturas), feed, imagens, acoes,
                 aoLista = { tipo, p -> listaAberta = "${tipo.valorApi}|${p.perfil.id}|${p.perfil.usuario}" },
                 aoVoltar = { perfilAberto = null; feed.fecharAutor() },
+                aoMensagem = if (conversasVm != null) { p -> conversasVm.abrirCom(p.perfil.id) { id -> perfilAberto = null; feed.fecharAutor(); mensagensAberto = id } } else null,
+                aoBloquear = if (conversasVm != null) { p, depois -> conversasVm.bloquear(p.perfil.id) { feed.avisar("Pessoa bloqueada."); depois() } } else null,
             )
         }
         janelas()
         return
     }
     Column(Modifier.fillMaxSize().background(c.bgCanvas).safeDrawingPadding()) {
-        TopoApp(perfil, estadoInstants.pendentes, { instantsAberto = true }, { configAberta = true }, { avisoAberto = true }, { avisosAbertos = true }, if (perfil.admin) ({ adminAberto = "" }) else null, aoVerBoasVindas, aoSair)
+        TopoApp(perfil, estadoInstants.pendentes, estadoConversas?.naoLidas ?: 0, { mensagensAberto = "" }, { instantsAberto = true }, { configAberta = true }, { avisoAberto = true }, { avisosAbertos = true }, if (perfil.admin) ({ adminAberto = "" }) else null, aoVerBoasVindas, aoSair)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (destino) {
                 Destino.INICIO -> TelaFeed(feed, perfil.nome, imagens, acoes) { destino = Destino.PUBLICAR }
@@ -202,7 +221,7 @@ private fun ConteudoPrincipal(
 }
 
 @Composable
-private fun TopoApp(perfil: PerfilApp, instantsPendentes: Int, aoInstants: () -> Unit, aoConfig: () -> Unit, aoAviso: () -> Unit, aoMeusAvisos: () -> Unit, aoAdmin: (() -> Unit)?, aoAjuda: () -> Unit, aoSair: () -> Unit) {
+private fun TopoApp(perfil: PerfilApp, instantsPendentes: Int, mensagensNaoLidas: Int, aoMensagens: () -> Unit, aoInstants: () -> Unit, aoConfig: () -> Unit, aoAviso: () -> Unit, aoMeusAvisos: () -> Unit, aoAdmin: (() -> Unit)?, aoAjuda: () -> Unit, aoSair: () -> Unit) {
     val c = LocalCores.current
     var aberto by remember { mutableStateOf(false) }
     Row(
@@ -210,6 +229,19 @@ private fun TopoApp(perfil: PerfilApp, instantsPendentes: Int, aoInstants: () ->
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.weight(1f)) { LogoCompleto(32.dp) }
+        Box(
+            Modifier.size(EstagramBrand.targetDp.dp).clickable(
+                role = Role.Button,
+                onClickLabel = if (mensagensNaoLidas > 0) "Abrir mensagens, $mensagensNaoLidas não lidas" else "Abrir mensagens",
+                onClick = aoMensagens,
+            ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box {
+                Icon(Icones.Envelope, null, tint = c.textPrimary, modifier = Modifier.size(24.dp))
+                if (mensagensNaoLidas > 0) Box(Modifier.align(Alignment.TopEnd).size(10.dp).background(c.actionPrimary, androidx.compose.foundation.shape.CircleShape))
+            }
+        }
         Box(
             Modifier.size(EstagramBrand.targetDp.dp).clickable(
                 role = Role.Button,
