@@ -148,6 +148,9 @@ fun TelaConfiguracoes(modelo: ConfiguracoesViewModel, aoVoltar: () -> Unit) {
                             }
                         }
 
+                        Secao("Avisos no aparelho")
+                        ConfigPush()
+
                         Secao("Status online")
                         ConfigPresenca()
 

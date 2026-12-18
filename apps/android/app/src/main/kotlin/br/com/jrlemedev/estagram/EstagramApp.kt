@@ -24,6 +24,8 @@ class EstagramApp : Application() {
         private set
     lateinit var cache: CacheLocal
         private set
+    lateinit var push: br.com.jrlemedev.estagram.push.ControladorPush
+        private set
 
     override fun onCreate() {
         super.onCreate()
@@ -43,5 +45,6 @@ class EstagramApp : Application() {
             armazem = ArmazemKeystore(this),
         )
         imagens = CarregadorImagens(api)
+        push = br.com.jrlemedev.estagram.push.ControladorPush(api, br.com.jrlemedev.estagram.push.PushPrefsSp(this), br.com.jrlemedev.estagram.push.ProvedorTokenFirebase(this))
     }
 }

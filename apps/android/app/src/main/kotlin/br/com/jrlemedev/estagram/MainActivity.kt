@@ -51,7 +51,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val api = (application as EstagramApp).api
         val app = application as EstagramApp
-        setContent { EstagramTema { Raiz(api, app.boasVindas, app.acesso, app.cache, app.imagens) } }
+        setContent { EstagramTema { Raiz(api, app.boasVindas, app.acesso, app.cache, app.imagens, app.push) } }
     }
 }
 
@@ -61,8 +61,8 @@ private fun <T : ViewModel> fabrica(criar: () -> T) = object : ViewModelProvider
 }
 
 @Composable
-private fun Raiz(api: SupabaseApi, boasVindas: BoasVindasPrefs, acesso: PreferenciasAcesso, cache: CacheLocal, imagens: br.com.jrlemedev.estagram.rede.CarregadorImagens) {
-    val sessao: SessaoViewModel = viewModel(factory = fabrica { SessaoViewModel(api, acesso, cache) })
+private fun Raiz(api: SupabaseApi, boasVindas: BoasVindasPrefs, acesso: PreferenciasAcesso, cache: CacheLocal, imagens: br.com.jrlemedev.estagram.rede.CarregadorImagens, push: br.com.jrlemedev.estagram.push.ControladorPush) {
+    val sessao: SessaoViewModel = viewModel(factory = fabrica { SessaoViewModel(api, acesso, cache, antesDeSair = push::desligar) })
     val contexto = LocalContext.current
     val conectado: Flow<Boolean> = androidx.compose.runtime.remember { observarRede(contexto) }
     val estado by sessao.estado.collectAsState()
@@ -100,6 +100,8 @@ private fun Raiz(api: SupabaseApi, boasVindas: BoasVindasPrefs, acesso: Preferen
             is EstadoSessao.RecuperarSenha -> TelaRecuperarSenha(e.email, e.erro, e.ocupado, e.enviado, sessao::pedirRecuperacao, sessao::voltarAoLogin)
             is EstadoSessao.PedeMfa -> TelaMfa(e.erro, e.ocupado, sessao::confirmarCodigo, sessao::cancelarMfa)
             is EstadoSessao.Logado -> {
+                // Se esta pessoa deixou o aviso ligado, confirma o token do aparelho para a conta que acabou de entrar.
+                androidx.compose.runtime.LaunchedEffect(e.perfil.id) { push.sincronizar() }
                 // Chave pelo id: trocar de conta cria um feed novo, sem sobrar post da conta anterior.
                 val feed: FeedViewModel = viewModel(key = "feed-${e.perfil.id}", factory = fabrica {
                     FeedViewModel(api, sessao::sair, usuarioId = e.perfil.id, cache = cache, conectado = conectado, acoes = api)
@@ -135,7 +137,9 @@ private fun Raiz(api: SupabaseApi, boasVindas: BoasVindasPrefs, acesso: Preferen
                     },
                     social = api,
                 )
-                TelaPrincipal(e.perfil, feed, imagens, modelos, aoSair = sessao::sair, aoVerBoasVindas = { mostrarBoasVindas = true })
+                androidx.compose.runtime.CompositionLocalProvider(br.com.jrlemedev.estagram.ui.LocalPush provides push) {
+                    TelaPrincipal(e.perfil, feed, imagens, modelos, aoSair = sessao::sair, aoVerBoasVindas = { mostrarBoasVindas = true })
+                }
             }
         }
     }

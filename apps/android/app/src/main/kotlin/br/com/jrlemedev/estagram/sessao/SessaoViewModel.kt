@@ -89,6 +89,7 @@ fun Mensagens.dePost(e: ErroApi): String = when (e.codigo) {
     "mencoes_excesso" -> "Marque no máximo 5 pessoas por publicação."
     "limite_mencoes" -> "Você atingiu o limite de 30 marcações por dia. Tente de novo mais tarde."
     "sem_permissao" -> "Sua conta não pode publicar agora."
+    "token_invalido" -> "Não foi possível ativar os avisos neste aparelho."
     "enquete_invalida" -> "Confira a enquete: de 2 a 4 opções diferentes, de até 40 caracteres cada."
     "enquete_encerrada" -> "Esta enquete já foi encerrada."
     "opcao_invalida" -> "Essa opção não existe mais. Atualize o feed."
@@ -116,6 +117,8 @@ class SessaoViewModel(
     private val acesso: PreferenciasAcesso = PreferenciasAcessoEmMemoria(),
     private val cache: CacheLocal? = null,
     private val agoraMs: () -> Long = System::currentTimeMillis,
+    /** Roda antes de encerrar a sessão (ex.: tirar o aparelho do push enquanto ainda há token de acesso). */
+    private val antesDeSair: suspend () -> Unit = {},
 ) : ViewModel() {
     /** Para a tela de entrada: e-mail salvo e estado da caixa "Lembrar". */
     val emailLembrado: String? get() = acesso.emailLembrado()
@@ -210,6 +213,7 @@ class SessaoViewModel(
 
     /** Toda saída da conta apaga também a cópia local (SQLite): nada da conta fica no aparelho. */
     private suspend fun encerrar() {
+        try { antesDeSair() } catch (_: Exception) { }
         api.sair()
         cache?.limparTudo()
     }

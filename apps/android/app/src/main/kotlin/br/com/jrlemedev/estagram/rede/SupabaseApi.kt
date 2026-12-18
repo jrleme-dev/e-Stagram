@@ -653,6 +653,17 @@ class SupabaseApi(
         }
     }
 
+    /** Registra o token do FCM deste aparelho para a conta logada (o banco limita a 5 aparelhos e 20 registros por hora). */
+    suspend fun pushRegistrar(token: String) {
+        if (!br.com.jrlemedev.estagram.push.ValidacaoPush.TOKEN.matches(token)) throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA)
+        rpc("push_android_registrar", buildJsonObject { put("p_token", token) })
+    }
+
+    suspend fun pushRemover(token: String) {
+        if (!br.com.jrlemedev.estagram.push.ValidacaoPush.TOKEN.matches(token)) return
+        rpc("push_android_remover", buildJsonObject { put("p_token", token) })
+    }
+
     override suspend fun sugerirMencoes(consulta: String): List<SugestaoMencao> {
         if (!CONSULTA_MENCAO.matches(consulta)) return emptyList()
         return decodificar(ListSerializer(SugestaoMencao.serializer()), rpc("sugerir_mencoes", buildJsonObject { put("p_q", consulta) })).take(8)
@@ -815,7 +826,7 @@ class SupabaseApi(
             "limite_instants", "sem_destinatarios", "arquivo_invalido", "instant_indisponivel", "ja_reagiu", "reacao_invalida", "perfil_invalido", "limite_silenciados",
             "figurinha_nao_encontrada", "figurinha_invalida", "figurinha_indisponivel", "limite_figurinhas",
             "limite_tickets", "ticket_invalido", "pedido_invalido",
-            "enquete_invalida", "enquete_encerrada", "opcao_invalida", "limite_votos",
+            "enquete_invalida", "enquete_encerrada", "opcao_invalida", "limite_votos", "token_invalido",
             "nome_invalido", "bio_invalida", "cargo_setor_invalido", "usuario_formato", "usuario_reservado", "usuario_indisponivel", "usuario_troca_recente", "usuario_invalido",
         )
         private val CAMINHO_INSTANT = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\.jpg$")

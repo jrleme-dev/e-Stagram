@@ -483,3 +483,12 @@ Android (ticket 43): ids validados como UUID antes de sair do aparelho; resposta
 
 ## Ticket 45 (parte 1) — Firebase/FCM no Android: configuração (18/12/2026)
 Só `firebase-messaging` via BoM 35.3.0 (sem Analytics, para coletar o mínimo). `google-services.json` fora do repositório (`apps/android/.gitignore`); o plugin só é aplicado se o arquivo existir. Hashes de 63 componentes novos (androidx, Google Play Services, Firebase, JetBrains) registrados em `verification-metadata.xml` e conferidos um a um por grupo; nenhuma regra de confiança nova. Permissões novas no manifesto mesclado: POST_NOTIFICATIONS, WAKE_LOCK, ACCESS_NETWORK_STATE e c2dm.RECEIVE (esperadas do FCM). Falta: registro do token, tabela e funções no banco, Edge Function de envio (credencial de servidor só nos segredos do Supabase), termos e privacidade citando o Google/Firebase.
+
+## Ticket 45 (parte 2) — Push no Android
+- Controle de acesso: `push_aparelho` com RLS e sem grants; só funções `security definer` (`search_path=''`), execute revogado de public/anon. Testado como anônimo, membro, suspenso; IDOR (remover token alheio) coberto.
+- Entrada: token validado por regex/tamanho no app, na função SQL e na Edge Function; hosts do FCM fixos (sem SSRF).
+- Conteúdo: push só leva "quem fez o quê" e caminho interno validado por allowlist no app; mensagem data-only; toque só abre o app (sem Intent controlado pelo servidor).
+- Abuso: 20 registros/h, 5 aparelhos/pessoa, 30 pushes/h.
+- Segredos: conta de serviço só em segredo da função; `google-services.json` fora do git.
+- Privacidade: sem Analytics, consentimento por aparelho, token removido ao sair da conta e apagado na exclusão (cascata).
+- Residual (baixo): terms/privacidade precisam citar Google/Firebase (decisão do dono).
