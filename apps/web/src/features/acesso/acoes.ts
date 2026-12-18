@@ -207,12 +207,26 @@ async function temSessaoDeRecuperacao(supabase: Awaited<ReturnType<typeof criarC
   return amr.some((a) => a?.method === "otp" && typeof a.timestamp === "number" && agora - a.timestamp < JANELA_RECUPERACAO_S);
 }
 
+// Pedido de recuperação (botão "Esqueceu sua senha?" do login). A resposta é a mesma exista a conta ou não,
+// inclusive se o envio falhar, para não revelar quem é membro. O limite de envios é do Supabase Auth (por e-mail e por IP).
+export async function pedirRecuperacao(_: EstadoForm, fd: FormData): Promise<EstadoForm> {
+  const email = normalizarEmail(fd.get("email"));
+  if (!emailValido(email)) return { erro: "Informe um e-mail válido.", campos: { email } };
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.auth.resetPasswordForEmail(email);
+  // Só o limite de envios é dito à pessoa (não revela nada da conta); qualquer outra falha parece sucesso.
+  if (error && (error.status === 429 || error.code === "over_email_send_rate_limit" || error.code === "over_request_rate_limit")) {
+    return { erro: "Muitos pedidos em pouco tempo. Aguarde alguns minutos e tente de novo.", campos: { email } };
+  }
+  return { enviado: true, campos: { email } };
+}
+
 export async function redefinirSenha(_: EstadoForm, fd: FormData): Promise<EstadoForm> {
   const token = textoCampo(fd, "token", 200).trim();
   const senha = textoCampo(fd, "senha", 200);
   const confirmacao = textoCampo(fd, "confirmacao", 200);
   const codigo = textoCampo(fd, "codigo", 12).replace(/\s/g, "");
-  const invalido = { erro: "Este link não é válido ou expirou. Peça um novo no aplicativo (Esqueceu a senha?)." };
+  const invalido = { erro: "Este link não é válido ou expirou. Peça um novo em \"Esqueceu sua senha?\" na tela de entrada." };
 
   if (!tokenRecuperacaoValido(token)) return invalido;
   if (!senhaValida(senha)) return { erro: "A senha deve ter de 8 a 72 caracteres." };

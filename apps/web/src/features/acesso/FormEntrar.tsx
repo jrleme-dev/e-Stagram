@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { Button, Input } from "@/components/ui";
 import { entrar } from "./acoes";
@@ -16,6 +17,7 @@ export function FormEntrar({ proxima }: { proxima?: string }) {
       <CampoSenha />
       {estado.erro ? <p className={s.erro} role="alert">{estado.erro}</p> : null}
       <Button type="submit" block loading={pendente}>Entrar</Button>
+      <p className={s.esqueci}><Link href="/esqueci-senha">Esqueceu sua senha?</Link></p>
     </form>
   );
 }

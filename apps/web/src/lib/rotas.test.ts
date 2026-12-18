@@ -39,6 +39,12 @@ test("rotas do modo offline e da instalação são públicas, e nunca viram dest
   assert.equal(rotaPublica("/feed"), false);
 });
 
+test("/esqueci-senha é pública (pedido de recuperação) e nunca vira destino de redirecionamento", () => {
+  assert.equal(rotaPublica("/esqueci-senha"), true);
+  assert.equal(destinoSeguro("/esqueci-senha"), "/");
+  assert.equal(rotaPublica("/esqueci-senha/x"), false);
+});
+
 test("/redefinir-senha é pública (link do e-mail) e nunca vira destino de redirecionamento", () => {
   assert.equal(rotaPublica("/redefinir-senha"), true);
   assert.equal(destinoSeguro("/redefinir-senha?token_hash=x"), "/");

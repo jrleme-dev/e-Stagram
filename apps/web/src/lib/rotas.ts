@@ -2,7 +2,7 @@
 // /offline, /manifest.webmanifest e /sw.js são públicos: o navegador os busca sem sessão (instalação e modo offline).
 // /redefinir-senha recebe o link de recuperação enviado por e-mail (o token vai na URL; a página não mostra dado de conta).
 // /api/status só diz se há manutenção (o app Android consulta sem sessão). Nenhum deles contém dado de conta.
-const PUBLICAS_EXATAS = new Set(["/entrar", "/termos", "/privacidade", "/offline", "/manifest.webmanifest", "/sw.js", "/redefinir-senha", "/api/status"]);
+const PUBLICAS_EXATAS = new Set(["/entrar", "/termos", "/privacidade", "/offline", "/manifest.webmanifest", "/sw.js", "/redefinir-senha", "/esqueci-senha", "/api/status"]);
 const PUBLICAS_PREFIXO = ["/convite/"];
 
 export function rotaPublica(caminho: string): boolean {

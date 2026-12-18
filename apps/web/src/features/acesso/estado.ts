@@ -1,6 +1,8 @@
 // Estado devolvido pelas Server Actions dos formulários (useActionState).
 export type EstadoForm = {
   erro?: string;
+  // pedido de recuperação aceito (resposta igual exista a conta ou não)
+  enviado?: boolean;
   campos?: Partial<Record<string, string>>;
   // redefinição de senha: a conta usa 2FA e falta o código
   pedeCodigo?: boolean;

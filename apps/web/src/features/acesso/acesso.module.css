@@ -67,3 +67,6 @@
 .legal ul { margin: 0; padding-left: var(--space-5); display: grid; gap: var(--space-1); }
 .saidaMfa { display: grid; gap: var(--space-2); justify-items: center; }
 .linkCancelar { display: inline-flex; align-items: center; min-height: var(--target-size); color: var(--action-link); }
+
+.esqueci { text-align: center; margin: 0; }
+.esqueci a { display: inline-flex; align-items: center; min-height: var(--target-size); color: var(--action-link); }

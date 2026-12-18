@@ -15,7 +15,7 @@ export default async function RedefinirSenha({ searchParams }: PageProps<"/redef
     return (
       <>
         <h1 className={s.titulo}>Link indisponível</h1>
-        <Banner tom="warning">Este link não é válido ou expirou. No aplicativo, toque em &quot;Esqueceu a senha?&quot; para receber outro.</Banner>
+        <Banner tom="warning">Este link não é válido ou expirou. Na tela de entrada, toque em &quot;Esqueceu sua senha?&quot; para receber outro.</Banner>
       </>
     );
   }
