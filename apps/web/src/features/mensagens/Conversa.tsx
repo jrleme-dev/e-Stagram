@@ -46,6 +46,16 @@ export function Conversa({ conversaId, estado, iniciais, temMaisInicial }: Props
   // Estado mais recente para o laço de sondagem (atualizado em efeitos, nunca durante a renderização).
   const ref = useRef({ msgs: iniciais, ultimaNovidade: 0 });
   const fim = useRef<HTMLLIElement>(null);
+  const campo = useRef<HTMLTextAreaElement>(null);
+  // Responder e Editar levam o cursor para o campo (no fim do texto, depois que o valor novo entra).
+  const focarCampo = useCallback(() => {
+    requestAnimationFrame(() => {
+      const el = campo.current;
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(el.value.length, el.value.length);
+    });
+  }, []);
   const ultimoLido = useRef(estado.naoLidas > 0 ? -1 : 0);
 
   useEffect(() => {
@@ -243,8 +253,8 @@ export function Conversa({ conversaId, estado, iniciais, temMaisInicial }: Props
               </span>
               {!apagada && !m.pendente ? (
                 <span className={s.acoesMsg}>
-                  {pode ? <button type="button" className={s.linkAcao} onClick={() => { setEditando(null); setRespondendo(m); }}>Responder</button> : null}
-                  {podeEditar(m, agora) ? <button type="button" className={s.linkAcao} onClick={() => { setRespondendo(null); setEditando(m); setTexto(m.texto ?? ""); }}>Editar</button> : null}
+                  {pode ? <button type="button" className={s.linkAcao} onClick={() => { setEditando(null); setRespondendo(m); focarCampo(); }}>Responder</button> : null}
+                  {podeEditar(m, agora) ? <button type="button" className={s.linkAcao} onClick={() => { setRespondendo(null); setEditando(m); setTexto(m.texto ?? ""); focarCampo(); }}>Editar</button> : null}
                   {m.minha ? <button type="button" className={s.linkAcao} onClick={() => void apagar(m)}>Apagar para todos</button> : null}
                   {!m.minha ? <button type="button" className={s.linkAcao} onClick={() => setDenunciando(m)}>Denunciar</button> : null}
                 </span>
@@ -269,6 +279,7 @@ export function Conversa({ conversaId, estado, iniciais, temMaisInicial }: Props
               <label htmlFor="texto-mensagem" className="sr-only">Mensagem para {nome}</label>
               <textarea
                 id="texto-mensagem"
+                ref={campo}
                 className={s.entrada}
                 rows={1}
                 value={texto}

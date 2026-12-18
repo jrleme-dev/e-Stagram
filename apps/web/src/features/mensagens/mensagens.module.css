@@ -18,7 +18,9 @@
 
 /* ---------- Conversa ---------- */
 .conversa { display: grid; grid-template-rows: auto 1fr auto; gap: var(--space-3); min-height: 60vh; }
-.cabeca { display: flex; align-items: center; gap: var(--space-3); padding-bottom: var(--space-2); border-bottom: 1px solid var(--border-subtle); }
+/* Topo fixo logo abaixo da barra do app (56px; 64px a partir de 768px), para o nome e as opções não sumirem com muitas mensagens. */
+.cabeca { position: sticky; top: 56px; z-index: 10; background: var(--bg-canvas); display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--border-subtle); }
+@media (min-width: 768px) { .cabeca { top: 64px; } }
 .cabeca a { color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: var(--space-3); min-height: var(--target-size); min-width: 0; }
 .cabecaNome { font-weight: 700; overflow-wrap: anywhere; }
 .espaco { flex: 1; }

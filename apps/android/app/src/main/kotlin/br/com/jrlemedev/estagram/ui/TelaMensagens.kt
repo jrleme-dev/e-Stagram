@@ -2,6 +2,7 @@ package br.com.jrlemedev.estagram.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -296,11 +297,24 @@ private fun Balao(m: MensagemApp, lidoAte: Long?, agoraS: Long, aoToque: () -> U
                     contentDescription = (if (m.minha) "Você: " else "") + (if (removida) "mensagem apagada" else m.texto.orEmpty()) + ". " + quando + (if (visto) ". Visto" else "")
                 },
         ) {
-            if (m.respostaA != null) Text(
-                if (m.respostaRemovida) "Mensagem apagada" else m.respostaTexto.orEmpty(),
-                color = corTexto, style = MaterialTheme.typography.bodySmall, maxLines = 2,
-                modifier = Modifier.padding(bottom = 4.dp),
-            )
+            if (m.respostaA != null) {
+                // A mensagem original aparece num retângulo à parte, com barra lateral e fundo próprio, para ficar claro a qual texto se responde.
+                Row(
+                    Modifier.fillMaxWidth().padding(bottom = EstagramSpacing.s2.dp)
+                        .background(c.bgCanvas, RoundedCornerShape(EstagramRadius.sm.dp))
+                        .border(1.dp, c.borderControl, RoundedCornerShape(EstagramRadius.sm.dp)),
+                ) {
+                    Box(Modifier.width(4.dp).heightIn(min = 36.dp).background(c.actionLink))
+                    Column(Modifier.padding(horizontal = EstagramSpacing.s2.dp, vertical = EstagramSpacing.s1.dp)) {
+                        Text("Em resposta a", color = c.textSecondary, style = MaterialTheme.typography.labelSmall)
+                        Text(
+                            if (m.respostaRemovida) "Mensagem apagada" else m.respostaTexto.orEmpty(),
+                            color = c.textPrimary, style = MaterialTheme.typography.bodySmall, maxLines = 3,
+                            fontStyle = if (m.respostaRemovida) androidx.compose.ui.text.font.FontStyle.Italic else null,
+                        )
+                    }
+                }
+            }
             if (removida) Text("Mensagem apagada", color = corTexto, fontWeight = FontWeight.Light)
             else Text(m.texto.orEmpty(), color = corTexto)
             Text(
