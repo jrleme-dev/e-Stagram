@@ -131,6 +131,9 @@ data class CursorFeed(val criadoEm: String, val id: String)
 
 data class PaginaFeed(val posts: List<PostFeed>, val proximo: CursorFeed?)
 
+/** Recuperação de senha: sessão só em memória e, se a conta usa 2FA, o fator a validar antes da troca. */
+class RecuperacaoPronta(val sessao: br.com.jrlemedev.estagram.sessao.Sessao, val fatorId: String?)
+
 sealed interface ResultadoEntrada {
     data class Pronto(val sessao: br.com.jrlemedev.estagram.sessao.Sessao) : ResultadoEntrada
 

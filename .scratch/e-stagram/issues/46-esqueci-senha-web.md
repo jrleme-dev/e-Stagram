@@ -16,3 +16,6 @@ O link antigo (`?token_hash=`) continua funcionando (o app Android usa o link no
 
 ## Segurança
 Sem enumeração (pedido e código com resposta única); código vence e tem limite de verificações do Supabase Auth (por IP); sessão de recuperação de 15 min só serve para trocar a senha; sem redirecionamento aberto; troca derruba todas as sessões; sem mudança no banco. Residual: o limite de tentativas do código é o do Supabase (por IP); um limite por e-mail no banco exigiria migration (a pedido do dono).
+
+## Android (mesmo comportamento)
+"Esqueceu a senha?" → e-mail → "Confirme o código" (seis caixas, igual ao 2FA) → "Criar nova senha" (Nova senha, Repita, Mostrar senha; com 2FA pede também o código do aplicativo) → "Alterar senha" → volta à entrada com o aviso "Senha alterada". Usa `POST /auth/v1/verify` (type recovery), `PUT /auth/v1/user` e logout global. A sessão de recuperação fica só em memória (nunca vai para o armazém cifrado) e some ao sair da tela. Erros do servidor viram mensagens fixas (senha fraca, igual à atual, código inválido ou vencido). Testes: `RecuperacaoSenhaTest` (8 novos, 205 no total).

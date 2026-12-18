@@ -36,6 +36,7 @@ import br.com.jrlemedev.estagram.rede.observarRede
 import br.com.jrlemedev.estagram.sessao.PreferenciasAcesso
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.flow.Flow
+import br.com.jrlemedev.estagram.ui.TelaNovaSenha
 import br.com.jrlemedev.estagram.ui.TelaRecuperarSenha
 import br.com.jrlemedev.estagram.ui.EstagramTema
 import br.com.jrlemedev.estagram.ui.LocalCores
@@ -95,9 +96,12 @@ private fun Raiz(api: SupabaseApi, boasVindas: BoasVindasPrefs, acesso: Preferen
             EstadoSessao.Iniciando -> TelaCarregando()
             is EstadoSessao.SemConexao -> TelaSemConexao(e.tentando, sessao::tentarDeNovo, sessao::sair)
             is EstadoSessao.Deslogado -> TelaEntrar(
-                e.erro, e.ocupado, sessao.emailLembrado.orEmpty(), sessao.lembrarAtivo, sessao::entrar, sessao::abrirRecuperacao,
+                e.erro, e.ocupado, sessao.emailLembrado.orEmpty(), sessao.lembrarAtivo, sessao::entrar, sessao::abrirRecuperacao, e.aviso,
             )
-            is EstadoSessao.RecuperarSenha -> TelaRecuperarSenha(e.email, e.erro, e.ocupado, e.enviado, sessao::pedirRecuperacao, sessao::voltarAoLogin)
+            is EstadoSessao.RecuperarSenha -> TelaRecuperarSenha(
+                e.email, e.erro, e.ocupado, e.enviado, sessao::pedirRecuperacao, sessao::confirmarCodigoRecuperacao, sessao::abrirRecuperacao, sessao::voltarAoLogin,
+            )
+            is EstadoSessao.NovaSenha -> TelaNovaSenha(e.fatorId != null, e.erro, e.ocupado, sessao::alterarSenha, sessao::voltarAoLogin)
             is EstadoSessao.PedeMfa -> TelaMfa(e.erro, e.ocupado, sessao::confirmarCodigo, sessao::cancelarMfa)
             is EstadoSessao.Logado -> {
                 // Se esta pessoa deixou o aviso ligado, confirma o token do aparelho para a conta que acabou de entrar.

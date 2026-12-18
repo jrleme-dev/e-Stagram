@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
 sealed interface EstadoSessao {
     data object Iniciando : EstadoSessao
     data class SemConexao(val tentando: Boolean = false) : EstadoSessao
-    data class Deslogado(val erro: String? = null, val ocupado: Boolean = false) : EstadoSessao
+    data class Deslogado(val erro: String? = null, val ocupado: Boolean = false, val aviso: String? = null) : EstadoSessao
     data class PedeMfa(val fatorId: String, val parcial: Sessao, val erro: String? = null, val ocupado: Boolean = false) : EstadoSessao
     /** Tela "Esqueceu a senha?". [enviado] = o pedido foi aceito (sem dizer se a conta existe). */
     data class RecuperarSenha(
@@ -25,6 +25,14 @@ sealed interface EstadoSessao {
         val erro: String? = null,
         val ocupado: Boolean = false,
         val enviado: Boolean = false,
+    ) : EstadoSessao
+    /** Código do e-mail confirmado: falta a senha nova. [parcial] só vive em memória; [fatorId] != null = conta com 2FA. */
+    data class NovaSenha(
+        val email: String,
+        val parcial: Sessao,
+        val fatorId: String? = null,
+        val erro: String? = null,
+        val ocupado: Boolean = false,
     ) : EstadoSessao
     data class Logado(val perfil: PerfilApp) : EstadoSessao
 }
@@ -42,7 +50,15 @@ object Mensagens {
     const val SENHA_VAZIA = "Digite a senha."
     const val CODIGO_FORMATO = "Digite os 6 dígitos do aplicativo."
     /** Igual para conta existente ou não: não revela quem tem conta. */
-    const val RECUPERACAO_ENVIADA = "Se existir uma conta com esse e-mail, enviamos um link para criar uma nova senha. Abra o e-mail neste celular e toque no link. Confira também a caixa de spam."
+    const val RECUPERACAO_ENVIADA = "Se existir uma conta com esse e-mail, enviamos um código de 6 dígitos. Digite-o abaixo. Confira também a caixa de spam."
+    const val RECUPERACAO_CODIGO_FORMATO = "Digite os 6 dígitos que enviamos por e-mail."
+    const val RECUPERACAO_CODIGO = "Código inválido ou vencido. Confira o e-mail ou peça um novo código."
+    const val SENHA_CURTA = "A senha deve ter de 8 a 72 caracteres."
+    const val SENHAS_DIFERENTES = "A confirmação da senha não confere."
+    const val SENHA_FRACA = "Senha fraca demais. Use uma senha mais longa e menos comum."
+    const val SENHA_IGUAL = "Escolha uma senha diferente da atual."
+    const val RECUPERACAO_EXPIRADA = "A confirmação venceu. Peça um novo código."
+    const val SENHA_ALTERADA = "Senha alterada. Entre com a senha nova."
 
     fun de(e: ErroApi) = when (e.tipo) {
         ErroApi.Tipo.CREDENCIAIS -> CREDENCIAIS
@@ -102,6 +118,7 @@ object Validacao {
     fun email(v: String) = v.length <= 254 && EMAIL.matches(v)
     fun senha(v: String) = v.isNotEmpty() && v.length <= 200
     fun codigoTotp(v: String) = v.length == 6 && v.all { it in '0'..'9' }
+    fun senhaNova(v: String) = v.length in 8..72
     fun normalizarEmail(v: String) = v.trim().lowercase()
 
     // Mesma regra do banco: pontos de código (não "chars"), sem caracteres de controle além de quebra de linha e tab.
@@ -200,6 +217,54 @@ class SessaoViewModel(
                     // Qualquer outra falha do servidor vira a mesma resposta: não revela se a conta existe.
                     else -> EstadoSessao.RecuperarSenha(email, enviado = true)
                 }
+            }
+        }
+    }
+
+    /** 2ª etapa: confirma o código de 6 dígitos do e-mail. Resposta única para código errado, vencido ou conta inexistente. */
+    fun confirmarCodigoRecuperacao(codigoBruto: String) {
+        val atual = _estado.value as? EstadoSessao.RecuperarSenha ?: return
+        if (!atual.enviado || atual.ocupado) return
+        val codigo = codigoBruto.filter { !it.isWhitespace() }
+        if (!Validacao.codigoTotp(codigo)) { _estado.value = atual.copy(erro = Mensagens.RECUPERACAO_CODIGO_FORMATO); return }
+        _estado.value = atual.copy(ocupado = true, erro = null)
+        viewModelScope.launch {
+            try {
+                val r = api.confirmarCodigoRecuperacao(atual.email, codigo)
+                _estado.value = EstadoSessao.NovaSenha(atual.email, r.sessao, r.fatorId)
+            } catch (e: ErroApi) {
+                val msg = when (e.tipo) {
+                    ErroApi.Tipo.SEM_REDE, ErroApi.Tipo.LIMITE -> Mensagens.de(e)
+                    else -> Mensagens.RECUPERACAO_CODIGO
+                }
+                _estado.update { (it as? EstadoSessao.RecuperarSenha)?.copy(ocupado = false, erro = msg) ?: it }
+            }
+        }
+    }
+
+    /** 3ª etapa: grava a senha nova, encerra todas as sessões e volta à entrada. Quem decide é o servidor. */
+    fun alterarSenha(nova: String, repita: String, codigo2faBruto: String = "") {
+        val atual = _estado.value as? EstadoSessao.NovaSenha ?: return
+        if (atual.ocupado) return
+        if (!Validacao.senhaNova(nova)) { _estado.value = atual.copy(erro = Mensagens.SENHA_CURTA); return }
+        if (nova != repita) { _estado.value = atual.copy(erro = Mensagens.SENHAS_DIFERENTES); return }
+        val codigo2fa = codigo2faBruto.filter { !it.isWhitespace() }
+        if (atual.fatorId != null && !Validacao.codigoTotp(codigo2fa)) { _estado.value = atual.copy(erro = Mensagens.CODIGO_FORMATO); return }
+        _estado.value = atual.copy(ocupado = true, erro = null)
+        viewModelScope.launch {
+            try {
+                // Conta com 2FA: o servidor só troca a senha com sessão de nível 2.
+                val sessao = if (atual.fatorId != null) api.verificarMfa(atual.fatorId, codigo2fa, atual.parcial) else atual.parcial
+                api.trocarSenhaRecuperada(sessao, nova)
+                _estado.value = EstadoSessao.Deslogado(aviso = Mensagens.SENHA_ALTERADA)
+            } catch (e: ErroApi) {
+                val msg = when {
+                    e.codigo == "weak_password" -> Mensagens.SENHA_FRACA
+                    e.codigo == "same_password" -> Mensagens.SENHA_IGUAL
+                    e.tipo == ErroApi.Tipo.SESSAO_EXPIRADA -> Mensagens.RECUPERACAO_EXPIRADA
+                    else -> Mensagens.de(e)
+                }
+                _estado.update { (it as? EstadoSessao.NovaSenha)?.copy(ocupado = false, erro = msg) ?: it }
             }
         }
     }

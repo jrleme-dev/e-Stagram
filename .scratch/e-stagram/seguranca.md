@@ -498,3 +498,4 @@ Só `firebase-messaging` via BoM 35.3.0 (sem Analytics, para coletar o mínimo).
 - Sem enumeração de contas; troca derruba sessões; sem segredo novo; sem mudança no banco.
 - Residual (médio-baixo): 1 milhão de combinações protegidas só pelo limite do Supabase Auth por IP e pela validade do código (configurar OTP expiration = 900). Mitigação futura: limite por e-mail no banco (precisa de migration, a pedido do dono).
 - Residual: depende de SMTP próprio e do modelo "Reset Password" com `{{ .Token }}`.
+- Android (ticket 46): sessão de recuperação só em memória, sem gravar token; código e senha nunca em log; mensagens de erro fixas (sem texto do servidor); troca derruba todas as sessões; 2FA exigido via verificarMfa antes da troca.

@@ -94,6 +94,7 @@ fun TelaEntrar(
     lembrarInicial: Boolean,
     aoEntrar: (email: String, senha: String, lembrar: Boolean) -> Unit,
     aoEsqueceu: (emailDigitado: String) -> Unit,
+    aviso: String? = null,
 ) {
     // rememberSaveable só para o e-mail; a senha nunca é salva no estado da instância.
     var email by rememberSaveable { mutableStateOf(emailInicial) }
@@ -106,6 +107,9 @@ fun TelaEntrar(
         if (lembrar) autofill?.commit()
     }
     Moldura("Entrar no e-Stagram") {
+        if (aviso != null) {
+            Text(aviso, color = LocalCores.current.textPrimary, modifier = Modifier.padding(bottom = EstagramSpacing.s3.dp).semantics { liveRegion = LiveRegionMode.Polite })
+        }
         OutlinedTextField(
             value = email, onValueChange = { email = it }, label = { Text("E-mail") }, singleLine = true,
             enabled = !ocupado,
@@ -156,21 +160,35 @@ fun TelaRecuperarSenha(
     ocupado: Boolean,
     enviado: Boolean,
     aoPedir: (String) -> Unit,
+    aoConfirmarCodigo: (String) -> Unit,
+    aoPedirOutro: (String) -> Unit,
     aoVoltar: () -> Unit,
 ) {
     var email by rememberSaveable { mutableStateOf(emailInicial) }
-    Moldura("Esqueceu a senha?") {
-        if (enviado) {
+    var codigo by androidx.compose.runtime.remember { mutableStateOf("") }
+    val c = LocalCores.current
+    if (enviado) {
+        // Mesma tela da verificação em duas etapas: seis caixas e "Confirmar código".
+        Moldura("Confirme o código", centralizar = true, icone = Icones.Escudo) {
             Text(
                 br.com.jrlemedev.estagram.sessao.Mensagens.RECUPERACAO_ENVIADA,
-                color = LocalCores.current.textPrimary,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                color = c.textSecondary, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
             )
             Spacer(Modifier.height(EstagramSpacing.s5.dp))
-            Button(onClick = aoVoltar, modifier = Modifier.fillMaxWidth()) { Text("Voltar para entrar") }
-            return@Moldura
+            CampoCodigo(codigo, enabled = !ocupado, aoMudar = { codigo = it }, aoCompletar = { if (!ocupado) aoConfirmarCodigo(it) })
+            Erro(erro)
+            Spacer(Modifier.height(EstagramSpacing.s5.dp))
+            Button(onClick = { aoConfirmarCodigo(codigo) }, enabled = !ocupado && codigo.length == 6, modifier = Modifier.fillMaxWidth()) {
+                if (ocupado) CircularProgressIndicator(Modifier.height(EstagramSpacing.s5.dp), strokeWidth = 2.dp) else Text("Confirmar código")
+            }
+            TextButton(onClick = { aoPedirOutro(emailInicial) }, enabled = !ocupado, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Pedir outro código") }
+            TextButton(onClick = aoVoltar, enabled = !ocupado, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Voltar para entrar") }
         }
-        Text("Digite o e-mail da sua conta. Enviaremos um link para você criar uma senha nova.", color = LocalCores.current.textSecondary)
+        return
+    }
+    Moldura("Esqueceu a senha?") {
+        Text("Digite o e-mail da sua conta. Enviaremos um código de 6 dígitos para confirmar que ela é sua.", color = c.textSecondary)
         Spacer(Modifier.height(EstagramSpacing.s4.dp))
         OutlinedTextField(
             value = email, onValueChange = { email = it }, label = { Text("E-mail") }, singleLine = true,
@@ -182,9 +200,63 @@ fun TelaRecuperarSenha(
         Erro(erro)
         Spacer(Modifier.height(EstagramSpacing.s5.dp))
         Button(onClick = { aoPedir(email) }, enabled = !ocupado, modifier = Modifier.fillMaxWidth()) {
-            if (ocupado) CircularProgressIndicator(Modifier.height(EstagramSpacing.s5.dp), strokeWidth = 2.dp) else Text("Enviar link")
+            if (ocupado) CircularProgressIndicator(Modifier.height(EstagramSpacing.s5.dp), strokeWidth = 2.dp) else Text("Enviar código")
         }
         TextButton(onClick = aoVoltar, enabled = !ocupado, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Voltar") }
+    }
+}
+
+/** Nova senha (depois do código do e-mail): Nova senha, Repita, Mostrar senha e, se a conta tem 2FA, o código do aplicativo. */
+@Composable
+fun TelaNovaSenha(
+    pedeCodigo2fa: Boolean,
+    erro: String?,
+    ocupado: Boolean,
+    aoAlterar: (nova: String, repita: String, codigo2fa: String) -> Unit,
+    aoCancelar: () -> Unit,
+) {
+    val nova = androidx.compose.foundation.text.input.rememberTextFieldState()
+    val repita = androidx.compose.foundation.text.input.rememberTextFieldState()
+    var ver by rememberSaveable { mutableStateOf(false) }
+    var codigo2fa by androidx.compose.runtime.remember { mutableStateOf("") }
+    val modo = if (ver) androidx.compose.foundation.text.input.TextObfuscationMode.Visible else androidx.compose.foundation.text.input.TextObfuscationMode.RevealLastTyped
+    Moldura("Criar nova senha") {
+        Text("Escolha uma senha nova (de 8 a 72 caracteres). Ao salvar, você sai de todos os aparelhos e volta para entrar.", color = LocalCores.current.textSecondary)
+        Spacer(Modifier.height(EstagramSpacing.s4.dp))
+        OutlinedSecureTextField(
+            state = nova, label = { Text("Nova senha") }, textObfuscationMode = modo, enabled = !ocupado,
+            modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.NewPassword },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next, autoCorrectEnabled = false),
+        )
+        Spacer(Modifier.height(EstagramSpacing.s3.dp))
+        OutlinedSecureTextField(
+            state = repita, label = { Text("Repita a nova senha") }, textObfuscationMode = modo, enabled = !ocupado,
+            modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.NewPassword },
+            keyboardOptions = KeyboardOptions(imeAction = if (pedeCodigo2fa) ImeAction.Next else ImeAction.Done, autoCorrectEnabled = false),
+            onKeyboardAction = { if (!ocupado && !pedeCodigo2fa) aoAlterar(nova.text.toString(), repita.text.toString(), "") },
+        )
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = ver, role = Role.Checkbox, onValueChange = { ver = it }),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Checkbox(checked = ver, onCheckedChange = null)
+            Text("Mostrar senha", modifier = Modifier.padding(start = EstagramSpacing.s2.dp), color = LocalCores.current.textPrimary)
+        }
+        if (pedeCodigo2fa) {
+            Spacer(Modifier.height(EstagramSpacing.s2.dp))
+            OutlinedTextField(
+                value = codigo2fa, onValueChange = { codigo2fa = it.filter(Char::isDigit).take(6) }, singleLine = true, enabled = !ocupado,
+                label = { Text("Código do aplicativo (2FA)") },
+                modifier = Modifier.fillMaxWidth(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done, autoCorrectEnabled = false),
+            )
+        }
+        Erro(erro)
+        Spacer(Modifier.height(EstagramSpacing.s5.dp))
+        Button(onClick = { aoAlterar(nova.text.toString(), repita.text.toString(), codigo2fa) }, enabled = !ocupado, modifier = Modifier.fillMaxWidth()) {
+            if (ocupado) CircularProgressIndicator(Modifier.height(EstagramSpacing.s5.dp), strokeWidth = 2.dp) else Text("Alterar senha")
+        }
+        TextButton(onClick = aoCancelar, enabled = !ocupado, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Cancelar") }
     }
 }
 
