@@ -492,3 +492,9 @@ Só `firebase-messaging` via BoM 35.3.0 (sem Analytics, para coletar o mínimo).
 - Segredos: conta de serviço só em segredo da função; `google-services.json` fora do git.
 - Privacidade: sem Analytics, consentimento por aparelho, token removido ao sair da conta e apagado na exclusão (cascata).
 - Residual (baixo): terms/privacidade precisam citar Google/Firebase (decisão do dono).
+
+## Ticket 46 — Recuperação de senha pela web (código de 6 dígitos)
+- Recusado: trocar a senha só com captcha (sem prova de posse do e-mail = tomada de conta). Adotado: código de 6 dígitos enviado ao e-mail, sessão de 15 min, 2FA exigido se a conta tiver.
+- Sem enumeração de contas; troca derruba sessões; sem segredo novo; sem mudança no banco.
+- Residual (médio-baixo): 1 milhão de combinações protegidas só pelo limite do Supabase Auth por IP e pela validade do código (configurar OTP expiration = 900). Mitigação futura: limite por e-mail no banco (precisa de migration, a pedido do dono).
+- Residual: depende de SMTP próprio e do modelo "Reset Password" com `{{ .Token }}`.

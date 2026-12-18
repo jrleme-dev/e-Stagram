@@ -10,6 +10,7 @@ import {
   VERSAO_DOCUMENTOS, codigoTotpValido, emailValido, nomeValido, normalizarEmail, normalizarUsuario,
   senhaValida, textoCampo, tokenRecuperacaoValido, usuarioValido,
 } from "@/lib/validacao";
+import { haSessaoDeRecuperacao } from "@/lib/recuperacao";
 import type { EstadoForm } from "./estado";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -193,21 +194,13 @@ export async function revogarConvite(fd: FormData): Promise<void> {
 // O app pede o e-mail (Supabase /auth/v1/recover); o modelo do e-mail aponta para /redefinir-senha?token_hash=...
 // A página só mostra o formulário: o token é consumido aqui, no envio (assim leitores de link do e-mail não o gastam).
 
-const JANELA_RECUPERACAO_S = 15 * 60;
-
-type ClaimsAmr = { method?: string; timestamp?: number }[];
-
-// A sessão atual veio de um link de recuperação recente? (amr "otp" há menos de 15 min.)
-// Serve para a 2ª tentativa depois de pedir o código 2FA, quando o token já foi gasto.
+// A sessão atual veio de um código/link de recuperação recente? Serve para a 2ª tentativa depois de pedir o código 2FA,
+// quando o código do e-mail já foi gasto, e para a troca feita direto depois de confirmar o código.
 async function temSessaoDeRecuperacao(supabase: Awaited<ReturnType<typeof criarClienteServidor>>): Promise<boolean> {
-  const { data } = await supabase.auth.getClaims();
-  const amr = data?.claims?.amr as ClaimsAmr | undefined;
-  if (!Array.isArray(amr)) return false;
-  const agora = Math.floor(Date.now() / 1000);
-  return amr.some((a) => a?.method === "otp" && typeof a.timestamp === "number" && agora - a.timestamp < JANELA_RECUPERACAO_S);
+  return haSessaoDeRecuperacao(supabase);
 }
 
-// Pedido de recuperação (botão "Esqueceu sua senha?" do login). A resposta é a mesma exista a conta ou não,
+// 1ª etapa: pedido de recuperação (botão "Esqueceu sua senha?" do login). A resposta é a mesma exista a conta ou não,
 // inclusive se o envio falhar, para não revelar quem é membro. O limite de envios é do Supabase Auth (por e-mail e por IP).
 export async function pedirRecuperacao(_: EstadoForm, fd: FormData): Promise<EstadoForm> {
   const email = normalizarEmail(fd.get("email"));
@@ -221,19 +214,40 @@ export async function pedirRecuperacao(_: EstadoForm, fd: FormData): Promise<Est
   return { enviado: true, campos: { email } };
 }
 
+// 2ª etapa: confirma o código de 6 dígitos enviado ao e-mail. Resposta única para código errado, vencido ou conta
+// inexistente. Quem acerta fica com uma sessão de recuperação de 15 minutos, que só serve para trocar a senha.
+export async function validarCodigoRecuperacao(_: EstadoForm, fd: FormData): Promise<EstadoForm> {
+  const email = normalizarEmail(fd.get("email"));
+  const codigo = textoCampo(fd, "codigo", 12).replace(/\s/g, "");
+  const campos = { email };
+  if (!emailValido(email) || !codigoTotpValido(codigo)) return { erro: "Digite o código de 6 dígitos que enviamos.", enviado: true, campos };
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.auth.verifyOtp({ email, token: codigo, type: "recovery" });
+  if (error) {
+    if (error.status === 429 || error.code === "over_request_rate_limit") {
+      return { erro: "Muitas tentativas. Aguarde alguns minutos e tente de novo.", enviado: true, campos };
+    }
+    return { erro: "Código inválido ou vencido. Confira o e-mail ou peça um novo código.", enviado: true, campos };
+  }
+  redirect("/redefinir-senha");
+}
+
 export async function redefinirSenha(_: EstadoForm, fd: FormData): Promise<EstadoForm> {
   const token = textoCampo(fd, "token", 200).trim();
   const senha = textoCampo(fd, "senha", 200);
   const confirmacao = textoCampo(fd, "confirmacao", 200);
   const codigo = textoCampo(fd, "codigo", 12).replace(/\s/g, "");
-  const invalido = { erro: "Este link não é válido ou expirou. Peça um novo em \"Esqueceu sua senha?\" na tela de entrada." };
+  const invalido = { erro: "A confirmação venceu ou não é válida. Peça um novo código em \"Esqueceu sua senha?\" na tela de entrada." };
 
-  if (!tokenRecuperacaoValido(token)) return invalido;
+  // Sem token na URL, vale a sessão aberta ao confirmar o código do e-mail.
+  const comToken = token !== "";
+  if (comToken && !tokenRecuperacaoValido(token)) return invalido;
   if (!senhaValida(senha)) return { erro: "A senha deve ter de 8 a 72 caracteres." };
   if (senha !== confirmacao) return { erro: "A confirmação da senha não confere." };
 
   const supabase = await criarClienteServidor();
   if (!(await temSessaoDeRecuperacao(supabase))) {
+    if (!comToken) return invalido;
     const { error } = await supabase.auth.verifyOtp({ token_hash: token, type: "recovery" });
     if (error) return invalido;
   }

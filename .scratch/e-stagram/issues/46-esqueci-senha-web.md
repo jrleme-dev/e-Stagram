@@ -1,7 +1,18 @@
-# 46 — "Esqueceu sua senha?" na web
+# 46 — "Esqueceu sua senha?" na web (código de 6 dígitos por e-mail)
 
-O app Android já pedia a recuperação (ticket 14); a web só tinha a página `/redefinir-senha`. Agora a tela de entrada tem o link "Esqueceu sua senha?" → `/esqueci-senha` (pública): pede o e-mail, chama `resetPasswordForEmail` no servidor e mostra sempre a mesma resposta (exista a conta ou não; só o limite de envios do Auth aparece). O link do e-mail leva a `/redefinir-senha` (token gasto só no envio; conta com 2FA pede o código; trocar derruba todas as sessões).
+Pedido do dono (18/12). A primeira ideia, trocar a senha sem prova de identidade (só captcha), foi recusada: qualquer um tomaria qualquer conta. Decisão final do dono: o e-mail prova a posse, como na validação em duas etapas.
 
-Segurança: sem enumeração de contas, e-mail validado no servidor, limite de envios do Supabase Auth, sem redirecionamento aberto (rota fora de `destinoSeguro`), sem mudança no banco.
+## Fluxo
+1. Entrar → "Esqueceu sua senha?" → `/esqueci-senha`: informa o e-mail (resposta igual exista a conta ou não).
+2. Mesma tela: código de 6 dígitos em seis caixas (o mesmo componente do 2FA). Acertando, abre uma sessão de recuperação de 15 minutos (amr `otp`) e vai para `/redefinir-senha`.
+3. `/redefinir-senha`: Nova senha, Repita a nova senha, "Mostrar senha", botão "Alterar senha". Sem captcha (o código já valida). Conta com 2FA pede também o código do aplicativo. Ao salvar: senha trocada no Supabase Auth, todas as sessões derrubadas e volta para `/entrar?senha_alterada=1`.
+O link antigo (`?token_hash=`) continua funcionando (o app Android usa o link no mesmo e-mail).
 
-Depende de configuração do painel (ver `docs/PRODUCAO.md`, ticket 14): modelo "Reset Password" com `/redefinir-senha?token_hash={{ .TokenHash }}&type=recovery`, Site URL e **SMTP próprio** (sem ele o e-mail só chega à equipe da organização).
+## Configuração do painel (dono)
+- *Authentication → Email Templates → Reset Password*: incluir o código e manter o link, por exemplo:
+  `<p>Seu código para criar uma nova senha no e-Stagram: <strong>{{ .Token }}</strong></p><p>Vale por pouco tempo. Se não foi você, ignore esta mensagem.</p><p>Ou abra: <a href="{{ .SiteURL }}/redefinir-senha?token_hash={{ .TokenHash }}&type=recovery">Criar nova senha</a></p>`
+- *Authentication → Sign In / Providers → Email*: **OTP expiration = 900** (15 min) e OTP length 6.
+- **SMTP próprio é obrigatório**: o SMTP padrão só envia à equipe da organização e com limite baixo.
+
+## Segurança
+Sem enumeração (pedido e código com resposta única); código vence e tem limite de verificações do Supabase Auth (por IP); sessão de recuperação de 15 min só serve para trocar a senha; sem redirecionamento aberto; troca derruba todas as sessões; sem mudança no banco. Residual: o limite de tentativas do código é o do Supabase (por IP); um limite por e-mail no banco exigiria migration (a pedido do dono).

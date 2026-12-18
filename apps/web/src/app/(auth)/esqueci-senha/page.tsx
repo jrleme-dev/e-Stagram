@@ -8,7 +8,7 @@ export default function EsqueciSenha() {
   return (
     <>
       <h1 className={s.titulo}>Esqueceu sua senha?</h1>
-      <p className={s.texto}>Informe o e-mail da sua conta. Enviaremos um link para você criar uma senha nova.</p>
+      <p className={s.texto}>Informe o e-mail da sua conta. Enviaremos um código de 6 dígitos para confirmar que ela é sua e você criar uma senha nova.</p>
       <FormEsqueci />
     </>
   );
