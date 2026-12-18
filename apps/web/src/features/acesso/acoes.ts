@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { obterEnvSupabase } from "@/lib/supabase/env";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { exigirMembro } from "@/lib/sessao";
 import { destinoSeguro } from "@/lib/rotas";
@@ -200,36 +201,40 @@ async function temSessaoDeRecuperacao(supabase: Awaited<ReturnType<typeof criarC
   return haSessaoDeRecuperacao(supabase);
 }
 
-// 1ª etapa: pedido de recuperação (botão "Esqueceu sua senha?" do login). A resposta é a mesma exista a conta ou não,
-// inclusive se o envio falhar, para não revelar quem é membro. O limite de envios é do Supabase Auth (por e-mail e por IP).
-export async function pedirRecuperacao(_: EstadoForm, fd: FormData): Promise<EstadoForm> {
-  const email = normalizarEmail(fd.get("email"));
-  if (!emailValido(email)) return { erro: "Informe um e-mail válido.", campos: { email } };
-  const supabase = await criarClienteServidor();
-  const { error } = await supabase.auth.resetPasswordForEmail(email);
-  // Só o limite de envios é dito à pessoa (não revela nada da conta); qualquer outra falha parece sucesso.
-  if (error && (error.status === 429 || error.code === "over_email_send_rate_limit" || error.code === "over_request_rate_limit")) {
-    return { erro: "Muitos pedidos em pouco tempo. Aguarde alguns minutos e tente de novo.", campos: { email } };
-  }
-  return { enviado: true, campos: { email } };
-}
-
-// 2ª etapa: confirma o código de 6 dígitos enviado ao e-mail. Resposta única para código errado, vencido ou conta
-// inexistente. Quem acerta fica com uma sessão de recuperação de 15 minutos, que só serve para trocar a senha.
-export async function validarCodigoRecuperacao(_: EstadoForm, fd: FormData): Promise<EstadoForm> {
-  const email = normalizarEmail(fd.get("email"));
+// "Esqueceu sua senha?": sem e-mail. O membro pede ajuda ao admin, que libera um código de 6 dígitos de uso único (30 min).
+// Aqui o membro informa @usuário, código e a senha nova; a Edge Function "redefinir-senha" confere o código no banco e
+// grava a senha. Resposta única para qualquer falha do código (não revela quem é membro).
+export async function redefinirComCodigo(_: EstadoForm, fd: FormData): Promise<EstadoForm> {
+  const usuario = normalizarUsuario(fd.get("usuario"));
   const codigo = textoCampo(fd, "codigo", 12).replace(/\s/g, "");
-  const campos = { email };
-  if (!emailValido(email) || !codigoTotpValido(codigo)) return { erro: "Digite o código de 6 dígitos que enviamos.", enviado: true, campos };
-  const supabase = await criarClienteServidor();
-  const { error } = await supabase.auth.verifyOtp({ email, token: codigo, type: "recovery" });
-  if (error) {
-    if (error.status === 429 || error.code === "over_request_rate_limit") {
-      return { erro: "Muitas tentativas. Aguarde alguns minutos e tente de novo.", enviado: true, campos };
-    }
-    return { erro: "Código inválido ou vencido. Confira o e-mail ou peça um novo código.", enviado: true, campos };
+  const senha = textoCampo(fd, "senha", 200);
+  const confirmacao = textoCampo(fd, "confirmacao", 200);
+  const campos = { usuario };
+  if (!usuarioValido(usuario)) return { erro: "Informe o seu @usuário.", campos };
+  if (!codigoTotpValido(codigo)) return { erro: "Digite o código de 6 dígitos que o administrador passou para você.", campos };
+  if (!senhaValida(senha)) return { erro: "A senha deve ter de 8 a 72 caracteres.", campos };
+  if (senha !== confirmacao) return { erro: "A confirmação da senha não confere.", campos };
+
+  const { url, chave: chavePublicavel } = obterEnvSupabase();
+  let resp: Response;
+  try {
+    resp = await fetch(`${url}/functions/v1/redefinir-senha`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: chavePublicavel },
+      body: JSON.stringify({ usuario, codigo, senha }),
+      signal: AbortSignal.timeout(15000),
+      cache: "no-store",
+    });
+  } catch {
+    return { erro: "Não foi possível falar com o servidor. Tente de novo.", campos };
   }
-  redirect("/redefinir-senha");
+  if (resp.status === 422) return { erro: "Senha fraca demais. Use uma senha mais longa e menos comum.", campos };
+  if (!resp.ok) {
+    if (resp.status >= 500 || resp.status === 429) return { erro: "Não foi possível concluir agora. Tente de novo em instantes.", campos };
+    return { erro: "Código inválido ou vencido. Peça um novo código ao administrador.", campos };
+  }
+  // Todas as sessões antigas já foram encerradas no banco; a pessoa entra com a senha nova.
+  redirect("/entrar?senha_alterada=1");
 }
 
 export async function redefinirSenha(_: EstadoForm, fd: FormData): Promise<EstadoForm> {

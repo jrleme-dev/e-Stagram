@@ -67,46 +67,19 @@ class SupabaseApi(
     }
 
     /**
-     * Pede o e-mail de recuperação de senha. O Supabase responde 200 exista a conta ou não (não revela
-     * quem tem conta); o link do e-mail abre a página web /redefinir-senha, onde a senha nova é gravada.
+     * Troca de senha com o código de 6 dígitos que o administrador liberou (sem e-mail). A Edge Function confere o código
+     * no banco (uso único, 30 min, 5 tentativas) e grava a senha. Código errado, vencido ou usuário inexistente dão o mesmo
+     * erro (CODIGO_INVALIDO). Nada fica salvo no app.
      */
-    suspend fun recuperarSenha(email: String) {
-        val corpo = buildJsonObject { put("email", email) }
-        executar(requisicao("auth/v1/recover").post(corpo.toString().toRequestBody(tipoJson)).build()) { null }
-    }
-
-    /**
-     * Confirma o código de 6 dígitos enviado ao e-mail na recuperação de senha. A sessão devolvida fica só em memória
-     * (nunca vai para o armazém): serve apenas para trocar a senha. Código errado, vencido ou conta inexistente dão o
-     * mesmo erro. [RecuperacaoPronta.fatorId] vem preenchido se a conta usa 2FA (aí a troca pede também o código do app).
-     */
-    suspend fun confirmarCodigoRecuperacao(email: String, codigo: String): RecuperacaoPronta {
-        val corpo = buildJsonObject { put("type", "recovery"); put("email", email); put("token", codigo) }
-        val resp = executar(requisicao("auth/v1/verify").post(corpo.toString().toRequestBody(tipoJson)).build()) {
+    suspend fun redefinirSenhaComCodigo(usuario: String, codigo: String, senha: String) {
+        val corpo = buildJsonObject { put("usuario", usuario); put("codigo", codigo); put("senha", senha) }
+        executar(requisicao("functions/v1/redefinir-senha").post(corpo.toString().toRequestBody(tipoJson)).build()) {
             when (it) {
-                400, 401, 403, 404, 410, 422 -> ErroApi.Tipo.CODIGO_INVALIDO
+                400 -> ErroApi.Tipo.CODIGO_INVALIDO
+                422 -> ErroApi.Tipo.SERVIDOR // o código da falha ("senha_fraca") vem em ErroApi.codigo
                 429 -> ErroApi.Tipo.LIMITE
                 else -> null
             }
-        }
-        val token = decodificar(RespostaToken.serializer(), resp)
-        val fator = token.user?.factors?.firstOrNull { it.tipo == "totp" && it.status == "verified" }
-        return RecuperacaoPronta(token.paraSessao(), fator?.id)
-    }
-
-    /** Grava a senha nova com a sessão de recuperação e encerra as sessões de todos os aparelhos. Nada fica salvo no app. */
-    suspend fun trocarSenhaRecuperada(sessao: Sessao, novaSenha: String) {
-        val corpo = buildJsonObject { put("password", novaSenha) }
-        executar(requisicao("auth/v1/user").bearer(sessao.acesso).put(corpo.toString().toRequestBody(tipoJson)).build()) {
-            when (it) {
-                401 -> ErroApi.Tipo.SESSAO_EXPIRADA
-                else -> null
-            }
-        }
-        try {
-            executar(requisicao("auth/v1/logout", "scope" to "global").bearer(sessao.acesso).post("{}".toRequestBody(tipoJson)).build()) { null }
-        } catch (_: ErroApi) {
-            // A senha já mudou; se o encerramento global falhar, as sessões antigas continuam até expirar.
         }
     }
 
@@ -858,7 +831,7 @@ class SupabaseApi(
         private val NOME_RPC = Regex("^[a-z_]{3,40}$")
         private val CAMINHO_PAGINA = Regex("^/(?!/)[A-Za-z0-9/_.@~%-]{0,198}$")
         val CODIGOS_DO_BANCO = setOf(
-            "weak_password", "same_password",
+            "senha_fraca", "senha_invalida", "codigo_invalido", "weak_password", "same_password",
             "limite_acoes", "limite_comentarios", "limite_posts", "limite_denuncias", "janela_expirada", "post_nao_encontrado",
             "comentario_nao_encontrado", "texto_invalido", "comentario_vazio", "post_vazio", "alvo_nao_encontrado", "denuncia_propria",
             "imagens_invalidas", "mencoes_excesso", "limite_mencoes", "sem_permissao", "seguir_si_mesmo", "perfil_nao_encontrado",

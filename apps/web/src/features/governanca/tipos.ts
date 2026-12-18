@@ -32,7 +32,7 @@ export const ehAcaoMembro = (v: unknown): v is AcaoMembro => typeof v === "strin
 export const STATUS_MEMBRO: Record<string, string> = { ativo: "Ativo", suspenso: "Suspenso", desativado: "Desativado" };
 
 // Estado devolvido pelas Server Actions de governança (useActionState).
-export type EstadoAdmin = { erro?: string; ok?: string };
+export type EstadoAdmin = { erro?: string; ok?: string; codigo?: string };
 
 export type DenunciaAdmin = {
   id: string;

@@ -25,6 +25,8 @@ const ROTULO_ACAO: Record<string, string> = {
   manutencao_ativada: "Manutenção ativada",
   manutencao_desativada: "Manutenção desativada",
   ticket_atualizado: "Ticket atualizado",
+  troca_senha_liberada: "Troca de senha liberada pela administração",
+  senha_redefinida_por_codigo: "Senha redefinida com código",
 };
 
 export default async function Auditoria({ searchParams }: PageProps<"/admin/auditoria">) {

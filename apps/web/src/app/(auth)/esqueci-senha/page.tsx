@@ -8,7 +8,7 @@ export default function EsqueciSenha() {
   return (
     <>
       <h1 className={s.titulo}>Esqueceu sua senha?</h1>
-      <p className={s.texto}>Informe o e-mail da sua conta. Enviaremos um código de 6 dígitos para confirmar que ela é sua e você criar uma senha nova.</p>
+      <p className={s.texto}>Peça ao administrador do e-Stagram para liberar a troca da sua senha. Ele vai te passar um código de 6 dígitos, válido por 30 minutos e de uso único. Com ele, informe seu @usuário e crie a senha nova. Ao salvar, você sai de todos os aparelhos e entra de novo.</p>
       <FormEsqueci />
     </>
   );

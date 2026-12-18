@@ -73,72 +73,7 @@ class OfflineEAcessoTest {
         id = id, texto = "texto $id", criadoEm = "2026-12-16T10:00:00Z", autorId = "u-2", autorUsuario = "bia", autorNome = "Bia",
     )
 
-    // --- API: recuperar senha ---
-
-    @Test fun `recuperar senha envia so o e-mail e a chave publicavel`() = aguardar {
-        servidor.enqueue(MockResponse().setResponseCode(200).setBody("{}"))
-        api().recuperarSenha("a@b.co")
-        val req = servidor.takeRequest()
-        assertEquals("POST", req.method)
-        assertEquals("/auth/v1/recover", req.path)
-        assertEquals("chave", req.getHeader("apikey"))
-        assertNull(req.getHeader("Authorization"))
-        assertEquals("""{"email":"a@b.co"}""", req.body.readUtf8())
-    }
-
-    @Test fun `recuperar senha com limite do servidor vira LIMITE`() = aguardar {
-        servidor.enqueue(MockResponse().setResponseCode(429).setBody("{}"))
-        try { api().recuperarSenha("a@b.co"); throw AssertionError("deveria falhar") }
-        catch (e: ErroApi) { assertEquals(ErroApi.Tipo.LIMITE, e.tipo) }
-    }
-
-    // --- Sessão: esqueceu a senha ---
-
     private fun esperar(vm: SessaoViewModel, cond: (EstadoSessao) -> Boolean) = aguardar { vm.estado.first(cond) }
-
-    @Test fun `esqueceu a senha com e-mail invalido nao chama o servidor`() {
-        val vm = SessaoViewModel(api())
-        vm.abrirRecuperacao()
-        vm.pedirRecuperacao("isso nao e email")
-        val e = vm.estado.value as EstadoSessao.RecuperarSenha
-        assertEquals(Mensagens.EMAIL_INVALIDO, e.erro)
-        assertEquals(0, servidor.requestCount)
-    }
-
-    @Test fun `esqueceu a senha aceito mostra mensagem neutra`() {
-        servidor.enqueue(MockResponse().setResponseCode(200).setBody("{}"))
-        val vm = SessaoViewModel(api())
-        vm.pedirRecuperacao("  Ana@Exemplo.com ")
-        val e = esperar(vm) { it is EstadoSessao.RecuperarSenha && it.enviado } as EstadoSessao.RecuperarSenha
-        assertEquals("ana@exemplo.com", e.email)
-        assertTrue(Mensagens.RECUPERACAO_ENVIADA.startsWith("Se existir uma conta"))
-    }
-
-    @Test fun `falha do servidor nao revela se a conta existe`() {
-        servidor.enqueue(MockResponse().setResponseCode(500).setBody("""{"msg":"Error sending recovery email"}"""))
-        val vm = SessaoViewModel(api())
-        vm.pedirRecuperacao("ana@exemplo.com")
-        val e = esperar(vm) { it is EstadoSessao.RecuperarSenha && !it.ocupado } as EstadoSessao.RecuperarSenha
-        assertTrue(e.enviado)
-        assertNull(e.erro)
-    }
-
-    @Test fun `limite do servidor aparece como erro`() {
-        servidor.enqueue(MockResponse().setResponseCode(429).setBody("{}"))
-        val vm = SessaoViewModel(api())
-        vm.pedirRecuperacao("ana@exemplo.com")
-        val limite = esperar(vm) { it is EstadoSessao.RecuperarSenha && !it.ocupado } as EstadoSessao.RecuperarSenha
-        assertEquals(Mensagens.LIMITE, limite.erro)
-        assertFalse(limite.enviado)
-    }
-
-    @Test fun `falta de rede ao pedir recuperacao aparece como erro`() {
-        servidor.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AT_START))
-        val vm = SessaoViewModel(api())
-        vm.pedirRecuperacao("ana@exemplo.com")
-        val semRede = esperar(vm) { it is EstadoSessao.RecuperarSenha && !it.ocupado && it.erro == Mensagens.SEM_REDE } as EstadoSessao.RecuperarSenha
-        assertFalse(semRede.enviado)
-    }
 
     // --- Sessão: lembrar ---
 

@@ -499,3 +499,11 @@ Só `firebase-messaging` via BoM 35.3.0 (sem Analytics, para coletar o mínimo).
 - Residual (médio-baixo): 1 milhão de combinações protegidas só pelo limite do Supabase Auth por IP e pela validade do código (configurar OTP expiration = 900). Mitigação futura: limite por e-mail no banco (precisa de migration, a pedido do dono).
 - Residual: depende de SMTP próprio e do modelo "Reset Password" com `{{ .Token }}`.
 - Android (ticket 46): sessão de recuperação só em memória, sem gravar token; código e senha nunca em log; mensagens de erro fixas (sem texto do servidor); troca derruba todas as sessões; 2FA exigido via verificarMfa antes da troca.
+
+## Ticket 46 (versão final) — troca de senha liberada pelo admin
+- Controle de acesso: `senha_codigo` fechada (RLS sem política, sem grants); gerar código só admin com 2FA (aal2), motivo obrigatório, 20/hora, nunca para admin, para si mesmo ou conta não ativa; verificar/concluir só `service_role`. Testado como anônimo, membro, admin aal1/aal2, suspenso (teste SQL em transação revertida na produção, nada sobrou).
+- Código: 6 dígitos aleatórios do banco (`gen_random_bytes`), uso único, 30 min, só o hash (preso à pessoa) fica salvo, nunca em auditoria ou log; 5 erros bloqueiam; resposta única para usuário inexistente, sem código, errado, vencido ou bloqueado.
+- Risco residual (baixo): quem souber o @usuário de alguém com código ativo pode gastar as 5 tentativas e bloquear o código (o admin gera outro). Chance de acertar por adivinhação: 5 em 1 milhão por código.
+- Risco residual: o admin é o elo de confiança (engenharia social). O painel pede confirmar a identidade por outro meio e grava motivo na auditoria.
+- A função pública não tem limite por IP (só o limite por código); aceitável pelo teto de 5 tentativas por código.
+- Substitui o plano por e-mail (sem SMTP). Android: nada de sessão ou senha salvos; mensagens fixas.

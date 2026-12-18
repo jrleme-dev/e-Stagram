@@ -59,6 +59,7 @@ function erroAdmin(msg: string): string {
   if (msg.includes("acao_invalida")) return "Essa decisão não combina com a ação escolhida.";
   if (msg.includes("motivo_invalido")) return ERRO_MOTIVO;
   if (msg.includes("arquivos_pendentes")) return "Ainda há arquivos desta pessoa no armazenamento. Tente de novo.";
+  if (msg.includes("limite_acoes")) return "Muitos códigos gerados em pouco tempo. Aguarde um pouco.";
   if (msg.includes("sem_permissao")) return "Você não tem permissão para isso.";
   return "Não foi possível concluir agora. Tente de novo.";
 }
@@ -120,6 +121,21 @@ export async function moderarMembro(_: EstadoAdmin, fd: FormData): Promise<Estad
   revalidatePath("/admin/membros");
   revalidatePath("/admin/denuncias");
   return { ok: "Feito. A ação foi registrada na auditoria." };
+}
+
+// Libera a troca de senha de um membro: o banco gera o código de 6 dígitos (uso único, 30 min) e devolve uma vez só.
+// O código nunca é gravado em texto nem vai para a auditoria; o admin passa ao membro por um canal que ele confie.
+export async function liberarTrocaSenha(_: EstadoAdmin, fd: FormData): Promise<EstadoAdmin> {
+  await exigirMembro({ admin: true, proxima: "/admin/membros" });
+  const perfil = textoCampo(fd, "perfil", 60);
+  const motivo = motivoAdmin(fd);
+  if (!ehUuid(perfil)) return { erro: "Dados inválidos. Atualize a página." };
+  if (!motivo) return { erro: ERRO_MOTIVO };
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.rpc("admin_liberar_troca_senha", { p_perfil: perfil, p_motivo: motivo });
+  if (error) return { erro: erroAdmin(error.message) };
+  if (typeof data !== "string" || !/^[0-9]{6}$/.test(data)) return { erro: "Não foi possível gerar o código. Tente de novo." };
+  return { ok: "Código liberado e registrado na auditoria. Passe-o ao membro agora: vale 30 minutos e só uma vez.", codigo: data };
 }
 
 // Remove os arquivos do Storage pela API (o banco não apaga o arquivo físico) até a lista esvaziar.
