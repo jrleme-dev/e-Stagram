@@ -57,7 +57,10 @@ class MainActivity : ComponentActivity() {
         val api = (application as EstagramApp).api
         val app = application as EstagramApp
         lerConversa(intent)
-        setContent { EstagramTema { Raiz(api, app.boasVindas, app.acesso, app.cache, app.imagens, app.push, conversaPendente) { conversaPendente = null } } }
+        setContent {
+            var modoTema by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(app.tema.ler()) }
+            EstagramTema(modoTema, { modoTema = it; app.tema.salvar(it) }) { Raiz(api, app.boasVindas, app.acesso, app.cache, app.imagens, app.push, conversaPendente) { conversaPendente = null } }
+        }
     }
 
     override fun onNewIntent(intent: android.content.Intent) {

@@ -97,6 +97,17 @@ fun TelaInstants(modelo: InstantsViewModel, aoVoltar: () -> Unit) {
         return
     }
     BackHandler(onBack = aoVoltar)
+    // Abrir consome o Instant (visualização única): só chama o modelo depois da confirmação. Guarda só o id, nunca mídia.
+    var confirmarAbrir by rememberSaveable { mutableStateOf<String?>(null) }
+    confirmarAbrir?.let { id ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirmarAbrir = null },
+            title = { Text("Abrir uma vez?") },
+            text = { Text("Este Instant só pode ser visto uma vez. Depois de aberto, ele some para você.") },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { confirmarAbrir = null; modelo.abrir(id) }, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp)) { Text("Abrir agora") } },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmarAbrir = null }, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp)) { Text("Agora não") } },
+        )
+    }
     Box(Modifier.fillMaxSize().background(c.bgCanvas)) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(EstagramSpacing.s3.dp), verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s3.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -116,7 +127,7 @@ fun TelaInstants(modelo: InstantsViewModel, aoVoltar: () -> Unit) {
                 s.carregando && !s.carregouUmaVez -> CircularProgressIndicator()
                 s.erro != null -> Column { Text(s.erro!!, color = c.textSecondary); Button(onClick = modelo::atualizar) { Text("Tentar de novo") } }
                 s.recebidos.isEmpty() -> Text("Nenhum Instant novo.", color = c.textSecondary)
-                else -> s.recebidos.forEach { r -> ItemRecebido(r, s.abrindo) { modelo.abrir(r.id) } }
+                else -> s.recebidos.forEach { r -> ItemRecebido(r, s.abrindo) { confirmarAbrir = r.id } }
             }
             Text("Enviados por você", style = MaterialTheme.typography.titleMedium, color = c.textPrimary, modifier = Modifier.semantics { heading() })
             if (s.enviados.isEmpty() && s.carregouUmaVez) Text("Você não enviou Instants nas últimas 24 horas.", color = c.textSecondary)

@@ -17,7 +17,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -67,12 +71,12 @@ fun TelaConfiguracoes(modelo: ConfiguracoesViewModel, aoVoltar: () -> Unit) {
     val escolher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let { modelo.trocarFoto(it.toString()) } }
 
     Column(Modifier.fillMaxSize().background(c.bgCanvas).imePadding()) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = EstagramSpacing.s2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = EstagramSpacing.s2.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier.size(EstagramBrand.targetDp.dp).clickable(role = Role.Button, onClickLabel = "Voltar", onClick = aoVoltar),
                 contentAlignment = Alignment.Center,
             ) { Icon(Icones.Voltar, null, tint = c.textPrimary, modifier = Modifier.size(24.dp)) }
-            Text("Configurações", style = MaterialTheme.typography.titleMedium, color = c.textPrimary, modifier = Modifier.semantics { heading() })
+            Text("Preferências", style = MaterialTheme.typography.titleLarge, color = c.textPrimary, modifier = Modifier.semantics { heading() })
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             val p = s.perfil
@@ -94,6 +98,7 @@ fun TelaConfiguracoes(modelo: ConfiguracoesViewModel, aoVoltar: () -> Unit) {
                     ) {
                         val imagensApp = LocalImagens.current
                         androidx.compose.runtime.LaunchedEffect(s.foto, p.avatarPath) { imagensApp?.esquecerAvatar(p.id) }
+                        Grupo("Conta")
                         Secao("Foto de perfil")
                         Row(horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s3.dp), verticalAlignment = Alignment.CenterVertically) {
                             val bmp = remember(s.foto) { s.foto?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
@@ -148,12 +153,17 @@ fun TelaConfiguracoes(modelo: ConfiguracoesViewModel, aoVoltar: () -> Unit) {
                             }
                         }
 
+                        Grupo("Privacidade")
                         Secao("Avisos no aparelho")
                         ConfigPush()
 
                         Secao("Status online")
                         ConfigPresenca()
 
+                        Grupo("Aparência")
+                        SeletorTema()
+
+                        Grupo("Segurança")
                         Secao("Segurança e conta")
                         Text(
                             "Verificação em duas etapas (2FA), exportação e exclusão da conta ficam na versão web do e-Stagram.",
@@ -163,6 +173,37 @@ fun TelaConfiguracoes(modelo: ConfiguracoesViewModel, aoVoltar: () -> Unit) {
                 }
             }
             SnackbarHost(snack, Modifier.align(Alignment.BottomCenter))
+        }
+    }
+}
+
+/** Título de grupo (Conta, Privacidade, Aparência, Segurança): separa os blocos da lista longa. */
+@Composable
+private fun Grupo(titulo: String) {
+    val c = LocalCores.current
+    Column(Modifier.fillMaxWidth().padding(top = EstagramSpacing.s3.dp)) {
+        Box(Modifier.fillMaxWidth().size(width = 0.dp, height = 1.dp).background(c.borderSubtle))
+        Text(titulo, style = MaterialTheme.typography.titleMedium, color = c.actionLink, modifier = Modifier.padding(top = EstagramSpacing.s3.dp).semantics { heading() })
+    }
+}
+
+/** Tema manual: Sistema, Escuro ou Claro. A escolha fica só neste aparelho. */
+@Composable
+private fun SeletorTema() {
+    val c = LocalCores.current
+    val controle = LocalControleTema.current
+    Text("Tema", style = MaterialTheme.typography.titleSmall, color = c.textPrimary, modifier = Modifier.semantics { heading() })
+    Column(Modifier.fillMaxWidth().selectableGroup(), verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s1.dp)) {
+        ModoTema.entries.forEach { m ->
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = EstagramBrand.targetDp.dp).clip(RoundedCornerShape(EstagramRadius.md.dp))
+                    .selectable(selected = controle.modo == m, role = Role.RadioButton, onClick = { controle.alterar(m) }),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                androidx.compose.material3.RadioButton(selected = controle.modo == m, onClick = null)
+                Spacer(Modifier.width(EstagramSpacing.s2.dp))
+                Text(m.rotulo, color = c.textPrimary, style = MaterialTheme.typography.bodyMedium)
+            }
         }
     }
 }

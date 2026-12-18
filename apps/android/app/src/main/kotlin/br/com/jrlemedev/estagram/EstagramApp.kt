@@ -18,6 +18,8 @@ class EstagramApp : Application() {
         private set
     lateinit var boasVindas: BoasVindasPrefs
         private set
+    lateinit var tema: br.com.jrlemedev.estagram.ui.PreferenciaTema
+        private set
     lateinit var imagens: CarregadorImagens
         private set
     lateinit var acesso: PreferenciasAcesso
@@ -30,6 +32,7 @@ class EstagramApp : Application() {
     override fun onCreate() {
         super.onCreate()
         boasVindas = BoasVindasPrefs(this)
+        tema = br.com.jrlemedev.estagram.ui.PreferenciaTema(this)
         acesso = PreferenciasAcessoSp(this)
         cache = CacheSqlite(this, CifraKeystore())
         val http = OkHttpClient.Builder()

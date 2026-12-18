@@ -5,6 +5,7 @@ import br.com.jrlemedev.estagram.rede.SupabaseApi
 import br.com.jrlemedev.estagram.sessao.ArmazemEmMemoria
 import br.com.jrlemedev.estagram.sessao.Sessao
 import br.com.jrlemedev.estagram.ui.Destino
+import br.com.jrlemedev.estagram.ui.ModoTema
 import br.com.jrlemedev.estagram.ui.Icones
 import br.com.jrlemedev.estagram.ui.iniciais
 import kotlinx.coroutines.runBlocking
@@ -39,7 +40,16 @@ class LayoutEImagensTest {
     }
 
     @Test fun `cinco destinos na ordem do documento de UI`() {
-        assertEquals(listOf("Início", "Pessoas", "Publicar", "Notificações", "Perfil"), Destino.entries.map { it.rotulo })
+        // UI-UX Android v2.0: rótulo visível "Avisos"; o nome acessível continua "Notificações".
+        assertEquals(listOf("Início", "Pessoas", "Publicar", "Avisos", "Perfil"), Destino.entries.map { it.rotulo })
+        assertEquals(listOf("Início", "Pessoas", "Publicar", "Notificações", "Perfil"), Destino.entries.map { it.rotuloAcessivel })
+    }
+
+    @Test fun `modo de tema desconhecido volta para o sistema`() {
+        assertEquals(ModoTema.SISTEMA, ModoTema.de(null))
+        assertEquals(ModoTema.SISTEMA, ModoTema.de("roxo"))
+        assertEquals(ModoTema.ESCURO, ModoTema.de("escuro"))
+        assertEquals(ModoTema.CLARO, ModoTema.de("claro"))
     }
 
     @Test fun `todos os icones montam`() {

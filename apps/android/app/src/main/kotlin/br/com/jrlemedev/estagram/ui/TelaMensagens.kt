@@ -64,7 +64,7 @@ import java.time.Instant
 @Composable
 private fun TopoSimples(titulo: String, aoVoltar: () -> Unit, acoes: @Composable () -> Unit = {}) {
     val c = LocalCores.current
-    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = EstagramSpacing.s2.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = EstagramSpacing.s2.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier.size(EstagramBrand.targetDp.dp).clickable(role = Role.Button, onClickLabel = "Voltar", onClick = aoVoltar),
             contentAlignment = Alignment.Center,
@@ -129,7 +129,7 @@ private fun ItemConversa(conv: ConversaApp, agora: Instant, aoAbrir: () -> Unit)
     Row(
         Modifier.fillMaxWidth().background(c.bgSurface, forma)
             .clickable(role = Role.Button, onClickLabel = "Abrir conversa", onClick = aoAbrir)
-            .heightIn(min = EstagramBrand.targetDp.dp).padding(EstagramSpacing.s3.dp)
+            .heightIn(min = 76.dp).padding(EstagramSpacing.s3.dp)
             .semantics(mergeDescendants = true) {
                 contentDescription = (if (temNova) "${conv.naoLidas} não lidas. " else "") + nomeDe(conv) + ". " + previa + ". " + quando
             },
@@ -285,13 +285,15 @@ fun TelaConversa(modelo: ConversaViewModel, aoVoltar: () -> Unit, aoVerPerfil: (
 private fun Balao(m: MensagemApp, lidoAte: Long?, agoraS: Long, aoToque: () -> Unit) {
     val c = LocalCores.current
     val removida = m.removidaEm != null
-    val fundo = if (m.minha) c.actionPrimary else c.bgSurface
+    val fundo = if (m.minha) c.actionPrimary else c.bgRaised
     val corTexto = if (m.minha) c.actionOnPrimary else c.textPrimary
     val quando = Tempo.relativo(m.criadaEm, Instant.ofEpochSecond(agoraS))
     val visto = m.minha && !m.pendente && !removida && lidoAte != null && m.id <= lidoAte
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val limite = maxWidth * 0.82f
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (m.minha) Arrangement.End else Arrangement.Start) {
         Column(
-            Modifier.widthIn(max = 300.dp).background(fundo, RoundedCornerShape(EstagramRadius.md.dp))
+            Modifier.widthIn(max = limite).background(fundo, RoundedCornerShape(EstagramRadius.md.dp))
                 .clickable(role = Role.Button, onClickLabel = "Ações da mensagem", onClick = aoToque).padding(EstagramSpacing.s3.dp)
                 .semantics(mergeDescendants = true) {
                     contentDescription = (if (m.minha) "Você: " else "") + (if (removida) "mensagem apagada" else m.texto.orEmpty()) + ". " + quando + (if (visto) ". Visto" else "")
@@ -322,6 +324,7 @@ private fun Balao(m: MensagemApp, lidoAte: Long?, agoraS: Long, aoToque: () -> U
                 color = corTexto, style = MaterialTheme.typography.labelSmall,
             )
         }
+    }
     }
 }
 

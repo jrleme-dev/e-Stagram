@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -68,7 +69,7 @@ fun TelaListaSeguidores(titulo: String, modelo: ListaPessoasViewModel, aoAbrirPe
     val c = LocalCores.current
     BackHandler(onBack = aoVoltar)
     Column(Modifier.fillMaxSize().background(c.bgCanvas)) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = EstagramSpacing.s2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = EstagramSpacing.s2.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier.size(EstagramBrand.targetDp.dp).clickable(role = Role.Button, onClickLabel = "Voltar", onClick = aoVoltar),
                 contentAlignment = Alignment.Center,
@@ -113,7 +114,7 @@ private fun ItemPessoa(p: PessoaApp, aoAbrir: () -> Unit, aoSeguir: () -> Unit) 
     val c = LocalCores.current
     val forma = RoundedCornerShape(EstagramRadius.md.dp)
     Row(
-        Modifier.fillMaxWidth().background(c.bgSurface, forma).padding(EstagramSpacing.s3.dp),
+        Modifier.fillMaxWidth().heightIn(min = 72.dp).background(c.bgSurface, forma).border(1.dp, c.borderSubtle, forma).padding(EstagramSpacing.s3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
@@ -121,7 +122,7 @@ private fun ItemPessoa(p: PessoaApp, aoAbrir: () -> Unit, aoSeguir: () -> Unit) 
                 .clickable(role = Role.Button, onClickLabel = "Abrir o perfil de @${p.usuario}", onClick = aoAbrir),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            AvatarIniciais(p.nome, 40.dp, p.id)
+            AvatarIniciais(p.nome, 44.dp, p.id)
             Spacer(Modifier.width(EstagramSpacing.s3.dp))
             Column(Modifier.weight(1f)) {
                 Text(p.nome, style = MaterialTheme.typography.titleSmall, color = c.textPrimary, maxLines = 1)

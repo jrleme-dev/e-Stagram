@@ -11,7 +11,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -31,7 +34,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -55,16 +57,16 @@ fun iniciais(nome: String): String {
     return (a + b).uppercase()
 }
 
-/** Avatar: iniciais sobre o degradê da marca e, com `perfilId`, a foto de perfil por cima assim que carregar. Decorativo. */
+/** Avatar: iniciais sobre fundo tonal (sem degradê, V2) e, com `perfilId`, a foto de perfil por cima assim que carregar. Decorativo. */
 @Composable
-fun AvatarIniciais(nome: String, tamanho: Dp = 40.dp, perfilId: String? = null) {
+fun AvatarIniciais(nome: String, tamanho: Dp = 44.dp, perfilId: String? = null) {
     val c = LocalCores.current
     Box {
         Box(
-            Modifier.size(tamanho).clip(CircleShape).background(Brush.linearGradient(c.marca)).clearAndSetSemantics { },
+            Modifier.size(tamanho).clip(CircleShape).background(c.selection).clearAndSetSemantics { },
             contentAlignment = Alignment.Center,
         ) {
-            Text(iniciais(nome), color = c.actionOnPrimary, fontWeight = FontWeight.Bold, fontSize = (tamanho.value * 0.38f).sp)
+            Text(iniciais(nome), color = c.actionLink, fontWeight = FontWeight.Bold, fontSize = (tamanho.value * 0.34f).sp, letterSpacing = (-0.04).sp)
             val imagens = LocalImagens.current
             if (perfilId != null && imagens != null) {
                 val foto by androidx.compose.runtime.produceState<ImageBitmap?>(null, perfilId, imagens) { value = imagens.avatar(perfilId) }
@@ -79,7 +81,7 @@ fun AvatarIniciais(nome: String, tamanho: Dp = 40.dp, perfilId: String? = null) 
 /**
  * Grade de imagens do post (mesma regra da web): 1 inteira, na proporção dela; 2 lado a lado; 3 com a primeira alta; 4 em 2x2.
  * Nenhuma imagem é cortada: cada uma aparece inteira na sua célula (com fundo neutro nas sobras).
- * Sem a imagem carregada (ou sem rede), mostra um bloco neutro do degradê da marca.
+ * Sem a imagem carregada (ou sem rede), mostra um bloco neutro (superfície elevada).
  */
 @Composable
 fun GradeImagens(imagens: List<ImagemFeed>, bitmaps: List<ImageBitmap?>, aoAbrirImagem: ((Int) -> Unit)? = null, aoDuploToque: (() -> Unit)? = null) {
@@ -100,7 +102,7 @@ fun GradeImagens(imagens: List<ImagemFeed>, bitmaps: List<ImageBitmap?>, aoAbrir
             } else Modifier
             Image(bmp, rotulo, modifier.background(c.bgRaised).then(toque), contentScale = ContentScale.Fit)
         } else {
-            Box(modifier.background(Brush.linearGradient(c.marca)).alpha(0.35f).semantics { contentDescription = rotulo })
+            Box(modifier.background(c.bgRaised).semantics { contentDescription = rotulo })
         }
     }
     // Uma imagem só: o quadro segue a proporção real dela (entre 0,5 e 2,4, para não ficar gigante nem uma faixa fina).
@@ -130,86 +132,153 @@ fun GradeImagens(imagens: List<ImagemFeed>, bitmaps: List<ImageBitmap?>, aoAbrir
     }
 }
 
-/** Caixa "O que você quer compartilhar?" no topo do feed. Abre a tela de publicar. */
+/**
+ * Composer compacto do topo do feed (v2.0): avatar 44, campo tonal com borda discreta e três atalhos (foto, galeria, enquete).
+ * Tudo abre a tela de publicar; quem escolhe câmera, imagens ou enquete lá é a pessoa.
+ */
 @Composable
 fun CaixaCompartilhar(nome: String, aoAbrir: () -> Unit) {
     val c = LocalCores.current
-    Row(
-        Modifier.fillMaxWidth().background(c.bgSurface, RoundedCornerShape(EstagramRadius.md.dp)).padding(EstagramSpacing.s3.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(EstagramRadius.lg.dp)).background(c.bgSurface)
+            .border(1.dp, c.borderSubtle, RoundedCornerShape(EstagramRadius.lg.dp)).padding(EstagramSpacing.s3.dp),
+        verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp),
     ) {
-        AvatarIniciais(nome, 40.dp)
-        Spacer(Modifier.width(EstagramSpacing.s3.dp))
-        Row(
-            Modifier.weight(1f).heightIn(min = EstagramBrand.targetDp.dp)
-                .border(1.5.dp, Brush.linearGradient(c.bordaDegrade), RoundedCornerShape(EstagramRadius.sm.dp))
-                .clip(RoundedCornerShape(EstagramRadius.sm.dp))
-                .clickable(role = Role.Button, onClickLabel = "Escrever uma publicação", onClick = aoAbrir)
-                .padding(horizontal = EstagramSpacing.s3.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text("O que você quer compartilhar?", color = c.textMuted, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-            Icon(Icones.Imagem, null, tint = c.textSecondary, modifier = Modifier.size(22.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AvatarIniciais(nome, 44.dp)
+            Spacer(Modifier.width(EstagramSpacing.s3.dp))
+            Row(
+                Modifier.weight(1f).heightIn(min = EstagramBrand.targetDp.dp)
+                    .clip(RoundedCornerShape(EstagramRadius.lg.dp)).background(c.bgRaised)
+                    .border(1.dp, c.borderSubtle, RoundedCornerShape(EstagramRadius.lg.dp))
+                    .clickable(role = Role.Button, onClickLabel = "Escrever uma publicação", onClick = aoAbrir)
+                    .padding(horizontal = EstagramSpacing.s3.dp, vertical = EstagramSpacing.s2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) { Text("O que você quer compartilhar?", color = c.textMuted, style = MaterialTheme.typography.bodyMedium) }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            AtalhoComposer("Câmera", Icones.Camera, aoAbrir)
+            AtalhoComposer("Galeria", Icones.Imagem, aoAbrir)
+            AtalhoComposer("Enquete", Icones.Enquete, aoAbrir)
         }
     }
 }
 
-enum class Destino(val rotulo: String, val icone: ImageVector) {
-    INICIO("Início", Icones.Inicio),
-    PESSOAS("Pessoas", Icones.Pessoas),
-    PUBLICAR("Publicar", Icones.Mais),
-    NOTIFICACOES("Notificações", Icones.Sino),
-    PERFIL("Perfil", Icones.Pessoa),
+@Composable
+private fun AtalhoComposer(texto: String, icone: ImageVector, aoClicar: () -> Unit) {
+    val c = LocalCores.current
+    Row(
+        Modifier.heightIn(min = EstagramBrand.targetDp.dp).clip(RoundedCornerShape(EstagramRadius.md.dp))
+            .clickable(role = Role.Button, onClickLabel = "Escrever uma publicação com $texto".lowercase(), onClick = aoClicar)
+            .padding(horizontal = EstagramSpacing.s2.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(icone, null, tint = c.textSecondary, modifier = Modifier.size(20.dp))
+        Text(texto, color = c.textSecondary, style = MaterialTheme.typography.labelLarge)
+    }
 }
 
-/** Barra inferior com os cinco destinos (docs/design/UI-UX-v1.0.md): Publicar é o botão de ação em destaque. */
+/** Selo de contagem (teto visual 99+); a descrição acessível vem do item que o contém. */
 @Composable
-fun BarraInferior(atual: Destino, naoLidas: Int = 0, aoEscolher: (Destino) -> Unit) {
+fun SeloContagem(n: Int, modifier: Modifier = Modifier) {
+    if (n <= 0) return
     val c = LocalCores.current
-    Column(Modifier.fillMaxWidth().background(c.bgSurface)) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(c.borderSubtle))
-        Row(Modifier.fillMaxWidth().navigationBarsPadding().height(64.dp), verticalAlignment = Alignment.CenterVertically) {
-            Destino.entries.forEach { d ->
-                val ativo = d == atual
-                Column(
-                    Modifier.weight(1f).fillMaxSize()
-                        .selectable(selected = ativo, role = Role.Tab, onClick = { aoEscolher(d) })
-                        .then(
-                            if (d == Destino.NOTIFICACOES && naoLidas > 0) {
-                                Modifier.semantics { contentDescription = "${d.rotulo}, $naoLidas ${if (naoLidas == 1) "não lida" else "não lidas"}" }
-                            } else Modifier,
-                        ),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    if (d == Destino.PUBLICAR) {
-                        Box(
-                            Modifier.size(44.dp).background(c.actionPrimary, RoundedCornerShape(EstagramRadius.md.dp))
-                                .semantics { contentDescription = d.rotulo },
-                            contentAlignment = Alignment.Center,
-                        ) { Icon(d.icone, null, tint = c.actionOnPrimary, modifier = Modifier.size(24.dp)) }
-                    } else {
-                        val cor = if (ativo) c.actionLink else c.textSecondary
-                        Box {
-                            Icon(d.icone, null, tint = cor, modifier = Modifier.size(24.dp))
-                            if (d == Destino.NOTIFICACOES && naoLidas > 0) {
-                                Box(
-                                    Modifier.align(Alignment.TopEnd).size(10.dp).background(c.actionPrimary, androidx.compose.foundation.shape.CircleShape),
-                                )
-                            }
-                        }
-                        Text(d.rotulo, color = cor, fontSize = 11.sp, fontWeight = if (ativo) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
-                    }
+    Box(
+        modifier.heightIn(min = 16.dp).widthIn(min = 16.dp).clip(CircleShape).background(c.selection).border(1.dp, c.borderControl, CircleShape)
+            .padding(horizontal = 4.dp).clearAndSetSemantics { },
+        contentAlignment = Alignment.Center,
+    ) { Text(if (n > 99) "99+" else n.toString(), color = c.actionLink, fontSize = 10.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
+}
+
+/** Botão de ícone com área de toque de 48 dp (ícone de 24). */
+@Composable
+fun BotaoIcone(icone: ImageVector, descricao: String, modifier: Modifier = Modifier, selo: Int = 0, aoClicar: () -> Unit) {
+    val c = LocalCores.current
+    Box(
+        modifier.size(EstagramBrand.targetDp.dp).clip(CircleShape)
+            .clickable(role = Role.Button, onClickLabel = descricao, onClick = aoClicar)
+            .semantics(mergeDescendants = true) { contentDescription = descricao },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box {
+            Icon(icone, null, tint = c.textSecondary, modifier = Modifier.size(24.dp))
+            if (selo > 0) SeloContagem(selo, Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-6).dp))
+        }
+    }
+}
+
+enum class Destino(val rotulo: String, val rotuloAcessivel: String, val icone: ImageVector) {
+    INICIO("Início", "Início", Icones.Inicio),
+    PESSOAS("Pessoas", "Pessoas", Icones.Pessoas),
+    PUBLICAR("Publicar", "Publicar", Icones.Mais),
+    NOTIFICACOES("Avisos", "Notificações", Icones.Sino),
+    PERFIL("Perfil", "Perfil", Icones.Pessoa),
+}
+
+/** Um destino da navegação: indicador em cápsula 52×32 (Publicar: botão 44×36), rótulo sempre visível, alvo ≥ 48 dp. */
+@Composable
+private fun ItemNavegacao(d: Destino, ativo: Boolean, naoLidas: Int, modifier: Modifier, aoEscolher: (Destino) -> Unit) {
+    val c = LocalCores.current
+    val cor by androidx.compose.animation.animateColorAsState(if (ativo) c.actionLink else c.textSecondary, androidx.compose.animation.core.tween(180), label = "cor-destino")
+    val fundo by androidx.compose.animation.animateColorAsState(if (ativo) c.selection else androidx.compose.ui.graphics.Color.Transparent, androidx.compose.animation.core.tween(180), label = "indicador")
+    val descricao = if (d == Destino.NOTIFICACOES && naoLidas > 0) "${d.rotuloAcessivel}, $naoLidas ${if (naoLidas == 1) "não lida" else "não lidas"}" else d.rotuloAcessivel
+    Column(
+        modifier.heightIn(min = 64.dp).clip(RoundedCornerShape(EstagramRadius.md.dp))
+            .selectable(selected = ativo, role = Role.Tab, onClick = { aoEscolher(d) })
+            .semantics(mergeDescendants = true) { contentDescription = descricao },
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+    ) {
+        if (d == Destino.PUBLICAR) {
+            Box(Modifier.size(width = 44.dp, height = 36.dp).background(c.actionPrimary, RoundedCornerShape(13.dp)), contentAlignment = Alignment.Center) {
+                Icon(d.icone, null, tint = c.actionOnPrimary, modifier = Modifier.size(24.dp))
+            }
+        } else {
+            Box(Modifier.size(width = 52.dp, height = 32.dp).background(fundo, CircleShape), contentAlignment = Alignment.Center) {
+                Box {
+                    Icon(d.icone, null, tint = cor, modifier = Modifier.size(24.dp))
+                    if (d == Destino.NOTIFICACOES) SeloContagem(naoLidas, Modifier.align(Alignment.TopEnd).offset(x = 10.dp, y = (-6).dp))
                 }
             }
         }
+        Spacer(Modifier.height(3.dp))
+        Text(d.rotulo, color = if (d == Destino.PUBLICAR) c.textSecondary else cor, style = MaterialTheme.typography.labelSmall, fontWeight = if (ativo) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+    }
+}
+
+/**
+ * Barra inferior (compacto): cinco destinos, 76 dp + inset de navegação (v2.0). Publicar é o botão de ação central.
+ * O inset de gestos é aplicado aqui uma única vez (quem a usa não deve repeti-lo ao redor dela).
+ */
+@Composable
+fun BarraInferior(atual: Destino, naoLidas: Int = 0, aoEscolher: (Destino) -> Unit) {
+    val c = LocalCores.current
+    Column(Modifier.fillMaxWidth().background(c.bgSurface).semantics { contentDescription = "Navegação principal" }) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(c.borderSubtle))
+        Row(Modifier.fillMaxWidth().navigationBarsPadding().height(76.dp).padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            Destino.entries.forEach { d -> ItemNavegacao(d, d == atual, naoLidas, Modifier.weight(1f), aoEscolher) }
+        }
+    }
+}
+
+/** Trilho lateral (largura de janela ≥ 600 dp): mesmos destinos, 80 dp de largura, itens com altura ≥ 64 dp. */
+@Composable
+fun TrilhoLateral(atual: Destino, naoLidas: Int = 0, aoEscolher: (Destino) -> Unit) {
+    val c = LocalCores.current
+    Row(Modifier.fillMaxHeight().background(c.bgSurface).semantics { contentDescription = "Navegação principal" }) {
+        Column(
+            Modifier.width(80.dp).fillMaxHeight().padding(horizontal = 6.dp, vertical = EstagramSpacing.s3.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Destino.entries.forEach { d -> ItemNavegacao(d, d == atual, naoLidas, Modifier.fillMaxWidth(), aoEscolher) }
+        }
+        Box(Modifier.fillMaxHeight().width(1.dp).background(c.borderSubtle))
     }
 }
 
 /** Botão que mostra um indicador de carregamento (e um texto de andamento) enquanto a ação roda; fica desabilitado nesse tempo. */
 @Composable
 fun BotaoCarregando(texto: String, textoOcupado: String, carregando: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true, aoClicar: () -> Unit) {
-    androidx.compose.material3.Button(onClick = aoClicar, enabled = enabled && !carregando, modifier = modifier) {
+    androidx.compose.material3.Button(onClick = aoClicar, enabled = enabled && !carregando, modifier = modifier.heightIn(min = EstagramBrand.targetDp.dp), shape = RoundedCornerShape(EstagramRadius.md.dp)) {
         if (carregando) {
             androidx.compose.material3.CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = LocalCores.current.actionOnPrimary)
             Spacer(Modifier.width(EstagramSpacing.s2.dp))

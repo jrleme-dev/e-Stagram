@@ -72,7 +72,7 @@ fun TelaPost(post: PostFeed, feed: FeedViewModel, modelo: PostViewModel, imagens
     val agora = Instant.now()
 
     Column(Modifier.fillMaxSize().background(c.bgCanvas).imePadding()) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = EstagramSpacing.s2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = EstagramSpacing.s2.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier.size(EstagramBrand.targetDp.dp).clickable(role = Role.Button, onClickLabel = "Voltar ao feed", onClick = aoVoltar),
                 contentAlignment = Alignment.Center,

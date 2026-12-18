@@ -1,5 +1,19 @@
 package br.com.jrlemedev.estagram.ui
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import br.com.jrlemedev.estagram.design.EstagramRadius
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -188,110 +202,113 @@ private fun ConteudoPrincipal(
         janelas()
         return
     }
-    Column(Modifier.fillMaxSize().background(c.bgCanvas).safeDrawingPadding()) {
-        TopoApp(perfil, estadoInstants.pendentes, { instantsAberto = true }, { configAberta = true }, { avisoAberto = true }, { avisosAbertos = true }, if (perfil.admin) ({ adminAberto = "" }) else null, aoVerBoasVindas, aoSair)
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            when (destino) {
-                Destino.INICIO -> TelaFeed(feed, perfil.nome, imagens, acoes) { destino = Destino.PUBLICAR }
-                Destino.PERFIL -> TelaPerfil(
-                    modelos.perfil(perfil.usuario, 0), feed, imagens, acoes,
-                    aoLista = { tipo, p -> listaAberta = "${tipo.valorApi}|${p.perfil.id}|${p.perfil.usuario}" },
-                    aoVoltar = null,
-                    rodape = { RodapePerfil({ configAberta = true }, aoVerBoasVindas, aoSair) },
+    // Um só dono dos insets: topo e laterais aqui; o inset de navegação fica na barra inferior (ou no trilho). Com o teclado aberto,
+    // a barra some e o conteúdo sobe junto (imePadding), para o botão de enviar nunca ficar escondido.
+    val tecladoAberto = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    BoxWithConstraints(Modifier.fillMaxSize().background(c.bgCanvas)) {
+        val larguraJanela = maxWidth
+        val usaTrilho = larguraJanela >= 600.dp
+        val naoLidasNotif = estadoNotif.naoLidas
+        val bordas = WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+        Row(Modifier.fillMaxSize().windowInsetsPadding(bordas)) {
+            if (usaTrilho) TrilhoLateral(destino, naoLidasNotif) { destino = it }
+            Column(Modifier.weight(1f).fillMaxHeight().then(if (tecladoAberto) Modifier.imePadding() else Modifier)) {
+                TopoApp(
+                    perfil, estadoInstants.pendentes, estadoConversas?.naoLidas ?: 0, conversasVm != null,
+                    { instantsAberto = true }, { mensagensAberto = "" },
+                    { configAberta = true }, { avisoAberto = true }, { avisosAbertos = true },
+                    if (perfil.admin) ({ adminAberto = "" }) else null, aoVerBoasVindas, aoSair,
                 )
-                Destino.PESSOAS -> TelaPessoas(modelos.lista(OrigemPessoas.Diretorio, 0), ::abrirPerfil)
-                Destino.PUBLICAR -> TelaPublicar(modelos.publicar()) {
-                    feed.atualizar(); feed.avisar("Publicado!"); destino = Destino.INICIO
-                }
-                Destino.NOTIFICACOES -> TelaNotificacoes(notif) { d ->
-                    when (d) {
-                        is DestinoNotificacao.Perfil -> abrirPerfil(d.usuario)
-                        is DestinoNotificacao.Post -> feed.abrirPostPorId(d.postId) { postAberto = it }
-                        DestinoNotificacao.Instants -> instantsAberto = true
-                        is DestinoNotificacao.Administracao -> if (perfil.admin) adminAberto = d.usuario
-                        DestinoNotificacao.Nenhum -> Unit
+                // Em janelas médias o conteúdo fica centralizado, com no máximo 680 dp de largura.
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                    Box(Modifier.fillMaxHeight().widthIn(max = if (usaTrilho) 680.dp else Dp.Unspecified).fillMaxWidth()) {
+                        when (destino) {
+                            Destino.INICIO -> TelaFeed(feed, perfil.nome, imagens, acoes) { destino = Destino.PUBLICAR }
+                            Destino.PERFIL -> TelaPerfil(
+                                modelos.perfil(perfil.usuario, 0), feed, imagens, acoes,
+                                aoLista = { tipo, p -> listaAberta = "${tipo.valorApi}|${p.perfil.id}|${p.perfil.usuario}" },
+                                aoVoltar = null,
+                                rodape = { RodapePerfil({ configAberta = true }, aoVerBoasVindas, aoSair) },
+                            )
+                            Destino.PESSOAS -> TelaPessoas(modelos.lista(OrigemPessoas.Diretorio, 0), ::abrirPerfil)
+                            Destino.PUBLICAR -> TelaPublicar(modelos.publicar()) {
+                                feed.atualizar(); feed.avisar("Publicado!"); destino = Destino.INICIO
+                            }
+                            Destino.NOTIFICACOES -> TelaNotificacoes(notif) { d ->
+                                when (d) {
+                                    is DestinoNotificacao.Perfil -> abrirPerfil(d.usuario)
+                                    is DestinoNotificacao.Post -> feed.abrirPostPorId(d.postId) { postAberto = it }
+                                    DestinoNotificacao.Instants -> instantsAberto = true
+                                    is DestinoNotificacao.Administracao -> if (perfil.admin) adminAberto = d.usuario
+                                    DestinoNotificacao.Nenhum -> Unit
+                                }
+                            }
+                        }
                     }
                 }
-            }
-            // Botão flutuante de sugestão ou problema (fora da tela de publicar, para não cobrir o botão de enviar).
-            if (destino != Destino.PUBLICAR) {
-                Column(Modifier.align(Alignment.BottomEnd).padding(EstagramSpacing.s3.dp), verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp), horizontalAlignment = Alignment.End) {
-                    if (conversasVm != null) BotaoFlutuanteConversas(estadoConversas?.naoLidas ?: 0) { mensagensAberto = "" }
-                    BotaoFlutuanteAviso { avisoAberto = true }
-                }
+                SnackbarHost(snack)
+                if (!usaTrilho && !tecladoAberto) BarraInferior(destino, naoLidasNotif) { destino = it }
             }
         }
-        SnackbarHost(snack)
-        BarraInferior(destino, estadoNotif.naoLidas) { destino = it }
     }
     janelas()
 }
 
 @Composable
-private fun TopoApp(perfil: PerfilApp, instantsPendentes: Int, aoInstants: () -> Unit, aoConfig: () -> Unit, aoAviso: () -> Unit, aoMeusAvisos: () -> Unit, aoAdmin: (() -> Unit)?, aoAjuda: () -> Unit, aoSair: () -> Unit) {
+private fun TopoApp(
+    perfil: PerfilApp, instantsPendentes: Int, conversasNaoLidas: Int, temConversas: Boolean,
+    aoInstants: () -> Unit, aoConversas: () -> Unit, aoConfig: () -> Unit, aoAviso: () -> Unit, aoMeusAvisos: () -> Unit,
+    aoAdmin: (() -> Unit)?, aoAjuda: () -> Unit, aoSair: () -> Unit,
+) {
     val c = LocalCores.current
     var aberto by remember { mutableStateOf(false) }
-    Row(
-        Modifier.fillMaxWidth().height(56.dp).padding(horizontal = EstagramSpacing.s4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.weight(1f)) { LogoCompleto(32.dp) }
-        Box(
-            Modifier.size(EstagramBrand.targetDp.dp).clickable(
-                role = Role.Button,
-                onClickLabel = if (instantsPendentes > 0) "Abrir Instants, $instantsPendentes para ver" else "Abrir Instants",
-                onClick = aoInstants,
-            ),
-            contentAlignment = Alignment.Center,
+    Column(Modifier.fillMaxWidth().background(c.bgSurface)) {
+        Row(
+            Modifier.fillMaxWidth().height(64.dp).padding(horizontal = EstagramSpacing.s3.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
+            Box(Modifier.weight(1f).padding(start = EstagramSpacing.s1.dp)) { LogoCompleto(32.dp) }
+            BotaoIcone(
+                Icones.Camera,
+                if (instantsPendentes > 0) "Instants, ${if (instantsPendentes > 99) "mais de 99" else instantsPendentes} ${if (instantsPendentes == 1) "não vista" else "não vistas"}" else "Instants",
+                selo = instantsPendentes, aoClicar = aoInstants,
+            )
+            if (temConversas) BotaoIcone(
+                Icones.Chat,
+                if (conversasNaoLidas > 0) "Conversas, ${if (conversasNaoLidas > 99) "mais de 99" else conversasNaoLidas} ${if (conversasNaoLidas == 1) "não lida" else "não lidas"}" else "Conversas",
+                selo = conversasNaoLidas, aoClicar = aoConversas,
+            )
             Box {
-                Icon(Icones.Camera, null, tint = c.textPrimary, modifier = Modifier.size(24.dp))
-                if (instantsPendentes > 0) Box(Modifier.align(Alignment.TopEnd).size(10.dp).background(c.actionPrimary, androidx.compose.foundation.shape.CircleShape))
+                Box(
+                    Modifier.size(EstagramBrand.targetDp.dp)
+                        .clickable(role = Role.Button, onClickLabel = "Abrir o menu da conta de @${perfil.usuario}") { aberto = true },
+                    contentAlignment = Alignment.Center,
+                ) { AvatarIniciais(perfil.nome, 36.dp, perfil.id) }
+                DropdownMenu(expanded = aberto, onDismissRequest = { aberto = false }, containerColor = c.bgRaised, shape = RoundedCornerShape(EstagramRadius.md.dp)) {
+                    DropdownMenuItem(text = { Text("@${perfil.usuario}", color = c.textSecondary) }, onClick = { aberto = false }, enabled = false)
+                    ItemMenu("Preferências", Icones.Pessoa) { aberto = false; aoConfig() }
+                    ItemMenu("Sugestões e problemas", Icones.Info) { aberto = false; aoAviso() }
+                    ItemMenu("Meus avisos", Icones.Info) { aberto = false; aoMeusAvisos() }
+                    ItemMenu("Ajuda", Icones.Info) { aberto = false; aoAjuda() }
+                    // O servidor continua sendo quem decide; aqui só não mostramos a quem não é admin.
+                    if (aoAdmin != null) ItemMenu("Administração", Icones.Escudo) { aberto = false; aoAdmin() }
+                    ItemMenu("Desconectar", Icones.Sair) { aberto = false; aoSair() }
+                }
             }
         }
-        Box {
-            Box(
-                Modifier.size(EstagramBrand.targetDp.dp)
-                    .clickable(role = Role.Button, onClickLabel = "Abrir o menu da conta de @${perfil.usuario}") { aberto = true },
-                contentAlignment = Alignment.Center,
-            ) { AvatarIniciais(perfil.nome, 36.dp, perfil.id) }
-            DropdownMenu(expanded = aberto, onDismissRequest = { aberto = false }, containerColor = c.bgSurface) {
-                DropdownMenuItem(
-                    text = { Text("@${perfil.usuario}", color = c.textSecondary) }, onClick = { aberto = false }, enabled = false,
-                )
-                DropdownMenuItem(
-                    text = { Text("Configurações", color = c.textPrimary) },
-                    leadingIcon = { Icon(Icones.Pessoa, null, tint = c.textSecondary) },
-                    onClick = { aberto = false; aoConfig() },
-                )
-                DropdownMenuItem(
-                    text = { Text("Enviar sugestão ou problema", color = c.textPrimary) },
-                    leadingIcon = { Icon(Icones.Info, null, tint = c.textSecondary) },
-                    onClick = { aberto = false; aoAviso() },
-                )
-                DropdownMenuItem(
-                    text = { Text("Meus avisos", color = c.textPrimary) },
-                    leadingIcon = { Icon(Icones.Info, null, tint = c.textSecondary) },
-                    onClick = { aberto = false; aoMeusAvisos() },
-                )
-                if (aoAdmin != null) DropdownMenuItem(
-                    text = { Text("Administração", color = c.textPrimary) },
-                    leadingIcon = { Icon(Icones.Escudo, null, tint = c.textSecondary) },
-                    onClick = { aberto = false; aoAdmin() },
-                )
-                DropdownMenuItem(
-                    text = { Text("Ajuda", color = c.textPrimary) },
-                    leadingIcon = { Icon(Icones.Info, null, tint = c.textSecondary) },
-                    onClick = { aberto = false; aoAjuda() },
-                )
-                DropdownMenuItem(
-                    text = { Text("Desconectar", color = c.textPrimary) },
-                    leadingIcon = { Icon(Icones.Sair, null, tint = c.textSecondary) },
-                    onClick = { aberto = false; aoSair() },
-                )
-            }
-        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(c.borderSubtle))
     }
+}
+
+@Composable
+private fun ItemMenu(texto: String, icone: androidx.compose.ui.graphics.vector.ImageVector, aoClicar: () -> Unit) {
+    val c = LocalCores.current
+    DropdownMenuItem(
+        text = { Text(texto, color = c.textPrimary, style = MaterialTheme.typography.bodyMedium) },
+        leadingIcon = { Icon(icone, null, tint = c.textSecondary) },
+        modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp),
+        onClick = aoClicar,
+    )
 }
 
 @Composable

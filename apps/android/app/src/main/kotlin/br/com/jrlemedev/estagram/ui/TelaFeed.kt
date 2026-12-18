@@ -8,6 +8,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.heading
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.border
 import androidx.compose.ui.semantics.Role
 import br.com.jrlemedev.estagram.design.EstagramBrand
 import androidx.compose.foundation.layout.Arrangement
@@ -68,13 +72,25 @@ fun TelaFeed(modelo: FeedViewModel, nome: String, imagens: CarregadorImagens, ac
     var puxando by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(aba.carregando) { if (!aba.carregando) puxando = false }
     Column(Modifier.fillMaxSize().background(c.bgCanvas)) {
-        PrimaryTabRow(selectedTabIndex = AbaFeed.entries.indexOf(estado.aba), containerColor = c.bgCanvas, contentColor = c.actionLink) {
-            AbaFeed.entries.forEach { a ->
-                Tab(
-                    selected = estado.aba == a, onClick = { modelo.trocarAba(a) },
-                    text = { Text(a.rotulo) },
-                    selectedContentColor = c.textPrimary, unselectedContentColor = c.textSecondary,
-                )
+        Text(
+            "Início", style = MaterialTheme.typography.headlineMedium, color = c.textPrimary,
+            modifier = Modifier.padding(start = EstagramSpacing.s4.dp, end = EstagramSpacing.s4.dp, top = EstagramSpacing.s3.dp).semantics { heading() },
+        )
+        // Abas segmentadas (Geral / Seguindo), 48 dp de altura, estado também por texto e semântica de aba.
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = EstagramSpacing.s3.dp, vertical = EstagramSpacing.s3.dp)
+                .clip(RoundedCornerShape(EstagramRadius.lg.dp)).background(c.bgRaised).border(1.dp, c.borderSubtle, RoundedCornerShape(EstagramRadius.lg.dp))
+                .padding(4.dp).selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            listOf(AbaFeed.GERAL, AbaFeed.SEGUINDO).filter { it in AbaFeed.entries }.forEach { a ->
+                val ativa = estado.aba == a
+                Box(
+                    Modifier.weight(1f).heightIn(min = EstagramBrand.targetDp.dp).clip(RoundedCornerShape(EstagramRadius.md.dp))
+                        .background(if (ativa) c.selection else androidx.compose.ui.graphics.Color.Transparent)
+                        .selectable(selected = ativa, role = Role.Tab, onClick = { modelo.trocarAba(a) }),
+                    contentAlignment = Alignment.Center,
+                ) { Text(a.rotulo, color = if (ativa) c.actionLink else c.textSecondary, style = MaterialTheme.typography.labelLarge) }
             }
         }
         if (aba.offline) AvisoOffline(aba.salvoEmMs, aba.carregando, modelo::atualizar)
@@ -172,17 +188,17 @@ fun CartaoPost(p: PostFeed, agora: Instant, imagens: CarregadorImagens, acoes: A
     val bitmaps by produceState<List<ImageBitmap?>>(List(caminhos.size) { null }, caminhos) {
         if (caminhos.isNotEmpty()) value = imagens.carregar(caminhos, larguraMaxPx = 1080)
     }
-    val forma = RoundedCornerShape(EstagramRadius.md.dp)
+    val forma = RoundedCornerShape(EstagramRadius.lg.dp)
     var ampliada by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<Int?>(null) }
     ampliada?.let { ImagemAmpliada(p.imagens, bitmaps, it) { ampliada = null } }
     Column(
-        Modifier.fillMaxWidth().background(c.bgSurface, forma).clip(forma)
+        Modifier.fillMaxWidth().background(c.bgSurface, forma).border(1.dp, c.borderSubtle, forma).clip(forma)
             .then(if (abrirAoToque) Modifier.clickable(role = Role.Button, onClickLabel = "Abrir o post e os comentários") { acoes.aoAbrir(p) } else Modifier)
-            .padding(EstagramSpacing.s3.dp),
-        verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s3.dp),
+            .padding(EstagramSpacing.s4.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(verticalAlignment = Alignment.Top) {
-            AvatarIniciais(p.autorNome, 40.dp, p.autorId)
+            AvatarIniciais(p.autorNome, 44.dp, p.autorId)
             Spacer(Modifier.width(EstagramSpacing.s3.dp))
             Column(Modifier.weight(1f)) {
                 // Nome, @usuário e tempo na mesma linha (como na prancha); o cargo vai embaixo e o menu de três pontos à direita.

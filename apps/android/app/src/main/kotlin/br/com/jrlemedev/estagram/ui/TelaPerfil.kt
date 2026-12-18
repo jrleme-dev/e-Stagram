@@ -78,7 +78,7 @@ fun TelaPerfil(
 
     Column(Modifier.fillMaxSize().background(c.bgCanvas)) {
         if (aoVoltar != null) {
-            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = EstagramSpacing.s2.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = EstagramSpacing.s2.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier.size(EstagramBrand.targetDp.dp).clickable(role = Role.Button, onClickLabel = "Voltar", onClick = aoVoltar),
                     contentAlignment = Alignment.Center,
