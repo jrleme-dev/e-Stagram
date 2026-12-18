@@ -20,6 +20,7 @@ function bloco(tema) {
   }
   const brilhos = t.backdrop[tema].map(([pos, cor]) => `radial-gradient(ellipse 65% 60% at ${pos}, ${cor} 0%, transparent 100%)`);
   linhas.push(`  --bg-backdrop: ${brilhos.join(", ")};`);
+  linhas.push(`  --scrim: ${t.scrim[tema]};`);
   linhas.push(`  --border-gradient: linear-gradient(135deg, ${t.borderGradient[tema].join(", ")});`);
   linhas.push(`  color-scheme: ${tema};`);
   return linhas.join("\n");
@@ -38,6 +39,7 @@ t.space.forEach((v, i) => comuns.push(`  --space-${i + 1}: ${px(v)};`));
 for (const [nome, v] of Object.entries(t.radius)) comuns.push(`  --radius-${nome}: ${px(v)};`);
 comuns.push(`  --target-size: ${px(t.target.web)};`);
 for (const [nome, v] of Object.entries(t.motion)) comuns.push(`  --motion-${nome}: ${v}ms;`);
+comuns.push(`  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);`);
 
 const css = `/* GERADO por scripts/build.mjs a partir de tokens.json. Não edite. */
 :root {

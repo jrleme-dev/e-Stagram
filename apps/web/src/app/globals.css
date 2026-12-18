@@ -13,15 +13,13 @@ html {
 
 html {
   background: var(--bg-canvas);
+  scrollbar-gutter: stable;
 }
 
 body {
   margin: 0;
-  /* Fundo de página: base bg.canvas + brilhos nos cantos (token --bg-backdrop). Superfícies continuam opacas. */
+  /* V2: fundo sólido e liso em toda a área de leitura (sem brilho nem textura). */
   background-color: var(--bg-canvas);
-  background-image: var(--bg-backdrop);
-  background-attachment: fixed;
-  background-repeat: no-repeat;
   color: var(--text-primary);
   font-family: var(--font-family);
   font-size: var(--text-body-size);
@@ -29,6 +27,7 @@ body {
   font-weight: var(--text-body-weight);
   -webkit-font-smoothing: antialiased;
   min-height: 100dvh;
+  min-width: 0;
 }
 
 h1, h2, h3, h4, p, figure, ul, ol { margin: 0; }
@@ -38,10 +37,11 @@ img, svg { display: block; max-width: 100%; }
 button, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: not-allowed; }
+button, a, input, textarea, select, summary { -webkit-tap-highlight-color: transparent; }
 
 :focus-visible {
   outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
 .sr-only {

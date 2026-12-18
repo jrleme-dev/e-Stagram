@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { Card, EmptyState, ErrorState } from "@/components/ui";
+import { NovoAviso } from "@/features/feedback/NovoAviso";
 import s from "@/features/feedback/feedback.module.css";
 import { ROTULO_STATUS, ROTULO_TIPO, type MeuTicket } from "@/features/feedback/tipos";
 import { quandoAbsoluto } from "@/features/feed/tempo";
 import { exigirMembro } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 
-export const metadata: Metadata = { title: "Meus avisos" };
+export const metadata: Metadata = { title: "Sugestões e problemas" };
 
 export default async function MeusAvisos() {
   await exigirMembro({ proxima: "/sugestoes" });
@@ -15,9 +16,10 @@ export default async function MeusAvisos() {
   const lista = (data ?? []) as MeuTicket[];
   return (
     <Card>
-      <h1 style={{ fontSize: "var(--text-heading-lg-size)", lineHeight: "var(--text-heading-lg-line)", fontWeight: 700, marginBottom: "var(--space-4)" }}>
-        Meus avisos
-      </h1>
+      <div className={s.cabeca}>
+        <h1 style={{ fontSize: "var(--text-heading-xl-size)", lineHeight: "var(--text-heading-xl-line)", fontWeight: 750, margin: 0 }}>Sugestões e problemas</h1>
+        <NovoAviso />
+      </div>
       {error ? (
         <ErrorState titulo="Não foi possível carregar seus avisos" />
       ) : lista.length === 0 ? (

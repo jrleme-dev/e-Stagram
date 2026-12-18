@@ -18,9 +18,8 @@
 
 /* ---------- Conversa ---------- */
 .conversa { display: grid; grid-template-rows: auto 1fr auto; gap: var(--space-3); min-height: 60vh; }
-/* Topo fixo logo abaixo da barra do app (56px; 64px a partir de 768px), para o nome e as opções não sumirem com muitas mensagens. */
-.cabeca { position: sticky; top: 56px; z-index: 10; background: var(--bg-canvas); display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--border-subtle); }
-@media (min-width: 768px) { .cabeca { top: 64px; } }
+/* Topo fixo logo abaixo da barra do app (--topo: 60px; 72px a partir de 768px), para o nome e as opções não sumirem com muitas mensagens. */
+.cabeca { position: sticky; top: var(--topo, 60px); z-index: 10; background: var(--bg-canvas); display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--border-subtle); }
 .cabeca a { color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: var(--space-3); min-height: var(--target-size); min-width: 0; }
 .cabecaNome { font-weight: 700; overflow-wrap: anywhere; }
 .espaco { flex: 1; }
@@ -34,11 +33,12 @@
 .acoesMsg { display: flex; gap: var(--space-1); flex-wrap: wrap; margin-top: var(--space-1); }
 .linkAcao { background: none; border: 0; padding: var(--space-1) var(--space-2); min-height: 32px; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; font-size: var(--text-caption-size); }
 .linkAcao:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.rodape { display: grid; gap: var(--space-2); position: sticky; bottom: 0; background: var(--bg-canvas); padding-top: var(--space-2); }
+.rodape { display: grid; gap: var(--space-2); position: sticky; bottom: calc(var(--barra, 68px) + env(safe-area-inset-bottom)); background: var(--bg-canvas); padding-top: var(--space-2); }
 .respondendo { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); background: var(--bg-raised); border-radius: var(--radius-md); padding: var(--space-2) var(--space-3); font-size: var(--text-body-sm-size); }
 .campo { display: flex; gap: var(--space-2); align-items: flex-end; }
 .entrada { flex: 1; min-width: 0; min-height: var(--target-size); max-height: 8rem; resize: vertical; padding: var(--space-2) var(--space-3); border: 1px solid var(--border-control); border-radius: var(--radius-md); background: var(--bg-surface); color: var(--text-primary); font: inherit; }
 .entrada:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+@media (min-width: 768px) { .rodape { bottom: 0; } }
 .contador { color: var(--text-secondary); font-size: var(--text-caption-size); text-align: right; }
 .contador[data-alerta] { color: var(--status-error); }
 .aviso { background: var(--bg-raised); border-radius: var(--radius-md); padding: var(--space-3); color: var(--text-secondary); }
@@ -49,24 +49,17 @@
 .topLink { position: relative; display: inline-grid; place-items: center; width: var(--target-size); height: var(--target-size); border-radius: var(--radius-full); color: var(--text-secondary); }
 .topLink:hover { background: var(--bg-raised); }
 
-/* Botão flutuante: fica acima do botão de sugestão (mesmo canto). */
-.fabConversas {
-  position: fixed;
-  right: var(--space-4);
-  bottom: calc(64px + env(safe-area-inset-bottom) + var(--space-3) + var(--target-size) + var(--space-3));
-  z-index: 20;
-  min-height: var(--target-size); min-width: var(--target-size);
-  display: inline-flex; align-items: center; gap: var(--space-2);
-  padding: 0 var(--space-4);
-  border: 1px solid var(--border-control); border-radius: var(--radius-full);
-  background: var(--bg-raised); color: var(--text-primary);
-  font: inherit; font-weight: 600; text-decoration: none;
-}
-.fabConversas:hover { background: var(--bg-surface); }
-.fabConversas:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.fabRotulo { display: none; }
-.fabBadge { position: absolute; top: -6px; right: -6px; }
+/* ---------- Painel duplo (v2.0 DM-01/02) ---------- */
+.painelDuplo { display: grid; gap: var(--space-4); min-width: 0; }
+.colunaLista { display: grid; gap: var(--space-3); align-content: start; min-width: 0; }
+.colunaConversa { min-width: 0; }
+.painelDuplo[data-aberta] .colunaLista { display: none; }
+.painelDuplo:not([data-aberta]) .colunaConversa { display: none; }
 @media (min-width: 768px) {
-  .fabConversas { bottom: calc(var(--space-6) + var(--target-size) + var(--space-3)); right: var(--space-6); }
-  .fabRotulo { display: inline; }
+  .painelDuplo { grid-template-columns: 290px minmax(0, 1fr); gap: var(--space-5); align-items: start; }
+  .painelDuplo[data-aberta] .colunaLista, .painelDuplo:not([data-aberta]) .colunaConversa { display: grid; }
+  .colunaLista { position: sticky; top: calc(var(--topo, 72px) + var(--space-6)); max-height: calc(100dvh - var(--topo, 72px) - var(--space-8)); overflow-y: auto; }
+  .selecione { min-height: 50vh; display: grid; align-items: center; }
 }
+.selecione { display: none; }
+@media (min-width: 768px) { .selecione { display: grid; } }

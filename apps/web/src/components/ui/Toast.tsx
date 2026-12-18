@@ -8,7 +8,7 @@ type Ctx = { avisar: (mensagem: string) => void };
 const ToastCtx = createContext<Ctx>({ avisar: () => {} });
 export const useToast = () => useContext(ToastCtx);
 
-// Região aria-live polida: cada aviso é anunciado uma vez. Some sozinho após 5 s.
+// Região aria-live polida: cada aviso é anunciado uma vez. Some sozinho após 3,6 s (spec V2 §4.3); erros importantes ficam inline no formulário.
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [itens, setItens] = useState<Array<{ id: number; texto: string }>>([]);
   const prox = useRef(0);
@@ -16,7 +16,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const avisar = useCallback((texto: string) => {
     const id = prox.current++;
     setItens((l) => [...l.slice(-2), { id, texto }]);
-    setTimeout(() => setItens((l) => l.filter((x) => x.id !== id)), 5000);
+    setTimeout(() => setItens((l) => l.filter((x) => x.id !== id)), 3600);
   }, []);
 
   return (

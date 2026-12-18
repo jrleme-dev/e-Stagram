@@ -8,6 +8,8 @@ import { useNaoLidas } from "./ContadorNaoLidas";
 import type { NotificacaoView } from "./tipos";
 import s from "./notificacoes.module.css";
 
+const GRUPOS = ["Hoje", "Ontem", "Esta semana", "Anteriores"] as const;
+
 type Props = { iniciais: NotificacaoView[]; proximo: string | null };
 
 export function ListaNotificacoes({ iniciais, proximo }: Props) {
@@ -61,25 +63,34 @@ export function ListaNotificacoes({ iniciais, proximo }: Props) {
         <Button variant="secondary" onClick={() => void marcar()} loading={marcando} disabled={!temNaoLida}>Marcar tudo como lido</Button>
         <p role="alert" className={erroMarcar ? s.erro : "sr-only"}>{erroMarcar ? "Não foi possível marcar agora. Tente de novo." : ""}</p>
       </div>
-      <ul className={s.lista}>
-        {itens.map((i) => {
-          const conteudo = (
-            <>
-              <span className={s.ponto} aria-hidden="true" data-nova={!i.lida || undefined} />
-              <span className={s.texto}>
-                <span className={s.frase}>{i.frase}{!i.lida ? <span className="sr-only"> (não lida)</span> : null}</span>
-                {i.trecho ? <span className={s.trecho}>{i.trecho}</span> : null}
-                <time className={s.quando} title={i.quandoAbsoluto}>{i.quando}</time>
-              </span>
-            </>
-          );
-          return (
-            <li key={i.id} className={s.item} data-nova={!i.lida || undefined}>
-              {i.href ? <Link href={i.href} className={s.link}>{conteudo}</Link> : <div className={s.link}>{conteudo}</div>}
-            </li>
-          );
-        })}
-      </ul>
+      {GRUPOS.map((g) => {
+        const doGrupo = itens.filter((i) => i.grupo === g);
+        if (doGrupo.length === 0) return null;
+        return (
+          <section key={g} aria-label={g} className={s.grupo}>
+            <h2 className={s.grupoTitulo}>{g}</h2>
+            <ul className={s.lista}>
+              {doGrupo.map((i) => {
+                const conteudo = (
+                  <>
+                    <span className={s.ponto} aria-hidden="true" data-nova={!i.lida || undefined} />
+                    <span className={s.texto}>
+                      <span className={s.frase}>{i.frase}{!i.lida ? <span className="sr-only"> (não lida)</span> : null}</span>
+                      {i.trecho ? <span className={s.trecho}>{i.trecho}</span> : null}
+                      <time className={s.quando} title={i.quandoAbsoluto}>{i.quando}</time>
+                    </span>
+                  </>
+                );
+                return (
+                  <li key={i.id} className={s.item} data-nova={!i.lida || undefined}>
+                    {i.href ? <Link href={i.href} className={s.link}>{conteudo}</Link> : <div className={s.link}>{conteudo}</div>}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        );
+      })}
       {falhou ? <ErrorState titulo="Não foi possível carregar mais" acao={<Button variant="secondary" onClick={() => void mais()}>Tentar de novo</Button>} /> : null}
       {cursor && !falhou ? (
         <div className={s.mais}>

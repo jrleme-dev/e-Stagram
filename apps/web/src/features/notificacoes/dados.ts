@@ -1,6 +1,6 @@
 import "server-only";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
-import { quandoAbsoluto, quandoRelativo } from "@/features/feed/tempo";
+import { grupoDeTempo, quandoAbsoluto, quandoRelativo } from "@/features/feed/tempo";
 import { codificarTempo, decodificarTempo } from "@/features/interacoes/cursor";
 import { emojiDaReacao, rotuloDaReacao } from "@/features/instants/tipos";
 import { TAMANHO_NOTIFICACOES, type NotificacaoView, type PaginaNotificacoes } from "./tipos";
@@ -23,7 +23,7 @@ type Linha = {
 function montar(l: Linha, agora: Date): NotificacaoView {
   // Mostra nome e @usuário de quem agiu. Sem ator (conta apagada ou anonimizada), diz isso em vez de "Alguém".
   const nome = l.ator_nome ? (l.ator_usuario ? `${l.ator_nome} (@${l.ator_usuario})` : l.ator_nome) : "Uma conta removida";
-  const base = { id: l.id, lida: l.lida, quando: quandoRelativo(l.criado_em, agora), quandoAbsoluto: quandoAbsoluto(l.criado_em), ator: l.ator_nome ?? undefined };
+  const base = { id: l.id, lida: l.lida, grupo: grupoDeTempo(l.criado_em, agora), quando: quandoRelativo(l.criado_em, agora), quandoAbsoluto: quandoAbsoluto(l.criado_em), ator: l.ator_nome ?? undefined };
   switch (l.tipo) {
     case "seguidor":
       return { ...base, frase: `${nome} começou a seguir você`, href: l.ator_usuario ? `/u/${l.ator_usuario}` : undefined };

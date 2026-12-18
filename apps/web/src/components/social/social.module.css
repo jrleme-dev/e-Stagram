@@ -1,33 +1,16 @@
 .post { display: grid; gap: var(--space-3); }
-.postHead { display: flex; gap: var(--space-3); align-items: flex-start; }
+@media (min-width: 768px) { .post { gap: var(--space-4); } }
+.postHead { display: flex; gap: 14px; align-items: flex-start; }
 .postWho { min-width: 0; }
 .postName { overflow-wrap: anywhere; }
 .postUsuario { color: var(--text-secondary); font-size: var(--text-body-sm-size); }
 .muted { color: var(--text-secondary); }
 .caption { font-size: var(--text-caption-size); line-height: var(--text-caption-line); color: var(--text-secondary); }
 .postBody {
-  position: relative;
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
+  font-size: var(--text-post-size);
+  line-height: var(--text-post-line);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-/* Borda em degradê sem preenchimento: a máscara deixa só o anel de 1,5 px; o interior fica transparente. */
-.postBody::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  padding: 1.5px;
-  border-radius: inherit;
-  background: var(--border-gradient);
-  -webkit-mask: linear-gradient(Canvas 0 0) content-box, linear-gradient(Canvas 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(Canvas 0 0) content-box exclude, linear-gradient(Canvas 0 0);
-  pointer-events: none;
-}
-@media (forced-colors: active) {
-  .postBody { border: 1px solid CanvasText; }
-  .postBody::before { display: none; }
 }
 
 .grid { position: relative; display: grid; gap: 4px; border-radius: var(--radius-md); overflow: hidden; aspect-ratio: 16 / 10; max-height: 480px; }
@@ -120,7 +103,7 @@ a.action:focus-visible, button.action:focus-visible { outline: 2px solid var(--f
 .seletorBotao { min-height: var(--target-size); min-width: 28px; padding: 0 var(--space-1); background: transparent; border: 0; border-radius: var(--radius-full); color: var(--text-secondary); cursor: pointer; }
 .seletorBotao:hover:not(:disabled) { background: var(--bg-raised); color: var(--text-primary); }
 .seletorBotao:focus-visible, .reacaoOpcao:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.seletor { position: absolute; z-index: 5; bottom: calc(100% + var(--space-1)); left: 0; display: flex; gap: var(--space-1); padding: var(--space-1) var(--space-2); background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-full); box-shadow: 0 4px 16px rgb(0 0 0 / 0.18); }
+.seletor { position: absolute; z-index: 5; bottom: calc(100% + var(--space-1)); left: 0; display: flex; gap: var(--space-1); padding: var(--space-1) var(--space-2); background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-full); box-shadow: var(--elevation-2); }
 .reacaoOpcao { min-width: var(--target-size); min-height: var(--target-size); font-size: 24px; line-height: 1; background: transparent; border: 0; border-radius: var(--radius-full); cursor: pointer; transition: transform 0.12s; }
 .reacaoOpcao:hover { transform: scale(1.2); background: var(--bg-raised); }
 .reacaoOpcao[aria-pressed="true"] { background: var(--bg-raised); }

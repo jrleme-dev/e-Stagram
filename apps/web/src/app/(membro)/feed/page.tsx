@@ -5,12 +5,16 @@ import { FeedLista } from "@/features/feed/FeedLista";
 import { abaValida, COOKIE_ABA, type AbaFeed } from "@/features/feed/tipos";
 import { ErrorState } from "@/components/ui";
 import { CartaoInstants } from "@/features/instants/CartaoInstants";
+import { ChamadaPublicar } from "@/features/feed/ChamadaPublicar";
+import { exigirMembro } from "@/lib/sessao";
+import sf from "@/features/feed/feed.module.css";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 
 export const metadata: Metadata = { title: "Início" };
 
 // Aba: ?tab= manda; senão a última usada neste aparelho (cookie); senão "geral" (primeiro acesso).
 export default async function FeedPage({ searchParams }: PageProps<"/feed">) {
+  const eu = await exigirMembro({ proxima: "/feed" });
   const sp = await searchParams;
   const daUrl = Array.isArray(sp.tab) ? sp.tab[0] : sp.tab;
   const lembrada = (await cookies()).get(COOKIE_ABA)?.value;
@@ -26,7 +30,9 @@ export default async function FeedPage({ searchParams }: PageProps<"/feed">) {
   if (!uid) return <ErrorState titulo="Não foi possível carregar o feed" texto="Atualize a página em instantes." />;
   return (
     <>
-      <CartaoInstants />
+      <ChamadaPublicar nome={eu.nome} usuario={eu.usuario} />
+      {/* No desktop (≥1200) o cartão vive no aside; aqui só no mobile e no tablet. */}
+      <CartaoInstants className={sf.soAteDesktop} />
       <FeedLista key={`${aba}-${desde}`} aba={aba} iniciais={pagina.posts} proximo={pagina.proximo} desde={desde} uid={uid} />
     </>
   );

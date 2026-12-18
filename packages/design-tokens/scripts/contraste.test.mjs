@@ -13,11 +13,17 @@ const PARES = [
   ["text.muted", "bg.canvas", 4.5],
   ["text.muted", "bg.surface", 4.5],
   ["text.muted", "bg.raised", 4.5],
+  ["text.primary", "selection", 4.5],
+  ["text.secondary", "selection", 4.5],
+  ["action.link", "selection", 4.5],
   ["action.onPrimary", "action.primary", 4.5],
   ["action.onPrimary", "action.hover", 4.5],
   ["action.link", "bg.canvas", 4.5],
   ["action.link", "bg.surface", 4.5],
   ["action.link", "bg.raised", 4.5],
+  ["accent.info", "bg.canvas", 4.5],
+  ["status.warning", "bg.raised", 4.5],
+  ["status.success", "bg.raised", 4.5],
   ["accent.info", "bg.surface", 4.5],
   ["status.success", "bg.surface", 4.5],
   ["status.warning", "bg.surface", 4.5],
@@ -71,11 +77,23 @@ for (const tema of ["light", "dark"]) {
   }
 }
 
-test("valores citados na especificação (cores sólidas)", () => {
-  const r1 = contraste("#FFFFFF", "#7C3AED");
-  const r2 = contraste("#475569", "#F5F6FA");
-  const r3 = contraste("#C4B5FD", "#22283B"); // par histórico da spec (não é mais o raised do tema escuro)
-  assert.ok(Math.abs(r1 - 5.7) < 0.05, `branco/#7C3AED = ${r1.toFixed(2)}`);
-  assert.ok(Math.abs(r2 - 7.02) < 0.05, `#475569/#F5F6FA = ${r2.toFixed(2)}`);
-  assert.ok(Math.abs(r3 - 7.93) < 0.05, `#C4B5FD/#22283B = ${r3.toFixed(2)}`);
+test("valores citados no documento V2 (UI-UX-v2.0.md §4.1)", () => {
+  const casos = [
+    ["dark", "text.primary", "bg.surface", 15.86],
+    ["light", "text.primary", "bg.surface", 17.35],
+    ["dark", "text.secondary", "bg.surface", 9.12],
+    ["light", "text.secondary", "bg.surface", 6.91],
+    ["dark", "text.muted", "bg.raised", 6.33],
+    ["light", "text.muted", "bg.raised", 5.22],
+    ["dark", "border.control", "bg.raised", 3.81],
+    ["light", "border.control", "bg.raised", 3.58],
+    ["dark", "focus.ring", "bg.surface", 9.27],
+    ["light", "focus.ring", "bg.surface", 7.76],
+  ];
+  for (const [tema, fg, bg, esperado] of casos) {
+    const r = contraste(t.color[fg][tema], t.color[bg][tema]);
+    assert.ok(Math.abs(r - esperado) < 0.06, `${tema} ${fg}/${bg} = ${r.toFixed(2)} (documento: ${esperado})`);
+  }
+  const branco = contraste("#FFFFFF", t.color["action.primary"].dark);
+  assert.ok(Math.abs(branco - 6.03) < 0.06, `branco/CTA = ${branco.toFixed(2)}`);
 });

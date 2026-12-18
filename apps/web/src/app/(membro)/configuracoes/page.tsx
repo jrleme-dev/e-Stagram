@@ -30,51 +30,72 @@ export default async function ConfiguracoesPage() {
   const mostrarPresenca = mostrar !== false;
   const msgConfig = await buscarConfiguracao().catch(() => ({ confirmarLeitura: true, bloqueados: [] }));
   return (
-    <Card>
-      <h1 style={{ fontSize: "var(--text-heading-lg-size)", lineHeight: "var(--text-heading-lg-line)", fontWeight: 700, marginBottom: "var(--space-4)" }}>
-        Preferências
-      </h1>
-      <div className={c.lista}>
-        <SecaoExpansivel titulo="Foto de perfil">
-          <FotoPerfil nome={perfil?.nome ?? eu.nome} usuario={perfil?.usuario ?? eu.usuario} temFoto={Boolean(perfil?.avatar_path)} />
-        </SecaoExpansivel>
-        <SecaoExpansivel titulo="Perfil">
-          <FormPerfil nome={perfil?.nome ?? eu.nome} usuario={perfil?.usuario ?? eu.usuario} bio={perfil?.bio ?? ""} cargo={perfil?.cargo ?? ""} setor={perfil?.setor ?? ""} />
-        </SecaoExpansivel>
-        <SecaoExpansivel titulo="Notificações no aparelho">
-          <PushConfig />
-        </SecaoExpansivel>
-        <SecaoExpansivel titulo="Verificação em duas etapas">
-          <SecaoMfa ativa={(fatores?.totp?.length ?? 0) > 0} admin={eu.papel === "admin"} />
-        </SecaoExpansivel>
-        <SecaoExpansivel titulo="Status online">
-          <ConfigPresenca inicial={mostrarPresenca} />
-        </SecaoExpansivel>
-        <SecaoExpansivel titulo="Conversas e bloqueios">
-          <ConfigMensagens confirmarLeitura={msgConfig.confirmarLeitura} bloqueados={msgConfig.bloqueados} />
-        </SecaoExpansivel>
-        <SecaoExpansivel titulo="Aparência">
-          <ThemeSelect />
-        </SecaoExpansivel>
-        <SecaoExpansivel titulo="Aplicativo">
-          <InstalarApp />
-        </SecaoExpansivel>
-        <div className={c.acaoItem}>
-          <BotaoSair className={c.acaoBotao} />
+    <>
+      <h1 className={c.paginaTitulo}>Preferências</h1>
+      <Card>
+        <h2 className={c.blocoTitulo}>Conta</h2>
+        <div className={c.lista}>
+          <SecaoExpansivel titulo="Foto de perfil">
+            <FotoPerfil nome={perfil?.nome ?? eu.nome} usuario={perfil?.usuario ?? eu.usuario} temFoto={Boolean(perfil?.avatar_path)} />
+          </SecaoExpansivel>
+          <SecaoExpansivel titulo="Perfil">
+            <FormPerfil nome={perfil?.nome ?? eu.nome} usuario={perfil?.usuario ?? eu.usuario} bio={perfil?.bio ?? ""} cargo={perfil?.cargo ?? ""} setor={perfil?.setor ?? ""} />
+          </SecaoExpansivel>
         </div>
-        <SecaoExpansivel titulo="Excluir minha conta" perigo>
-          <div className={s.zona}>
-            {eu.papel === "admin" ? (
-              <p>Contas de administrador não são excluídas por aqui. Se precisar, fale com o operador do e-Stagram.</p>
-            ) : (
-              <>
-                <p>Apaga agora e de uma vez a sua conta, seus posts, comentários, curtidas, seguidores e arquivos. Não dá para desfazer.</p>
-                <div><ExcluirConta /></div>
-              </>
-            )}
+      </Card>
+      <Card>
+        <h2 className={c.blocoTitulo}>Privacidade e notificações</h2>
+        <div className={c.lista}>
+          <SecaoExpansivel titulo="Notificações no aparelho">
+            <PushConfig />
+          </SecaoExpansivel>
+          <SecaoExpansivel titulo="Status online">
+            <ConfigPresenca inicial={mostrarPresenca} />
+          </SecaoExpansivel>
+          <SecaoExpansivel titulo="Conversas e bloqueios">
+            <ConfigMensagens confirmarLeitura={msgConfig.confirmarLeitura} bloqueados={msgConfig.bloqueados} />
+          </SecaoExpansivel>
+        </div>
+      </Card>
+      <Card>
+        <h2 className={c.blocoTitulo}>Aparência e aplicativo</h2>
+        <div className={c.lista}>
+          <SecaoExpansivel titulo="Aparência">
+            <ThemeSelect />
+          </SecaoExpansivel>
+          <SecaoExpansivel titulo="Aplicativo">
+            <InstalarApp />
+          </SecaoExpansivel>
+        </div>
+      </Card>
+      <Card>
+        <h2 className={c.blocoTitulo}>Segurança</h2>
+        <div className={c.lista}>
+          <SecaoExpansivel titulo="Verificação em duas etapas">
+            <SecaoMfa ativa={(fatores?.totp?.length ?? 0) > 0} admin={eu.papel === "admin"} />
+          </SecaoExpansivel>
+          <div className={c.acaoItem}>
+            <BotaoSair className={c.acaoBotao} />
           </div>
-        </SecaoExpansivel>
-      </div>
-    </Card>
+        </div>
+      </Card>
+      <Card className={c.zonaPerigo}>
+        <h2 className={c.blocoTitulo}>Zona de perigo</h2>
+        <div className={c.lista}>
+          <SecaoExpansivel titulo="Excluir minha conta" perigo>
+            <div className={s.zona}>
+              {eu.papel === "admin" ? (
+                <p>Contas de administrador não são excluídas por aqui. Se precisar, fale com o operador do e-Stagram.</p>
+              ) : (
+                <>
+                  <p>Apaga agora e de uma vez a sua conta, seus posts, comentários, curtidas, seguidores e arquivos. Não dá para desfazer.</p>
+                  <div><ExcluirConta /></div>
+                </>
+              )}
+            </div>
+          </SecaoExpansivel>
+        </div>
+      </Card>
+    </>
   );
 }

@@ -2,14 +2,14 @@
 
 import { usePathname } from "next/navigation";
 import { useState, useTransition } from "react";
-import Link from "next/link";
 import { Button, Dialog, IconFlag, Input, Textarea, useToast } from "@/components/ui";
 import { abrirTicket } from "./acoes";
 import { DESCRICAO_MAX, TITULO_MAX, TIPOS_TICKET, type TipoTicket } from "./tipos";
 import s from "./feedback.module.css";
 
-// Botão flutuante: abre um diálogo para enviar sugestão ou avisar de um problema. Só guarda o caminho da página (sem query).
-export function BotaoFeedback() {
+// Botão "Novo aviso" da página /sugestoes: abre um diálogo para enviar sugestão ou avisar de um problema (v2.0: sem botão flutuante).
+// Só guarda o caminho da página (sem query).
+export function NovoAviso() {
   const caminho = usePathname();
   const { avisar } = useToast();
   const [aberto, setAberto] = useState(false);
@@ -32,11 +32,7 @@ export function BotaoFeedback() {
 
   return (
     <>
-      <button type="button" className={s.fab} onClick={() => setAberto(true)} aria-haspopup="dialog">
-        <IconFlag size={20} />
-        <span className={s.rotulo}>Sugestão ou problema</span>
-        <span className="sr-only">Enviar sugestão ou avisar de um problema</span>
-      </button>
+      <Button onClick={() => setAberto(true)} aria-haspopup="dialog"><IconFlag size={20} /> Novo aviso</Button>
       <Dialog
         aberto={aberto}
         onFechar={fechar}
@@ -64,7 +60,7 @@ export function BotaoFeedback() {
           rows={5}
         />
         {erro ? <p className={s.erro} role="alert">{erro}</p> : null}
-        <p className={s.meta}>Não escreva senhas nem dados pessoais. <Link href="/sugestoes" onClick={fechar}>Ver meus avisos</Link></p>
+        <p className={s.meta}>Não escreva senhas nem dados pessoais.</p>
       </Dialog>
     </>
   );

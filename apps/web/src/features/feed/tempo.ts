@@ -22,3 +22,18 @@ export function quandoRelativo(iso: string, agora: Date = new Date()): string {
     new Intl.DateTimeFormat("en", { year: "numeric", timeZone: FUSO }).format(agora);
   return new Intl.DateTimeFormat("pt-BR", mesmoAno ? { day: "numeric", month: "short", timeZone: FUSO } : { day: "numeric", month: "short", year: "numeric", timeZone: FUSO }).format(d);
 }
+
+// Agrupamento das notificações (v2.0 NOT-01): dias de calendário no fuso de São Paulo.
+export type GrupoTempo = "Hoje" | "Ontem" | "Esta semana" | "Anteriores";
+export function grupoDeTempo(iso: string, agora: Date = new Date()): GrupoTempo {
+  const dia = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: FUSO }).format(d);
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "Anteriores";
+  const a = Date.parse(dia(agora));
+  const b = Date.parse(dia(d));
+  const dias = Math.round((a - b) / 86_400_000);
+  if (dias <= 0) return "Hoje";
+  if (dias === 1) return "Ontem";
+  if (dias < 7) return "Esta semana";
+  return "Anteriores";
+}

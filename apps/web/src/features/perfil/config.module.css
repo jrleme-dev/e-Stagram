@@ -26,7 +26,7 @@
 .resumo::-webkit-details-marker { display: none; }
 .resumo:hover .tituloItem { color: var(--action-link); }
 .resumo:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-md); }
-.tituloItem { margin: 0; font-size: var(--text-heading-md-size); font-weight: 600; }
+.tituloItem { margin: 0; font-size: var(--text-title-size); line-height: var(--text-title-line); font-weight: 650; }
 .item[data-perigo] .tituloItem { color: var(--status-error); }
 .seta { flex: none; color: var(--text-secondary); transition: transform 150ms ease; }
 .item[open] > .resumo > .seta { transform: rotate(180deg); }
@@ -44,3 +44,8 @@
 .acaoBotao:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-md); }
 
 .fotoBotoes { display: flex; gap: var(--space-2); }
+
+.paginaTitulo { margin: 0; font-size: var(--text-heading-xl-size); line-height: var(--text-heading-xl-line); font-weight: 750; }
+@media (max-width: 767px) { .paginaTitulo { font-size: var(--text-heading-lg-size); line-height: var(--text-heading-lg-line); } }
+.blocoTitulo { margin: 0 0 var(--space-2); font-size: var(--text-heading-sm-size); line-height: var(--text-heading-sm-line); font-weight: 700; }
+.zonaPerigo { border-color: var(--status-error); }

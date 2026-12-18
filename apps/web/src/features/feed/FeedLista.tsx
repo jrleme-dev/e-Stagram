@@ -10,8 +10,8 @@ import type { AbaFeed, PostView } from "./tipos";
 import s from "./feed.module.css";
 
 const ABAS = [
-  { id: "seguindo", rotulo: "Seguindo" },
   { id: "geral", rotulo: "Geral" },
+  { id: "seguindo", rotulo: "Seguindo" },
 ];
 const INTERVALO_NOVOS_MS = 60_000;
 

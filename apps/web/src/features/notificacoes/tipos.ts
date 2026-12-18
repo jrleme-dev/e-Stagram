@@ -5,6 +5,7 @@ export type NotificacaoView = {
   href?: string;
   ator?: string;
   lida: boolean;
+  grupo: "Hoje" | "Ontem" | "Esta semana" | "Anteriores";
   quando: string;
   quandoAbsoluto: string;
 };

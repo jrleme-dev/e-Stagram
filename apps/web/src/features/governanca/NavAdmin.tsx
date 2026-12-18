@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { IconShield } from "@/components/ui";
 import s from "./governanca.module.css";
 
 const LINKS = [
@@ -16,11 +17,14 @@ const LINKS = [
 export function NavAdmin() {
   const caminho = usePathname();
   return (
+    <header className={s.adminBarra}>
     <nav className={s.adminNav} aria-label="Administração">
+      <span className={s.adminMarca}><IconShield size={20} /> Administração</span>
       {LINKS.map((l) => (
         <Link key={l.href} href={l.href} aria-current={caminho === l.href || caminho.startsWith(l.href + "/") ? "page" : undefined}>{l.rotulo}</Link>
       ))}
       <Link href="/feed">← Voltar ao app</Link>
     </nav>
+    </header>
   );
 }

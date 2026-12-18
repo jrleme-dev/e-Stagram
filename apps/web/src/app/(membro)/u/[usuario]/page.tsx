@@ -30,8 +30,10 @@ export default async function PerfilPage({ params }: PageProps<"/u/[usuario]">) 
   return (
     <>
       <section className={s.cabeca} aria-labelledby="perfil-nome">
+        {/* Capa decorativa de 112 px derivada dos tokens (v2.0 PERF-01); não é imagem enviada. */}
+        <div className={s.capa} aria-hidden="true" />
         <div className={s.topo}>
-          <Avatar nome={perfil.nome} size={80} usuario={perfil.usuario} perfilId={perfil.id} />
+          <span className={s.avatarSobre}><Avatar nome={perfil.nome} size={88} usuario={perfil.usuario} perfilId={perfil.id} /></span>
           <div className={s.quem}>
             <h1 id="perfil-nome" className={s.nome}>{perfil.nome}</h1>
             <p className={s.usuario}>@{perfil.usuario}</p>

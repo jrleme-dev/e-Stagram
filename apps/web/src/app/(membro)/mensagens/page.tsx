@@ -1,19 +1,14 @@
 import type { Metadata } from "next";
-import { ErrorState } from "@/components/ui";
-import { ListaConversas } from "@/features/mensagens/ListaConversas";
-import { buscarConversas } from "@/features/mensagens/dados";
+import { EmptyState } from "@/components/ui";
 import s from "@/features/mensagens/mensagens.module.css";
-import { exigirMembro } from "@/lib/sessao";
 
 export const metadata: Metadata = { title: "Conversas" };
 
-export default async function MensagensPage() {
-  await exigirMembro();
-  const conversas = await buscarConversas().catch(() => null);
+// A lista fica no layout. Aqui só o espaço vazio do painel direito (no mobile esta tela some e a lista ocupa tudo).
+export default function MensagensPage() {
   return (
-    <div className={s.wrap}>
-      <h1 className={s.titulo}>Conversas</h1>
-      {conversas ? <ListaConversas iniciais={conversas} /> : <ErrorState titulo="Não foi possível carregar as mensagens" texto="Atualize a página em instantes." />}
+    <div className={s.selecione}>
+      <EmptyState titulo="Selecione uma conversa" texto="Escolha alguém na lista para ver as mensagens." />
     </div>
   );
 }
