@@ -70,7 +70,7 @@ class NotificacoesTest {
     }
 
     @Test fun `aviso da administracao usa o texto, sem controle, e tipo novo nao quebra`() {
-        assertEquals("Seu post foi removido", TextoNotificacao.montar(n("moderacao", texto = "Seu post\u0000 foi removido")).frase.replace("  ", " ").replace("Seu post  foi", "Seu post foi"))
+        assertEquals("Seu post foi removido", TextoNotificacao.montar(n("moderacao", ator = null, texto = "Seu post\u0000 foi removido")).frase.replace("  ", " ").replace("Seu post  foi", "Seu post foi"))
         assertEquals("Aviso da administração", TextoNotificacao.montar(n("tipo_do_futuro", texto = null)).frase)
     }
 

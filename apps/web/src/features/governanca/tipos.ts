@@ -78,3 +78,5 @@ export type RegistroAuditoria = {
   motivo: string | null;
   criado_em: string;
 };
+
+export type PedidoSenha = { perfil_id: string; usuario: string; nome: string; criado_em: string };

@@ -49,6 +49,8 @@ android {
         buildConfigField("String", "SUPABASE_CHAVE_PUBLICAVEL", "\"$chavePadrao\"")
         // Endereço público de estado do serviço (sem dado de conta): responde 503 durante a manutenção.
         buildConfigField("String", "STATUS_URL", "\"https://e-stagram.vercel.app/api/status\"")
+        // Endereço público do site (o admin monta o link de convite com ele).
+        buildConfigField("String", "SITE_URL", "\"https://e-stagram.vercel.app\"")
     }
 
     signingConfigs {

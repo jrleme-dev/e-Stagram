@@ -1,7 +1,7 @@
 import "server-only";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { codificarNome, codificarTempo, decodificarNome, decodificarTempo } from "@/features/interacoes/cursor";
-import type { DenunciaAdmin, MembroAdmin, RegistroAuditoria } from "./tipos";
+import type { DenunciaAdmin, MembroAdmin, PedidoSenha, RegistroAuditoria } from "./tipos";
 
 export const TAMANHO_ADMIN = 20;
 export const TAMANHO_AUDITORIA = 50;
@@ -76,4 +76,12 @@ export async function contarDenunciasAbertas(): Promise<number> {
   const supabase = await criarClienteServidor();
   const { count } = await supabase.from("denuncia").select("id", { count: "exact", head: true }).eq("status", "aberta");
   return count ?? 0;
+}
+
+// Fila de pedidos de troca de senha em aberto (só admin com 2FA; o banco confere).
+export async function listarPedidosSenha(): Promise<PedidoSenha[]> {
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.rpc("admin_pedidos_senha");
+  if (error) throw new Error("falha_listar_pedidos_senha");
+  return (data ?? []) as PedidoSenha[];
 }

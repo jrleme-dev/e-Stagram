@@ -28,6 +28,8 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import br.com.jrlemedev.estagram.design.EstagramBrand
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -162,7 +164,9 @@ fun TelaRecuperarSenha(
     usuarioInicial: String,
     erro: String?,
     ocupado: Boolean,
+    pedidoEnviado: Boolean,
     aoAlterar: (usuario: String, codigo: String, nova: String, repita: String) -> Unit,
+    aoPedir: (usuario: String) -> Unit,
     aoVoltar: () -> Unit,
 ) {
     var usuario by rememberSaveable { mutableStateOf(usuarioInicial) }
@@ -212,6 +216,19 @@ fun TelaRecuperarSenha(
         Button(onClick = { aoAlterar(usuario, codigo, nova.text.toString(), repita.text.toString()) }, enabled = !ocupado, modifier = Modifier.fillMaxWidth()) {
             if (ocupado) CircularProgressIndicator(Modifier.height(EstagramSpacing.s5.dp), strokeWidth = 2.dp) else Text("Alterar senha")
         }
+        Spacer(Modifier.height(EstagramSpacing.s5.dp))
+        Text("Ainda não tem o código?", color = c.textPrimary, style = MaterialTheme.typography.titleSmall)
+        Text(
+            "Avise o administrador pelo e-Stagram (preencha o seu @usuário acima). Ele confirma que é você por outro canal e libera o código.",
+            color = c.textSecondary, style = MaterialTheme.typography.bodySmall,
+        )
+        if (pedidoEnviado) {
+            Text(
+                "Pedido enviado. Se esse @usuário for de um membro, o administrador foi avisado. Combine com ele como receber o código.",
+                color = c.textPrimary, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+        OutlinedButton(onClick = { aoPedir(usuario) }, enabled = !ocupado, modifier = Modifier.fillMaxWidth().heightIn(min = EstagramBrand.targetDp.dp)) { Text("Avisar o administrador") }
         TextButton(onClick = aoVoltar, enabled = !ocupado, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Voltar") }
     }
 }

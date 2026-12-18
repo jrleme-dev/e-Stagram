@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Button, EmptyState, ErrorState, Input } from "@/components/ui";
 import { AcoesMembro } from "@/features/governanca/AcoesMembro";
-import { listarMembros } from "@/features/governanca/dados";
+import { listarMembros, listarPedidosSenha } from "@/features/governanca/dados";
+import { quandoRelativo } from "@/features/feed/tempo";
 import { STATUS_MEMBRO } from "@/features/governanca/tipos";
 import s from "@/features/governanca/governanca.module.css";
 import { exigirMembro } from "@/lib/sessao";
@@ -14,12 +15,26 @@ export default async function Membros({ searchParams }: PageProps<"/admin/membro
   const sp = await searchParams;
   const um = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
   const q = (um(sp.q) ?? "").slice(0, 40);
-  const resultado = await listarMembros(q, um(sp.cursor)).catch(() => null);
+  const [resultado, pedidos] = await Promise.all([listarMembros(q, um(sp.cursor)).catch(() => null), listarPedidosSenha().catch(() => [])]);
+  const agora = new Date();
   const base = q ? `/admin/membros?q=${encodeURIComponent(q)}&` : "/admin/membros?";
 
   return (
     <main id="conteudo" className={s.admin}>
       <h1 className={s.titulo}>Membros</h1>
+      {pedidos.length > 0 ? (
+        <section aria-labelledby="pedidos-senha" className={s.rolagem}>
+          <h2 id="pedidos-senha" className={s.meta} style={{ fontWeight: 600 }}>Pedidos de troca de senha ({pedidos.length})</h2>
+          <ul>
+            {pedidos.map((p) => (
+              <li key={p.perfil_id}>
+                <Link href={`/admin/membros?q=${encodeURIComponent(p.usuario)}`}><strong>{p.nome}</strong> @{p.usuario}</Link>
+                <span className={s.meta}> · pediu {quandoRelativo(p.criado_em, agora)}. Confirme por outro canal que é a pessoa e use &quot;Liberar troca de senha&quot;.</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <form role="search" className={s.busca} action="/admin/membros">
         <div><Input label="Buscar por nome, @usuário ou e-mail" name="q" type="search" defaultValue={q} maxLength={40} autoComplete="off" /></div>
         <Button type="submit" variant="secondary">Buscar</Button>

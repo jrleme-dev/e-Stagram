@@ -67,6 +67,7 @@ class FabricaModelos(
     val instants: InstantsViewModel,
     val configuracoes: @Composable () -> br.com.jrlemedev.estagram.configuracoes.ConfiguracoesViewModel,
     val social: br.com.jrlemedev.estagram.rede.FonteSocial,
+    val admin: br.com.jrlemedev.estagram.rede.FonteAdmin? = null,
 )
 
 @Composable
@@ -78,7 +79,7 @@ fun TelaPrincipal(
     // Um batimento e uma consulta a cada 45 s, só com o app visível (o banco só grava se passaram 20 s do último).
     EnquantoVisivel(presenca) { while (true) { presenca.batimento(); presenca.atualizar(); kotlinx.coroutines.delay(45_000) } }
     LaunchedEffect(presenca.registros) { kotlinx.coroutines.delay(300); presenca.atualizar() }
-    androidx.compose.runtime.CompositionLocalProvider(LocalSocial provides modelos.social, LocalPresenca provides presenca, LocalImagens provides imagens) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalSocial provides modelos.social, LocalAdmin provides modelos.admin, LocalPresenca provides presenca, LocalImagens provides imagens) {
         ConteudoPrincipal(perfil, feed, imagens, modelos, aoSair, aoVerBoasVindas)
     }
 }
@@ -106,6 +107,8 @@ private fun ConteudoPrincipal(
     var configAberta by rememberSaveable { mutableStateOf(false) }
     var avisoAberto by rememberSaveable { mutableStateOf(false) }
     var avisosAbertos by rememberSaveable { mutableStateOf(false) }
+    // Administração (só admin): guarda a busca inicial (vinda do aviso de pedido de senha).
+    var adminAberto by rememberSaveable { mutableStateOf<String?>(null) }
     // Selo da barra: consulta o número a cada 60 s, só com o app visível.
     EnquantoVisivel { while (true) { notif.atualizarContador(); instants.atualizarRecebidos(); kotlinx.coroutines.delay(60_000) } }
     fun abrirPerfil(usuario: String) { aberturas++; listaAberta = null; perfilAberto = usuario }
@@ -118,6 +121,10 @@ private fun ConteudoPrincipal(
     }
     if (avisosAbertos) {
         Box(Modifier.fillMaxSize().background(c.bgCanvas).safeDrawingPadding()) { TelaMeusAvisos { avisosAbertos = false } }
+        return
+    }
+    if (adminAberto != null && perfil.admin) {
+        Box(Modifier.fillMaxSize().background(c.bgCanvas).safeDrawingPadding()) { TelaAdmin(aoVoltar = { adminAberto = null }, buscaInicial = adminAberto.orEmpty()) }
         return
     }
     if (configAberta) {
@@ -161,7 +168,7 @@ private fun ConteudoPrincipal(
         return
     }
     Column(Modifier.fillMaxSize().background(c.bgCanvas).safeDrawingPadding()) {
-        TopoApp(perfil, estadoInstants.pendentes, { instantsAberto = true }, { configAberta = true }, { avisoAberto = true }, { avisosAbertos = true }, aoVerBoasVindas, aoSair)
+        TopoApp(perfil, estadoInstants.pendentes, { instantsAberto = true }, { configAberta = true }, { avisoAberto = true }, { avisosAbertos = true }, if (perfil.admin) ({ adminAberto = "" }) else null, aoVerBoasVindas, aoSair)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (destino) {
                 Destino.INICIO -> TelaFeed(feed, perfil.nome, imagens, acoes) { destino = Destino.PUBLICAR }
@@ -180,6 +187,7 @@ private fun ConteudoPrincipal(
                         is DestinoNotificacao.Perfil -> abrirPerfil(d.usuario)
                         is DestinoNotificacao.Post -> feed.abrirPostPorId(d.postId) { postAberto = it }
                         DestinoNotificacao.Instants -> instantsAberto = true
+                        is DestinoNotificacao.Administracao -> if (perfil.admin) adminAberto = d.usuario
                         DestinoNotificacao.Nenhum -> Unit
                     }
                 }
@@ -194,7 +202,7 @@ private fun ConteudoPrincipal(
 }
 
 @Composable
-private fun TopoApp(perfil: PerfilApp, instantsPendentes: Int, aoInstants: () -> Unit, aoConfig: () -> Unit, aoAviso: () -> Unit, aoMeusAvisos: () -> Unit, aoAjuda: () -> Unit, aoSair: () -> Unit) {
+private fun TopoApp(perfil: PerfilApp, instantsPendentes: Int, aoInstants: () -> Unit, aoConfig: () -> Unit, aoAviso: () -> Unit, aoMeusAvisos: () -> Unit, aoAdmin: (() -> Unit)?, aoAjuda: () -> Unit, aoSair: () -> Unit) {
     val c = LocalCores.current
     var aberto by remember { mutableStateOf(false) }
     Row(
@@ -239,6 +247,11 @@ private fun TopoApp(perfil: PerfilApp, instantsPendentes: Int, aoInstants: () ->
                     text = { Text("Meus avisos", color = c.textPrimary) },
                     leadingIcon = { Icon(Icones.Info, null, tint = c.textSecondary) },
                     onClick = { aberto = false; aoMeusAvisos() },
+                )
+                if (aoAdmin != null) DropdownMenuItem(
+                    text = { Text("Administração", color = c.textPrimary) },
+                    leadingIcon = { Icon(Icones.Escudo, null, tint = c.textSecondary) },
+                    onClick = { aberto = false; aoAdmin() },
                 )
                 DropdownMenuItem(
                     text = { Text("Ajuda", color = c.textPrimary) },

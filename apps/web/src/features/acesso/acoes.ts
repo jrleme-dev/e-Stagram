@@ -237,6 +237,17 @@ export async function redefinirComCodigo(_: EstadoForm, fd: FormData): Promise<E
   redirect("/entrar?senha_alterada=1");
 }
 
+// Avisa o administrador de que o membro quer a troca de senha liberada. Resposta SEMPRE igual (exista ou não a conta, haja
+// ou não pedido aberto, passe ou não do limite): nada aqui revela quem é membro. Limites e dedupe são do banco (RPC anônima).
+export async function pedirLiberacaoSenha(_: EstadoForm, fd: FormData): Promise<EstadoForm> {
+  const usuario = normalizarUsuario(fd.get("usuario"));
+  if (!usuarioValido(usuario)) return { erro: "Informe o seu @usuário.", campos: { usuario } };
+  const supabase = await criarClienteServidor();
+  // O erro do banco é ignorado de propósito: a mensagem não pode diferenciar casos.
+  await supabase.rpc("solicitar_troca_senha", { p_usuario: usuario });
+  return { enviado: true, campos: { usuario } };
+}
+
 export async function redefinirSenha(_: EstadoForm, fd: FormData): Promise<EstadoForm> {
   const token = textoCampo(fd, "token", 200).trim();
   const senha = textoCampo(fd, "senha", 200);

@@ -58,3 +58,8 @@ Foto tirada na hora, enviada aos seguidores mútuos, vista uma vez por destinat�
 
 ## Fatia 12 — Menções (aprovada em 2026-12-16)
 `@usuario` no texto do post marca qualquer membro ativo (quem eu sigo aparece primeiro nas sugestões). Máximo de 5 pessoas por post e 30 marcações por dia por autor. A pessoa marcada recebe aviso no sino e push (preferência "Menções"); o `@` vira link para o perfil. Análise de riscos em `.scratch/e-stagram/issues/12-mencoes.md`.
+
+## Ticket 47 — Aviso de pedido de senha, Administração no app, imagens inteiras
+- Quem esqueceu a senha pode tocar em "Avisar o administrador" (web e app); a resposta é sempre a mesma. Cada admin ativo recebe um aviso (sino e push) que abre Administração, Membros, onde há a fila "Pedidos de troca de senha"; liberar o código encerra o pedido. Limites: 1 pedido aberto por pessoa, 10/h por origem, 40/h no total.
+- O app Android tem a Administração (Membros, Denúncias, Convites, Tickets, Auditoria, Manutenção) para o admin, no menu da conta. Fica só na web: apagar membro por completo e ver foto de Instant.
+- Imagens de post aparecem inteiras (sem corte): uma imagem usa a proporção real; várias ficam na grade.

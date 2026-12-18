@@ -29,10 +29,13 @@ export function MediaGrid({ midias }: { midias: MidiaView[] }) {
     }
     espera.current = setTimeout(() => { espera.current = null; setAberta(i); }, 280);
   }
+  // Uma imagem só: o quadro tem a proporção dela (sem corte). Várias: a grade fixa mostra cada uma inteira na célula.
+  const unica = n === 1 ? midias[0] : undefined;
+  const proporcao = unica?.largura && unica.altura ? { aspectRatio: `${unica.largura} / ${unica.altura}` } : undefined;
   const rotuloDe = (m: MidiaView, i: number) => m.alt ?? `Imagem ${i + 1} de ${n} da publicação`;
   return (
     <>
-      <div className={s.grid} data-n={n} role="group" aria-label={`${n} ${n === 1 ? "imagem" : "imagens"} da publicação`}>
+      <div className={s.grid} data-n={n} style={proporcao} role="group" aria-label={`${n} ${n === 1 ? "imagem" : "imagens"} da publicação`}>
         {midias.map((m, i) => {
           const rotulo = rotuloDe(m, i);
           return m.url ? (

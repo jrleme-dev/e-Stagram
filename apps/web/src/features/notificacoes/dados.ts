@@ -50,6 +50,10 @@ function montar(l: Linha, agora: Date): NotificacaoView {
       const emoji = emojiDaReacao(l.texto);
       return { ...base, frase: emoji ? `${nome} reagiu ao seu Instant: ${emoji} (${rotuloDaReacao(l.texto)})` : `${nome} reagiu ao seu Instant`, href: "/instants" };
     }
+    case "moderacao":
+      // Com autor: é o pedido de troca de senha que chega ao administrador (a moderação enviada a quem teve conteúdo removido não tem autor).
+      if (l.ator_usuario) return { ...base, frase: `${nome} pediu a liberação da troca de senha`, href: `/admin/membros?q=${encodeURIComponent(l.ator_usuario)}` };
+      return { ...base, frase: l.texto ?? "Aviso da administração", href: l.post_id ? `/post/${l.post_id}` : undefined };
     default:
       return { ...base, frase: l.texto ?? "Aviso da administração", href: l.post_id ? `/post/${l.post_id}` : undefined };
   }

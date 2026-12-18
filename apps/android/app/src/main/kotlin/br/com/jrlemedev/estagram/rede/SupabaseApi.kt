@@ -1,5 +1,6 @@
 package br.com.jrlemedev.estagram.rede
 
+import br.com.jrlemedev.estagram.admin.ValidacaoAdmin
 import br.com.jrlemedev.estagram.sessao.ArmazemSessao
 import br.com.jrlemedev.estagram.sessao.Sessao
 import kotlinx.coroutines.Dispatchers
@@ -35,7 +36,7 @@ class SupabaseApi(
     private val armazem: ArmazemSessao,
     private val agoraS: () -> Long = { System.currentTimeMillis() / 1000 },
     permitirHttpEmTeste: Boolean = false,
-) : FonteFeed, FontePosts, FontePublicar, FontePessoas, FonteNotificacoes, FonteInstants, FonteConfiguracoes, FonteSocial {
+) : FonteFeed, FontePosts, FontePublicar, FontePessoas, FonteNotificacoes, FonteInstants, FonteConfiguracoes, FonteSocial, FonteAdmin {
     private val base: HttpUrl = baseUrl.toHttpUrl().also {
         require(it.isHttps || permitirHttpEmTeste) { "A URL do Supabase precisa ser https." }
     }
@@ -200,6 +201,132 @@ class SupabaseApi(
 
     override suspend fun definirMostrarPresenca(mostrar: Boolean) {
         rpc("definir_mostrar_presenca", buildJsonObject { put("p_mostrar", mostrar) })
+    }
+
+    // --- Pedido de troca de senha (anônimo) ---
+
+    /**
+     * Avisa o administrador. A resposta é sempre a mesma: nada aqui revela se o @usuário existe. Erros de rede aparecem;
+     * o resto (inclusive limite do servidor) é tratado como "pedido enviado" para não virar canal de enumeração.
+     */
+    suspend fun pedirLiberacaoSenha(usuario: String) {
+        val corpo = buildJsonObject { put("p_usuario", usuario) }
+        try {
+            executar(requisicao("rest/v1/rpc/solicitar_troca_senha").post(corpo.toString().toRequestBody(tipoJson)).build()) { null }
+        } catch (e: ErroApi) {
+            if (e.tipo == ErroApi.Tipo.SEM_REDE) throw e
+        }
+    }
+
+    // --- Administração (funções admin_*: exigem administrador com 2FA; o banco decide) ---
+
+    private fun idAdmin(id: String): String { require(UUID.matches(id)); return id }
+    private fun motivoAdmin(m: String): String { require(ValidacaoAdmin.motivoOk(m)); return m.trim() }
+
+    @Serializable private data class TokenConvite(val token: String)
+
+    private fun tokenDoConvite(bruto: String): String {
+        val t = decodificar(TokenConvite.serializer(), bruto).token
+        if (!TOKEN_CONVITE.matches(t)) throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA)
+        return t
+    }
+
+    override suspend fun pedidosSenha(): List<PedidoSenhaApp> =
+        decodificar(ListSerializer(PedidoSenhaApp.serializer()), rpc("admin_pedidos_senha", buildJsonObject { }))
+            .filter { UUID.matches(it.perfilId) && USUARIO.matches(it.usuario) }
+
+    override suspend fun listarMembros(busca: String, cursor: Pair<String, String>?): List<MembroAdminApp> {
+        val corpo = buildJsonObject {
+            put("p_q", busca.trim().take(40))
+            if (cursor != null && UUID.matches(cursor.second)) { put("p_cursor_nome", cursor.first.take(120)); put("p_cursor_id", cursor.second) }
+            put("p_limite", 20)
+        }
+        return decodificar(ListSerializer(MembroAdminApp.serializer()), rpc("admin_listar_membros", corpo)).filter { UUID.matches(it.id) }
+    }
+
+    override suspend fun moderarMembro(acao: AcaoMembroAdmin, perfilId: String, motivo: String) {
+        rpc(acao.rpc, buildJsonObject { put("p_perfil", idAdmin(perfilId)); put("p_motivo", motivoAdmin(motivo)) })
+    }
+
+    override suspend fun liberarTrocaSenha(perfilId: String, motivo: String): String {
+        val bruto = rpc("admin_liberar_troca_senha", buildJsonObject { put("p_perfil", idAdmin(perfilId)); put("p_motivo", motivoAdmin(motivo)) })
+        val codigo = (json.parseToJsonElement(bruto) as? JsonPrimitive)?.content
+        if (codigo == null || !CODIGO_6.matches(codigo)) throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA)
+        return codigo
+    }
+
+    override suspend fun listarDenuncias(status: String): List<DenunciaAdminApp> {
+        require(status == "aberta" || status == "procedente" || status == "improcedente")
+        return decodificar(ListSerializer(DenunciaAdminApp.serializer()), rpc("admin_listar_denuncias", buildJsonObject { put("p_status", status); put("p_limite", 30) }))
+            .filter { UUID.matches(it.id) }
+    }
+
+    override suspend fun resolverDenuncia(id: String, procedente: Boolean, acao: String, motivo: String) {
+        require(acao in setOf("nenhuma", "remover_conteudo", "suspender_autor"))
+        rpc("admin_resolver_denuncia", buildJsonObject {
+            put("p_id", idAdmin(id)); put("p_procedente", procedente)
+            put("p_acao", if (procedente) acao else "nenhuma"); put("p_motivo", motivoAdmin(motivo))
+        })
+    }
+
+    override suspend fun listarConvites(): List<ConviteAdminApp> =
+        decodificar(ListSerializer(ConviteAdminApp.serializer()), rpc("listar_convites", buildJsonObject { })).filter { UUID.matches(it.id) }
+
+    override suspend fun criarConvite(email: String, cargo: String?, setor: String?, usuarioReservado: String?): String {
+        require(ValidacaoAdmin.emailOk(email))
+        require(usuarioReservado == null || USUARIO.matches(usuarioReservado))
+        return tokenDoConvite(rpc("criar_convite", buildJsonObject {
+            put("p_email", email.trim().lowercase())
+            cargo?.takeIf { it.isNotBlank() }?.let { put("p_cargo", it.trim().take(60)) }
+            setor?.takeIf { it.isNotBlank() }?.let { put("p_setor", it.trim().take(60)) }
+            usuarioReservado?.let { put("p_usuario_reservado", it) }
+        }))
+    }
+
+    override suspend fun reemitirConvite(id: String): String = tokenDoConvite(rpc("reemitir_convite", buildJsonObject { put("p_id", idAdmin(id)) }))
+
+    override suspend fun revogarConvite(id: String) { rpc("revogar_convite", buildJsonObject { put("p_id", idAdmin(id)) }) }
+
+    override suspend fun listarTickets(status: String?): List<TicketAdminApp> {
+        require(status == null || status in STATUS_TICKET)
+        return decodificar(ListSerializer(TicketAdminApp.serializer()), rpc("admin_listar_tickets", buildJsonObject {
+            status?.let { put("p_status", it) }; put("p_limite", 50)
+        })).filter { UUID.matches(it.id) }
+    }
+
+    override suspend fun atualizarTicket(id: String, status: String, nota: String?) {
+        require(status in STATUS_TICKET)
+        rpc("admin_atualizar_ticket", buildJsonObject {
+            put("p_id", idAdmin(id)); put("p_status", status)
+            nota?.trim()?.takeIf { it.isNotEmpty() }?.let { put("p_nota", it.take(500)) }
+        })
+    }
+
+    @Serializable private data class LinhaPerfilUsuario(val id: String, val usuario: String)
+
+    override suspend fun auditoria(antesDoId: Long?): List<RegistroAuditoriaApp> {
+        val consulta = buildList {
+            add("select" to "id,ator,acao,alvo_tipo,alvo_id,motivo,criado_em"); add("order" to "id.desc"); add("limit" to "50")
+            if (antesDoId != null) add("id" to "lt.$antesDoId")
+        }
+        val bruto = autenticado { acesso -> requisicao("rest/v1/log_auditoria", *consulta.toTypedArray()).bearer(acesso).get().build() }
+        val registros = decodificar(ListSerializer(RegistroAuditoriaApp.serializer()), bruto)
+        val atores = registros.mapNotNull { it.ator }.filter { UUID.matches(it) }.distinct()
+        val nomes = if (atores.isEmpty()) emptyMap() else {
+            val perfis = autenticado { acesso ->
+                requisicao("rest/v1/perfil", "select" to "id,usuario", "id" to "in.(${atores.joinToString(",")})").bearer(acesso).get().build()
+            }
+            decodificar(ListSerializer(LinhaPerfilUsuario.serializer()), perfis).filter { USUARIO.matches(it.usuario) }.associate { it.id.lowercase() to it.usuario }
+        }
+        return registros.map { it.copy(atorUsuario = it.ator?.lowercase()?.let(nomes::get)) }
+    }
+
+    override suspend fun estadoManutencao(): ManutencaoApp =
+        decodificar(ListSerializer(ManutencaoApp.serializer()), rpc("admin_estado_manutencao", buildJsonObject { })).firstOrNull()
+            ?: throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA)
+
+    override suspend fun definirManutencao(ativa: Boolean, motivo: String) {
+        rpc("admin_definir_manutencao", buildJsonObject { put("p_ativa", ativa); put("p_motivo", motivoAdmin(motivo)) })
     }
 
     // --- Ações sobre posts e comentários (funções do banco) ---
@@ -838,6 +965,8 @@ class SupabaseApi(
             "limite_instants", "sem_destinatarios", "arquivo_invalido", "instant_indisponivel", "ja_reagiu", "reacao_invalida", "perfil_invalido", "limite_silenciados",
             "figurinha_nao_encontrada", "figurinha_invalida", "figurinha_indisponivel", "limite_figurinhas",
             "limite_tickets", "ticket_invalido", "pedido_invalido",
+            "estado_invalido", "acao_nao_permitida", "membro_anonimizado", "denuncia_nao_encontrada", "motivo_invalido", "acao_invalida",
+            "email_invalido", "convite_aberto", "ja_cadastrado", "limite_convites",
             "enquete_invalida", "enquete_encerrada", "opcao_invalida", "limite_votos", "token_invalido",
             "nome_invalido", "bio_invalida", "cargo_setor_invalido", "usuario_formato", "usuario_reservado", "usuario_indisponivel", "usuario_troca_recente", "usuario_invalido",
         )
@@ -848,6 +977,9 @@ class SupabaseApi(
         const val TAMANHO_MAX_SOM = 40_960
         val REACOES_INSTANT = setOf("coracao", "riso", "surpresa", "triste", "joia", "fogo")
         private val USUARIO = Regex("^[a-z0-9_.]{3,30}$")
+        private val CODIGO_6 = Regex("^[0-9]{6}$")
+        private val TOKEN_CONVITE = Regex("^[A-Za-z0-9_-]{16,128}$")
+        private val STATUS_TICKET = setOf("aberto", "em_analise", "resolvido", "descartado")
         private val CONSULTA_MENCAO = Regex("^[a-z0-9_.]{0,30}$")
         private val UUID = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
     }

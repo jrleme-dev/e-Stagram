@@ -97,7 +97,7 @@ private fun Raiz(api: SupabaseApi, boasVindas: BoasVindasPrefs, acesso: Preferen
             is EstadoSessao.Deslogado -> TelaEntrar(
                 e.erro, e.ocupado, sessao.emailLembrado.orEmpty(), sessao.lembrarAtivo, sessao::entrar, sessao::abrirRecuperacao, e.aviso,
             )
-            is EstadoSessao.RecuperarSenha -> TelaRecuperarSenha(e.usuario, e.erro, e.ocupado, sessao::redefinirSenha, sessao::voltarAoLogin)
+            is EstadoSessao.RecuperarSenha -> TelaRecuperarSenha(e.usuario, e.erro, e.ocupado, e.pedidoEnviado, sessao::redefinirSenha, sessao::pedirLiberacao, sessao::voltarAoLogin)
             is EstadoSessao.PedeMfa -> TelaMfa(e.erro, e.ocupado, sessao::confirmarCodigo, sessao::cancelarMfa)
             is EstadoSessao.Logado -> {
                 // Se esta pessoa deixou o aviso ligado, confirma o token do aparelho para a conta que acabou de entrar.
@@ -136,6 +136,7 @@ private fun Raiz(api: SupabaseApi, boasVindas: BoasVindasPrefs, acesso: Preferen
                         viewModel(key = "perfil-${e.perfil.id}-$usuario-$n", factory = fabrica { PerfilViewModel(api, usuario, e.perfil.id, sessao::sair) })
                     },
                     social = api,
+                    admin = api,
                 )
                 androidx.compose.runtime.CompositionLocalProvider(br.com.jrlemedev.estagram.ui.LocalPush provides push) {
                     TelaPrincipal(e.perfil, feed, imagens, modelos, aoSair = sessao::sair, aoVerBoasVindas = { mostrarBoasVindas = true })

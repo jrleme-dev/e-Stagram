@@ -98,4 +98,25 @@ class RecuperacaoSenhaTest {
         assertEquals(Mensagens.SENHAS_DIFERENTES, (vm.estado.value as EstadoSessao.RecuperarSenha).erro)
         assertEquals(0, servidor.requestCount)
     }
+
+    @Test fun `pedir liberacao mostra a mesma mensagem e nao revela nada`() {
+        servidor.enqueue(MockResponse().setResponseCode(200).setBody(""))
+        val vm = SessaoViewModel(api())
+        vm.abrirRecuperacao()
+        vm.pedirLiberacao(" @Ana ")
+        val e = esperar(vm) { it is EstadoSessao.RecuperarSenha && it.pedidoEnviado } as EstadoSessao.RecuperarSenha
+        assertEquals("ana", e.usuario)
+        assertEquals("""{"p_usuario":"ana"}""", servidor.takeRequest().body.readUtf8())
+        servidor.enqueue(MockResponse().setResponseCode(429).setBody("{}"))
+        vm.pedirLiberacao("ana")
+        esperar(vm) { it is EstadoSessao.RecuperarSenha && it.pedidoEnviado && !it.ocupado }
+    }
+
+    @Test fun `pedir liberacao com usuario invalido nao chega a rede`() {
+        val vm = SessaoViewModel(api())
+        vm.abrirRecuperacao()
+        vm.pedirLiberacao("a")
+        assertEquals(Mensagens.RECUPERACAO_USUARIO, (vm.estado.value as EstadoSessao.RecuperarSenha).erro)
+        assertEquals(0, servidor.requestCount)
+    }
 }

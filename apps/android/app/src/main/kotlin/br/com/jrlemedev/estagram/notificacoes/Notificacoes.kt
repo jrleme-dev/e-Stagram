@@ -19,6 +19,8 @@ sealed interface DestinoNotificacao {
     data class Perfil(val usuario: String) : DestinoNotificacao
     data class Post(val postId: String) : DestinoNotificacao
     data object Instants : DestinoNotificacao
+    /** Pedido de troca de senha (só admin recebe): abre a Administração já buscando a pessoa. */
+    data class Administracao(val usuario: String) : DestinoNotificacao
     data object Nenhum : DestinoNotificacao
 }
 
@@ -55,6 +57,11 @@ object TextoNotificacao {
                 val r = REACOES[n.texto]
                 ResumoNotificacao(if (r != null) "$ator reagiu ao seu Instant: ${r.first} (${r.second})" else "$ator reagiu ao seu Instant", null, DestinoNotificacao.Instants)
             }
+            // 'moderacao' com autor é o pedido de troca de senha que chega ao admin; sem autor é aviso de moderação ao autor.
+            "moderacao" ->
+                if (n.atorUsuario != null && USUARIO.matches(n.atorUsuario))
+                    ResumoNotificacao("$ator pediu a liberação da troca de senha", null, DestinoNotificacao.Administracao(n.atorUsuario))
+                else ResumoNotificacao(limpar(n.texto) ?: "Aviso da administração", null, post)
             else -> ResumoNotificacao(limpar(n.texto) ?: "Aviso da administração", null, post)
         }
     }

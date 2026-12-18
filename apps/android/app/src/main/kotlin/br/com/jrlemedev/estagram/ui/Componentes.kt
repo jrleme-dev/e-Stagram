@@ -77,7 +77,8 @@ fun AvatarIniciais(nome: String, tamanho: Dp = 40.dp, perfilId: String? = null) 
 }
 
 /**
- * Grade de imagens do post (mesma regra da web): 1 inteira; 2 lado a lado; 3 com a primeira alta; 4 em 2x2.
+ * Grade de imagens do post (mesma regra da web): 1 inteira, na proporção dela; 2 lado a lado; 3 com a primeira alta; 4 em 2x2.
+ * Nenhuma imagem é cortada: cada uma aparece inteira na sua célula (com fundo neutro nas sobras).
  * Sem a imagem carregada (ou sem rede), mostra um bloco neutro do degradê da marca.
  */
 @Composable
@@ -97,12 +98,15 @@ fun GradeImagens(imagens: List<ImagemFeed>, bitmaps: List<ImageBitmap?>, aoAbrir
                     onDoubleClick = aoDuploToque, onClick = { aoAbrirImagem(i) },
                 )
             } else Modifier
-            Image(bmp, rotulo, modifier.background(c.bgRaised).then(toque), contentScale = ContentScale.Crop)
+            Image(bmp, rotulo, modifier.background(c.bgRaised).then(toque), contentScale = ContentScale.Fit)
         } else {
             Box(modifier.background(Brush.linearGradient(c.marca)).alpha(0.35f).semantics { contentDescription = rotulo })
         }
     }
-    Box(Modifier.fillMaxWidth().aspectRatio(1.6f).clip(RoundedCornerShape(EstagramRadius.md.dp))) {
+    // Uma imagem só: o quadro segue a proporção real dela (entre 0,5 e 2,4, para não ficar gigante nem uma faixa fina).
+    val unica = imagens.firstOrNull()?.takeIf { n == 1 && it.largura > 0 && it.altura > 0 }
+    val proporcao = unica?.let { (it.largura.toFloat() / it.altura).coerceIn(0.5f, 2.4f) } ?: 1.6f
+    Box(Modifier.fillMaxWidth().aspectRatio(proporcao).clip(RoundedCornerShape(EstagramRadius.md.dp))) {
         when (n) {
             1 -> Bloco(0, Modifier.fillMaxSize())
             2 -> Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(folga)) {

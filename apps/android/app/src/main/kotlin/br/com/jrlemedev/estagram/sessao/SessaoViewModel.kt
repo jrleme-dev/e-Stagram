@@ -24,6 +24,8 @@ sealed interface EstadoSessao {
         val usuario: String = "",
         val erro: String? = null,
         val ocupado: Boolean = false,
+        /** Pedido de liberação enviado ao administrador (a mensagem é a mesma exista a conta ou não). */
+        val pedidoEnviado: Boolean = false,
     ) : EstadoSessao
     data class Logado(val perfil: PerfilApp) : EstadoSessao
 }
@@ -193,6 +195,26 @@ class SessaoViewModel(
     }
 
     fun voltarAoLogin() { _estado.value = EstadoSessao.Deslogado() }
+
+    /**
+     * "Ainda não tem o código?": avisa o administrador. O servidor responde igual para qualquer @usuário (quem é membro
+     * não é revelado); só falha de rede aparece. Limites e pedido repetido são do banco.
+     */
+    fun pedirLiberacao(usuarioBruto: String) {
+        val atual = _estado.value as? EstadoSessao.RecuperarSenha ?: return
+        if (atual.ocupado) return
+        val usuario = usuarioBruto.trim().removePrefix("@").lowercase().take(31)
+        if (!Validacao.usuario(usuario)) { _estado.value = atual.copy(usuario = usuario, erro = Mensagens.RECUPERACAO_USUARIO, pedidoEnviado = false); return }
+        _estado.value = atual.copy(usuario = usuario, ocupado = true, erro = null, pedidoEnviado = false)
+        viewModelScope.launch {
+            try {
+                api.pedirLiberacaoSenha(usuario)
+                _estado.update { (it as? EstadoSessao.RecuperarSenha)?.copy(ocupado = false, pedidoEnviado = true) ?: it }
+            } catch (e: ErroApi) {
+                _estado.update { (it as? EstadoSessao.RecuperarSenha)?.copy(ocupado = false, erro = Mensagens.de(e)) ?: it }
+            }
+        }
+    }
 
     /**
      * Sem e-mail: o admin libera um código de 6 dígitos (uso único, 30 min) e o membro informa @usuário, código e a senha

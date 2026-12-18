@@ -507,3 +507,13 @@ Só `firebase-messaging` via BoM 35.3.0 (sem Analytics, para coletar o mínimo).
 - Risco residual: o admin é o elo de confiança (engenharia social). O painel pede confirmar a identidade por outro meio e grava motivo na auditoria.
 - A função pública não tem limite por IP (só o limite por código); aceitável pelo teto de 5 tentativas por código.
 - Substitui o plano por e-mail (sem SMTP). Android: nada de sessão ou senha salvos; mensagens fixas.
+
+## Ticket 47 — Pedido de troca de senha ao admin, Administração no app, imagens
+- Controle de acesso: `senha_pedido` fechada (RLS sem política, sem grants); fila só via `admin_pedidos_senha()` (admin + aal2); `solicitar_troca_senha` é `security definer` com `search_path=''`, execute só para anon/authenticated. Testado como anônimo, membro, suspenso, admin; admin e conta não ativa não geram pedido.
+- Sem enumeração: resposta idêntica para @usuário inexistente, inativo, admin ou membro; o app ignora erros do servidor (só rede aparece).
+- Abuso: 1 pedido aberto por pessoa; 10/h por origem; 40/h no total; excesso é ignorado em silêncio; atendidos apagados em 7 dias.
+- App: toda ação de admin passa por RPC com 2FA no banco; o app valida UUID, motivo (3–300, sem controle), e-mail e formato do token/código; mensagens fixas; código e link não vão para a área de transferência nem para log.
+- Residual (baixo): a RPC anônima pode ser chamada direto; o teto de 40/h pode ser esgotado de propósito (só desliga o aviso; o admin ainda libera códigos manualmente).
+- Residual (baixo): o limite por origem usa o IP visto pelo PostgREST; no web, as chamadas saem da Vercel e compartilham IPs de saída, então o limite por origem é compartilhado.
+- Residual: o admin continua sendo o elo de confiança (engenharia social); a tela pede confirmar a identidade por outro canal.
+- Privacidade: o aviso mostra só nome e @usuário (sem e-mail); push sem dado além disso.
