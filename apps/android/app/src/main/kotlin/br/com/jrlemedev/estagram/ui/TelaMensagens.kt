@@ -84,9 +84,9 @@ fun TelaConversas(modelo: ConversasViewModel, aoAbrir: (String) -> Unit, aoConfi
     EnquantoVisivel { var primeira = true; while (true) { modelo.atualizar(silencioso = !primeira); primeira = false; kotlinx.coroutines.delay(LogicaMensagens.INTERVALO_LISTA_MS) } }
     val agora = Instant.now()
     Column(Modifier.fillMaxSize().background(c.bgCanvas)) {
-        TopoSimples("Mensagens", aoVoltar) {
+        TopoSimples("Conversas", aoVoltar) {
             Box(
-                Modifier.size(EstagramBrand.targetDp.dp).clickable(role = Role.Button, onClickLabel = "Preferências de mensagens e bloqueios", onClick = aoConfig),
+                Modifier.size(EstagramBrand.targetDp.dp).clickable(role = Role.Button, onClickLabel = "Preferências de conversas e bloqueios", onClick = aoConfig),
                 contentAlignment = Alignment.Center,
             ) { Icon(Icones.Opcoes, null, tint = c.textPrimary, modifier = Modifier.size(24.dp)) }
         }
@@ -274,7 +274,7 @@ fun TelaConversa(modelo: ConversaViewModel, aoVoltar: () -> Unit, aoVerPerfil: (
     if (bloqueando) AlertDialog(
         onDismissRequest = { bloqueando = false },
         title = { Text("Bloquear $nome?") },
-        text = { Text("Vocês deixam de se seguir, e nenhum dos dois consegue mandar mensagem, seguir ou marcar o outro. Dá para desbloquear em Mensagens, nas preferências.") },
+        text = { Text("Vocês deixam de se seguir, e nenhum dos dois consegue mandar mensagem, seguir ou marcar o outro. Dá para desbloquear em Conversas, nas preferências.") },
         confirmButton = { TextButton(onClick = { bloqueando = false; modelo.bloquearOutro(aoVoltar) }) { Text("Bloquear", color = c.statusError) } },
         dismissButton = { TextButton(onClick = { bloqueando = false }) { Text("Cancelar") } },
     )
@@ -321,7 +321,7 @@ fun TelaConfigMensagens(modelo: ConversasViewModel, aoVoltar: () -> Unit) {
     LaunchedEffect(Unit) { modelo.carregarConfiguracao() }
     LaunchedEffect(s.aviso) { s.aviso?.let { snack.showSnackbar(it); modelo.limparAviso() } }
     Column(Modifier.fillMaxSize().background(c.bgCanvas)) {
-        TopoSimples("Mensagens e bloqueios", aoVoltar)
+        TopoSimples("Conversas e bloqueios", aoVoltar)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             LazyColumn(
                 Modifier.fillMaxSize(),

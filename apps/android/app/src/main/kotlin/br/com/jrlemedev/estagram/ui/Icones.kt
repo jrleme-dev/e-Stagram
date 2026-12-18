@@ -35,7 +35,7 @@ object Icones {
     val CoracaoCheio: ImageVector by lazy { icone("CoracaoCheio", true, "M12 20s-7.5-4.6-9-9.5C2 7 4.5 4.5 7.5 4.5c1.8 0 3.3.9 4.5 2.5 1.2-1.6 2.7-2.5 4.5-2.5 3 0 5.5 2.5 4.5 6C19.5 15.4 12 20 12 20Z") }
     val Comentario: ImageVector by lazy { icone("Comentario", false, "M21 12a8 8 0 0 1-11.8 7L4 20l1.2-4.2A8 8 0 1 1 21 12Z") }
     val Camera: ImageVector by lazy { icone("Camera", false, "M4 8h3l2-3h6l2 3h3v11H4V8Z", "M8.5 13.5a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0") }
-    val Envelope: ImageVector by lazy { icone("Envelope", false, "M4 6h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Z", "m3.5 7.5 8.5 6 8.5-6") }
+    val Chat: ImageVector by lazy { icone("Chat", false, "M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z", "M8 10.5h.01M12 10.5h.01M16 10.5h.01") }
     val Sino: ImageVector by lazy { icone("Sino", false, "M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16Z", "M10 21h4") }
     val Pessoa: ImageVector by lazy { icone("Pessoa", false, "M8 8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0", "M4 21a8 8 0 0 1 16 0") }
     val Pessoas: ImageVector by lazy { icone("Pessoas", false, "M5.5 8a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0", "M2.5 20a6.5 6.5 0 0 1 13 0", "M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5") }

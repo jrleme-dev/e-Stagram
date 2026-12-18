@@ -71,7 +71,7 @@ fun TelaPerfil(
     if (confirmaBloqueio && pBloqueio != null && aoBloquear != null) AlertDialog(
         onDismissRequest = { confirmaBloqueio = false },
         title = { Text("Bloquear @${pBloqueio.perfil.usuario}?") },
-        text = { Text("Vocês deixam de se seguir, e nenhum dos dois consegue mandar mensagem, seguir ou marcar o outro. Dá para desbloquear em Mensagens, nas preferências.") },
+        text = { Text("Vocês deixam de se seguir, e nenhum dos dois consegue mandar mensagem, seguir ou marcar o outro. Dá para desbloquear em Conversas, nas preferências.") },
         confirmButton = { TextButton(onClick = { confirmaBloqueio = false; aoBloquear(pBloqueio) { modelo.carregar() } }) { Text("Bloquear", color = c.statusError) } },
         dismissButton = { TextButton(onClick = { confirmaBloqueio = false }) { Text("Cancelar") } },
     )

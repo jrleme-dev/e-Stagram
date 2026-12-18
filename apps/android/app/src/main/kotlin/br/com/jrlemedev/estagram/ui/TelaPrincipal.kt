@@ -187,7 +187,7 @@ private fun ConteudoPrincipal(
         return
     }
     Column(Modifier.fillMaxSize().background(c.bgCanvas).safeDrawingPadding()) {
-        TopoApp(perfil, estadoInstants.pendentes, estadoConversas?.naoLidas ?: 0, { mensagensAberto = "" }, { instantsAberto = true }, { configAberta = true }, { avisoAberto = true }, { avisosAbertos = true }, if (perfil.admin) ({ adminAberto = "" }) else null, aoVerBoasVindas, aoSair)
+        TopoApp(perfil, estadoInstants.pendentes, { instantsAberto = true }, { configAberta = true }, { avisoAberto = true }, { avisosAbertos = true }, if (perfil.admin) ({ adminAberto = "" }) else null, aoVerBoasVindas, aoSair)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (destino) {
                 Destino.INICIO -> TelaFeed(feed, perfil.nome, imagens, acoes) { destino = Destino.PUBLICAR }
@@ -212,7 +212,12 @@ private fun ConteudoPrincipal(
                 }
             }
             // Botão flutuante de sugestão ou problema (fora da tela de publicar, para não cobrir o botão de enviar).
-            if (destino != Destino.PUBLICAR) BotaoFlutuanteAviso(Modifier.align(Alignment.BottomEnd).padding(EstagramSpacing.s3.dp)) { avisoAberto = true }
+            if (destino != Destino.PUBLICAR) {
+                Column(Modifier.align(Alignment.BottomEnd).padding(EstagramSpacing.s3.dp), verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp), horizontalAlignment = Alignment.End) {
+                    if (conversasVm != null) BotaoFlutuanteConversas(estadoConversas?.naoLidas ?: 0) { mensagensAberto = "" }
+                    BotaoFlutuanteAviso { avisoAberto = true }
+                }
+            }
         }
         SnackbarHost(snack)
         BarraInferior(destino, estadoNotif.naoLidas) { destino = it }
@@ -221,7 +226,7 @@ private fun ConteudoPrincipal(
 }
 
 @Composable
-private fun TopoApp(perfil: PerfilApp, instantsPendentes: Int, mensagensNaoLidas: Int, aoMensagens: () -> Unit, aoInstants: () -> Unit, aoConfig: () -> Unit, aoAviso: () -> Unit, aoMeusAvisos: () -> Unit, aoAdmin: (() -> Unit)?, aoAjuda: () -> Unit, aoSair: () -> Unit) {
+private fun TopoApp(perfil: PerfilApp, instantsPendentes: Int, aoInstants: () -> Unit, aoConfig: () -> Unit, aoAviso: () -> Unit, aoMeusAvisos: () -> Unit, aoAdmin: (() -> Unit)?, aoAjuda: () -> Unit, aoSair: () -> Unit) {
     val c = LocalCores.current
     var aberto by remember { mutableStateOf(false) }
     Row(
@@ -229,19 +234,6 @@ private fun TopoApp(perfil: PerfilApp, instantsPendentes: Int, mensagensNaoLidas
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.weight(1f)) { LogoCompleto(32.dp) }
-        Box(
-            Modifier.size(EstagramBrand.targetDp.dp).clickable(
-                role = Role.Button,
-                onClickLabel = if (mensagensNaoLidas > 0) "Abrir mensagens, $mensagensNaoLidas não lidas" else "Abrir mensagens",
-                onClick = aoMensagens,
-            ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Box {
-                Icon(Icones.Envelope, null, tint = c.textPrimary, modifier = Modifier.size(24.dp))
-                if (mensagensNaoLidas > 0) Box(Modifier.align(Alignment.TopEnd).size(10.dp).background(c.actionPrimary, androidx.compose.foundation.shape.CircleShape))
-            }
-        }
         Box(
             Modifier.size(EstagramBrand.targetDp.dp).clickable(
                 role = Role.Button,

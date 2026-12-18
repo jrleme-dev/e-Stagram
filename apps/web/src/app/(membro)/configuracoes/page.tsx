@@ -50,7 +50,7 @@ export default async function ConfiguracoesPage() {
         <SecaoExpansivel titulo="Status online">
           <ConfigPresenca inicial={mostrarPresenca} />
         </SecaoExpansivel>
-        <SecaoExpansivel titulo="Mensagens e bloqueios">
+        <SecaoExpansivel titulo="Conversas e bloqueios">
           <ConfigMensagens confirmarLeitura={msgConfig.confirmarLeitura} bloqueados={msgConfig.bloqueados} />
         </SecaoExpansivel>
         <SecaoExpansivel titulo="Aparência">

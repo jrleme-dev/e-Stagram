@@ -194,6 +194,20 @@ fun BotaoFlutuanteAviso(modifier: Modifier = Modifier, aoClicar: () -> Unit) {
     ) { androidx.compose.material3.Icon(Icones.Info, null, tint = c.textPrimary, modifier = Modifier.size(24.dp)) }
 }
 
+/** Botão flutuante das conversas (fica acima do botão de sugestão), com ponto quando há mensagens não lidas. */
+@Composable
+fun BotaoFlutuanteConversas(naoLidas: Int, modifier: Modifier = Modifier, aoClicar: () -> Unit) {
+    val c = LocalCores.current
+    Box(modifier.size(EstagramBrand.targetDp.dp)) {
+        Box(
+            Modifier.matchParentSize().clip(CircleShape).background(c.bgRaised, CircleShape).border(1.dp, c.borderControl, CircleShape)
+                .clickable(role = Role.Button, onClickLabel = if (naoLidas > 0) "Abrir conversas, $naoLidas não lidas" else "Abrir conversas", onClick = aoClicar),
+            contentAlignment = Alignment.Center,
+        ) { androidx.compose.material3.Icon(Icones.Chat, null, tint = c.textPrimary, modifier = Modifier.size(24.dp)) }
+        if (naoLidas > 0) Box(Modifier.align(Alignment.TopEnd).size(12.dp).background(c.actionPrimary, CircleShape))
+    }
+}
+
 @Composable
 fun DialogoAviso(pagina: String?, aoFechar: () -> Unit, aoEnviado: () -> Unit) {
     val fonte = LocalSocial.current ?: run { aoFechar(); return }
