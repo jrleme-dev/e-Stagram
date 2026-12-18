@@ -6,6 +6,10 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
+// Firebase (só push/FCM, sem Analytics): o google-services.json fica FORA do repositório (ignorado pelo git).
+// Sem o arquivo o app compila e roda normalmente, só sem push; com ele, o plugin do Google Services é aplicado.
+if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google-services")
+
 // --- Configuração de release (nada secreto fica no repositório) ---
 // Valores vêm de -P na linha de comando, de ~/.gradle/gradle.properties ou de variáveis de ambiente (ESTAGRAM_...).
 // A chave de assinatura fica em apps/android/keystore.properties (ignorado pelo git); veja docs/ANDROID-PLAY.md.
@@ -91,6 +95,9 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+    // Push (FCM). BoM mantém as versões compatíveis; só o Messaging, sem Analytics (coleta mínima, LGPD).
+    implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
+    implementation("com.google.firebase:firebase-messaging")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("com.squareup.okhttp3:mockwebserver:5.5.1")

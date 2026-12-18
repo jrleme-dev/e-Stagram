@@ -9,3 +9,6 @@ supabase/.temp/
 supabase/.branches/
 packages/*/dist/
 *.tsbuildinfo
+
+# Firebase: configuração do app Android (identifica o projeto; não vai ao repositório)
+apps/android/app/google-services.json
