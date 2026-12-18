@@ -293,7 +293,7 @@ private fun Balao(m: MensagemApp, lidoAte: Long?, agoraS: Long, aoToque: () -> U
     val limite = maxWidth * 0.82f
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (m.minha) Arrangement.End else Arrangement.Start) {
         Column(
-            Modifier.widthIn(max = limite).background(fundo, RoundedCornerShape(EstagramRadius.md.dp))
+            Modifier.widthIn(max = limite).background(fundo, formaBalao(m.minha))
                 .clickable(role = Role.Button, onClickLabel = "Ações da mensagem", onClick = aoToque).padding(EstagramSpacing.s3.dp)
                 .semantics(mergeDescendants = true) {
                     contentDescription = (if (m.minha) "Você: " else "") + (if (removida) "mensagem apagada" else m.texto.orEmpty()) + ". " + quando + (if (visto) ". Visto" else "")
@@ -372,4 +372,11 @@ fun TelaConfigMensagens(modelo: ConversasViewModel, aoVoltar: () -> Unit) {
             SnackbarHost(snack, Modifier.align(Alignment.BottomCenter))
         }
     }
+}
+
+/** Balão de conversa: o canto superior do lado de quem fala é uma ponta (reto); os demais são curvos. */
+private fun formaBalao(minha: Boolean): androidx.compose.ui.graphics.Shape {
+    val r = EstagramRadius.lg.dp
+    return if (minha) RoundedCornerShape(topStart = r, topEnd = 0.dp, bottomEnd = r, bottomStart = r)
+    else RoundedCornerShape(topStart = 0.dp, topEnd = r, bottomEnd = r, bottomStart = r)
 }
