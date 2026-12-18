@@ -517,3 +517,14 @@ Só `firebase-messaging` via BoM 35.3.0 (sem Analytics, para coletar o mínimo).
 - Residual (baixo): o limite por origem usa o IP visto pelo PostgREST; no web, as chamadas saem da Vercel e compartilham IPs de saída, então o limite por origem é compartilhado.
 - Residual: o admin continua sendo o elo de confiança (engenharia social); a tela pede confirmar a identidade por outro canal.
 - Privacidade: o aviso mostra só nome e @usuário (sem e-mail); push sem dado além disso.
+
+## Ticket 48a — Mensagens diretas, banco (migrations 20261218150000/150100/150200, ainda NÃO aplicadas)
+- Controle de acesso: 6 tabelas novas (`bloqueio`, `conversa`, `conversa_participante`, `mensagem`, `mensagem_preferencia`, `mensagem_recorte`) fechadas (RLS sem política, sem grants); tudo por RPC `security definer` com `search_path=''`, execute revogado de public/anon e dado só a `authenticated`; chamador validado dentro da função. Testado como anônimo, membro, intruso (IDOR por id de conversa e de mensagem), suspenso, conta removida (teste em transação revertida na produção, nada sobrou).
+- Sem enumeração: `iniciar_conversa` e `enviar_mensagem` respondem `conversa_indisponivel` para não mútuo, bloqueado, inexistente ou inativo; `seguir` em quem bloqueou é no-op silencioso; menções ignoram bloqueados sem aviso.
+- Abuso: 30 msg/min, 20 conversas novas/24 h (contadas na própria tabela: a janela de `consumir_limite` é limpa a cada hora e não serve para limite diário), 200 conversas/pessoa, 1.000 caracteres sem caracteres de controle, 20 bloqueios/h, 10 denúncias/h; envio idempotente por `id_cliente`.
+- Privacidade (LGPD): texto legível no banco e sem criptografia ponta a ponta (dito nos termos/privacidade, versão 2026-12-18); admin não lê conversas; só denúncia gera recorte das últimas 20 mensagens, retido 30 dias (cron horário apaga) e ainda sem leitura pelo admin (ticket 48e, com 2FA e auditoria); exclusão de conta deixa mensagens sem autor para a outra pessoa.
+- Residual (médio-baixo): assédio entre mútuos é contido por bloqueio, denúncia e limites, mas não há moderação proativa; conteúdo ilegal só é visto via denúncia.
+- Residual (baixo): `admin_listar_denuncias` ainda mostra a bio como trecho para o tipo `mensagem` até o 48e.
+- Residual (baixo): polling tem custo proporcional ao número de abas abertas (intervalo adaptativo previsto no 48b).
+- Achado corrigido no ticket: limite diário via `consumir_limite` seria ineficaz (janela de 24 h apagada pelo limpador de 1 h); trocado por contagem em `conversa.criada_por`.
+- Ordem de publicação: aplicar as 3 migrations (a do enum antes, sozinha) e só depois publicar a web com `VERSAO_DOCUMENTOS` 2026-12-18; a seção de denúncia do teste só roda depois que o enum estiver aplicado de verdade.

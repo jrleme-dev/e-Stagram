@@ -18,6 +18,12 @@ export default function Termos() {
         <li>Não tente burlar convites, limites ou controles de acesso, nem acessar dados de outras pessoas.</li>
         <li>Você pode denunciar conteúdos. O operador pode remover conteúdo e suspender contas que violem estas regras.</li>
       </ul>
+      <h2>Mensagens diretas</h2>
+      <ul>
+        <li>Só é possível enviar mensagem a quem você e a outra pessoa se seguem mutuamente. As regras de convivência valem também nas conversas.</li>
+        <li>Você pode bloquear qualquer membro e denunciar uma mensagem. Ao denunciar, as últimas 20 mensagens da conversa são enviadas ao operador, que pode suspender contas que violem as regras.</li>
+        <li>As mensagens ficam guardadas em texto legível, sem criptografia de ponta a ponta, conforme o aviso de privacidade. Não envie senhas nem dados sensíveis.</li>
+      </ul>
       <h2>Conta e convite</h2>
       <p>O convite é pessoal, ligado ao seu e-mail e de uso único. Você é responsável por manter sua senha em segredo.</p>
       <h2>Sem garantias</h2>

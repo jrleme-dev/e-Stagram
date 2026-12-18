@@ -12,13 +12,25 @@ export default function Privacidade() {
       <h2>Quais dados tratamos</h2>
       <ul>
         <li>Cadastro: e-mail, nome, @usuario, senha (guardada apenas em forma de hash) e, se você quiser, foto, bio, cargo e setor.</li>
-        <li>Uso: publicações, imagens, comentários, curtidas, seguidores e notificações.</li>
+        <li>Uso: publicações, imagens, comentários, curtidas, seguidores, notificações e mensagens diretas.</li>
         <li>Segurança: registros de ações administrativas e aceite deste aviso e do termo de uso (versão e data).</li>
       </ul>
       <h2>Para que usamos</h2>
       <p>Apenas para operar o e-Stagram: autenticar você, exibir seu perfil e conteúdo aos demais membros e manter a segurança. Não vendemos nem compartilhamos dados para publicidade.</p>
       <h2>Quem vê o quê</h2>
       <p>Seu e-mail é visível somente ao operador. Nome, @usuario, foto, bio, cargo, setor e publicações são visíveis aos membros ativos.</p>
+      <h2>Mensagens diretas</h2>
+      <ul>
+        <li>As mensagens trocadas entre dois membros ficam guardadas no banco de dados do e-Stagram em texto legível: não há criptografia de ponta a ponta. Por isso, não use as mensagens para senhas, dados bancários ou segredos.</li>
+        <li>O operador não lê as conversas no uso normal. A exceção é a denúncia: ao denunciar uma mensagem, as últimas 20 mensagens daquela conversa são copiadas para análise, guardadas por até 30 dias e lidas apenas pelo operador, com registro dessa leitura.</li>
+        <li>O operador, como administrador do banco de dados, tem acesso técnico ao armazenamento. Ele não usa esse acesso para ler conversas, mas você deve saber que ele existe.</li>
+        <li>Quem recebe uma mensagem pode copiá-la, fotografá-la ou mostrá-la a outras pessoas. Apagar uma mensagem para todos remove o texto do e-Stagram, mas não desfaz o que alguém já copiou.</li>
+        <li>Você pode bloquear qualquer membro. O bloqueio vale nos dois sentidos e a outra pessoa não é avisada.</li>
+        <li>Por padrão, quem enviou vê quando você leu a mensagem (&quot;visto&quot;). Você pode desligar isso em Preferências; ao desligar, você também deixa de ver a leitura dos outros.</li>
+        <li>As mensagens ficam guardadas até serem apagadas. Ao excluir sua conta, suas mensagens permanecem para a outra pessoa, sem identificar você (&quot;conta removida&quot;).</li>
+      </ul>
+      <h2>Avisos no aparelho (push)</h2>
+      <p>Se você ligar os avisos no aparelho, o serviço de entrega do seu navegador ou celular (no Android, Google/Firebase) recebe apenas o aviso &quot;fulano enviou uma mensagem&quot;, sem o texto da conversa.</p>
       <h2>Seus direitos</h2>
       <p>Você pode corrigir seus dados, pedir exclusão da conta e do conteúdo, e obter informações sobre o tratamento, falando com o operador.</p>
       <h2>Retenção</h2>
