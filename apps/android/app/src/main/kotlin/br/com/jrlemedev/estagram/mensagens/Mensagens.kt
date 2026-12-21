@@ -109,11 +109,27 @@ class ConversasViewModel(
         }
     }
 
+    /** Conversas apagadas/bloqueadas cujo pedido ao servidor ainda não terminou: ficam fora da lista para ela não "voltar" numa atualização. */
+    private val removidas = mutableSetOf<String>()
+
+    /** Tira a conversa da lista na hora (otimista). */
+    fun removerLocal(id: String) {
+        removidas.add(id)
+        _estado.update { e -> e.copy(conversas = e.conversas.filter { it.id != id }) }
+    }
+
+    /** Fim do pedido ao servidor: sucesso mantém fora; falha traz a conversa de volta com uma nova leitura. */
+    fun fimRemocao(id: String, ok: Boolean) {
+        removidas.remove(id)
+        atualizar(silencioso = true)
+        if (!ok) _estado.update { it.copy(aviso = "Não foi possível concluir. A conversa voltou para a lista.") }
+    }
+
     fun atualizar(silencioso: Boolean = false) {
         if (!silencioso) _estado.update { it.copy(carregando = true, erro = null) }
         viewModelScope.launch {
             try {
-                val lista = fonte.conversas()
+                val lista = fonte.conversas().filter { it.id !in removidas }
                 _estado.update { it.copy(conversas = lista, carregando = false, carregouUmaVez = true, erro = null, naoLidas = lista.filter { c -> !c.silenciada }.sumOf { c -> c.naoLidas }) }
             } catch (e: ErroApi) {
                 val m = falhou(e)
@@ -318,18 +334,21 @@ class ConversaViewModel(
         }
     }
 
-    fun apagarConversa(aoPronto: () -> Unit) {
+    /** [aoInicio] roda já ao confirmar (a lista tira a conversa na hora); [aoFim] diz se o servidor aceitou. */
+    fun apagarConversa(aoInicio: () -> Unit, aoFim: (Boolean) -> Unit) {
+        aoInicio()
         viewModelScope.launch {
-            try { fonte.ocultarConversa(conversaId); aoPronto() }
-            catch (e: ErroApi) { val m = falhou(e); _estado.update { it.copy(aviso = m) } }
+            try { fonte.ocultarConversa(conversaId); aoFim(true) }
+            catch (e: ErroApi) { falhou(e); aoFim(false) }
         }
     }
 
-    fun bloquearOutro(aoPronto: () -> Unit) {
+    fun bloquearOutro(aoInicio: () -> Unit, aoFim: (Boolean) -> Unit) {
         val id = _estado.value.estado?.outroId ?: return
+        aoInicio()
         viewModelScope.launch {
-            try { fonte.bloquear(id); aoPronto() }
-            catch (e: ErroApi) { val m = falhou(e); _estado.update { it.copy(aviso = m) } }
+            try { fonte.bloquear(id); aoFim(true) }
+            catch (e: ErroApi) { falhou(e); aoFim(false) }
         }
     }
 

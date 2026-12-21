@@ -153,7 +153,7 @@ private fun ItemConversa(conv: ConversaApp, agora: Instant, aoAbrir: () -> Unit)
 
 /** Uma conversa. Consulta só o novo a cada 3–10 s, só com o app visível. */
 @Composable
-fun TelaConversa(modelo: ConversaViewModel, aoVoltar: () -> Unit, aoVerPerfil: (String) -> Unit) {
+fun TelaConversa(modelo: ConversaViewModel, aoVoltar: () -> Unit, aoVerPerfil: (String) -> Unit, aoRemover: () -> Unit = aoVoltar, aoTerminarRemocao: (Boolean) -> Unit = {}) {
     val c = LocalCores.current
     BackHandler(onBack = aoVoltar)
     val s by modelo.estado.collectAsState()
@@ -275,14 +275,14 @@ fun TelaConversa(modelo: ConversaViewModel, aoVoltar: () -> Unit, aoVerPerfil: (
         onDismissRequest = { apagandoConversa = false },
         title = { Text("Apagar conversa para mim?") },
         text = { Text("Some só para você. A outra pessoa continua vendo. Se ela escrever de novo, a conversa volta, sem o histórico antigo.") },
-        confirmButton = { TextButton(onClick = { apagandoConversa = false; modelo.apagarConversa(aoVoltar) }) { Text("Apagar") } },
+        confirmButton = { TextButton(onClick = { apagandoConversa = false; modelo.apagarConversa(aoRemover, aoTerminarRemocao) }) { Text("Apagar") } },
         dismissButton = { TextButton(onClick = { apagandoConversa = false }) { Text("Cancelar") } },
     )
     if (bloqueando) AlertDialog(
         onDismissRequest = { bloqueando = false },
         title = { Text("Bloquear $nome?") },
         text = { Text("Vocês deixam de se seguir, e nenhum dos dois consegue mandar mensagem, seguir ou marcar o outro. Dá para desbloquear em Conversas, nas preferências.") },
-        confirmButton = { TextButton(onClick = { bloqueando = false; modelo.bloquearOutro(aoVoltar) }) { Text("Bloquear", color = c.statusError) } },
+        confirmButton = { TextButton(onClick = { bloqueando = false; modelo.bloquearOutro(aoRemover, aoTerminarRemocao) }) { Text("Bloquear", color = c.statusError) } },
         dismissButton = { TextButton(onClick = { bloqueando = false }) { Text("Cancelar") } },
     )
 }

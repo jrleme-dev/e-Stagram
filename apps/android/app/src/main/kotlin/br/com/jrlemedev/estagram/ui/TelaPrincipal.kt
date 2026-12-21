@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -151,11 +152,29 @@ private fun ConteudoPrincipal(
     }
     val msg = mensagensAberto
     if (msg != null && conversasVm != null) {
-        Box(Modifier.fillMaxSize().background(c.bgCanvas).safeDrawingPadding()) {
-            when {
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(c.bgCanvas).safeDrawingPadding()) {
+            val largo = maxWidth >= 840.dp && msg != "cfg"
+            val detalhe: @Composable () -> Unit = {
+                TelaConversa(modelos.conversa(msg), aoVoltar = { conversasVm.atualizarContador(); mensagensAberto = "" }, aoVerPerfil = { u -> mensagensAberto = null; abrirPerfil(u) },
+                    aoRemover = { conversasVm.removerLocal(msg); mensagensAberto = "" }, aoTerminarRemocao = { ok -> conversasVm.fimRemocao(msg, ok); conversasVm.atualizarContador() })
+            }
+            if (largo) {
+                // Mestre-detalhe (≥ 840 dp): lista de 260 dp ao lado da conversa aberta.
+                Row(Modifier.fillMaxSize()) {
+                    Box(Modifier.width(260.dp).fillMaxHeight()) {
+                        TelaConversas(conversasVm, aoAbrir = { mensagensAberto = it }, aoConfig = { mensagensAberto = "cfg" }, aoVoltar = { mensagensAberto = null })
+                    }
+                    Box(Modifier.width(1.dp).fillMaxHeight().background(c.borderSubtle))
+                    Box(Modifier.weight(1f).fillMaxHeight()) {
+                        if (msg == "" ) {
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("Selecione uma conversa", color = c.textSecondary) }
+                        } else detalhe()
+                    }
+                }
+            } else when {
                 msg == "" -> TelaConversas(conversasVm, aoAbrir = { mensagensAberto = it }, aoConfig = { mensagensAberto = "cfg" }, aoVoltar = { mensagensAberto = null })
                 msg == "cfg" -> TelaConfigMensagens(conversasVm) { mensagensAberto = "" }
-                else -> TelaConversa(modelos.conversa(msg), aoVoltar = { conversasVm.atualizarContador(); mensagensAberto = "" }, aoVerPerfil = { u -> mensagensAberto = null; abrirPerfil(u) })
+                else -> detalhe()
             }
         }
         return

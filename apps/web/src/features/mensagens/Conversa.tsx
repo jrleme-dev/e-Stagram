@@ -9,6 +9,7 @@ import { useOnline } from "@/lib/conectividade";
 import {
   apagarMensagem, bloquearPerfil, carregarAntes, denunciarMensagem, editarMensagem, enviarMensagem, marcarLida, ocultarConversa, silenciarConversa, sondarConversa,
 } from "./acoes";
+import { useListaOcultas } from "./ListaOcultas";
 import { useMensagensNaoLidas } from "./ContadorMensagens";
 import {
   FRASE_ERRO, LIMITE_TEXTO, TAMANHO_PAGINA, intervaloConversa, marcasDe, mesclar, podeEditar, textoMensagem,
@@ -25,6 +26,7 @@ export function Conversa({ conversaId, estado, iniciais, temMaisInicial }: Props
   const online = useOnline();
   const roteador = useRouter();
   const { atualizar: atualizarMenu } = useMensagensNaoLidas();
+  const { ocultar, restaurar } = useListaOcultas();
   const [msgs, setMsgs] = useState<MensagemView[]>(iniciais);
   const [temMais, setTemMais] = useState(temMaisInicial);
   const [pode, setPode] = useState(estado.podeEnviar);
@@ -196,14 +198,19 @@ export function Conversa({ conversaId, estado, iniciais, temMaisInicial }: Props
 
   async function confirmarAcao() {
     if (!confirmar || agindo) return;
+    const acao = confirmar;
     setAgindo(true);
-    const r = confirmar === "bloquear" && estado.outroId ? await bloquearPerfil(estado.outroId) : confirmar === "ocultar" ? await ocultarConversa(conversaId) : null;
+    // Otimista: a conversa some da lista e a tela volta para ela no mesmo instante; o servidor confirma em seguida.
+    ocultar(conversaId);
+    setConfirmar(null);
+    roteador.push("/mensagens");
+    const r = acao === "bloquear" && estado.outroId ? await bloquearPerfil(estado.outroId) : acao === "ocultar" ? await ocultarConversa(conversaId) : null;
     setAgindo(false);
     if (r?.ok) {
       void atualizarMenu();
-      roteador.push("/mensagens");
     } else {
-      setConfirmar(null);
+      restaurar(conversaId);
+      roteador.push(`/mensagens/${conversaId}`);
       setErro(r && !r.ok ? FRASE_ERRO[r.motivo] : FRASE_ERRO.rede);
     }
   }
@@ -225,7 +232,10 @@ export function Conversa({ conversaId, estado, iniciais, temMaisInicial }: Props
         {estado.usuario ? (
           <Link href={`/u/${estado.usuario}`}>
             <Avatar nome={nome} size={40} usuario={estado.usuario} perfilId={estado.outroId ?? undefined} />
-            <span className={s.cabecaNome}>{nome}</span>
+            <span className={s.cabecaTexto}>
+              <span className={s.cabecaNome}>{nome}</span>
+              <span className={s.mini}>@{estado.usuario}</span>
+            </span>
           </Link>
         ) : (
           <span className={s.cabecaNome}>Conta indisponível</span>

@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Avatar, EmptyState } from "@/components/ui";
 import { sondarLista } from "./acoes";
 import { useMensagensNaoLidas } from "./ContadorMensagens";
+import { useListaOcultas } from "./ListaOcultas";
 import { INTERVALO_LISTA_MS, type ConversaView } from "./tipos";
 import s from "./mensagens.module.css";
 
@@ -15,6 +16,7 @@ export function ListaConversas({ iniciais }: { iniciais: ConversaView[] }) {
   const [busca, setBusca] = useState("");
   const aberta = usePathname().split("/")[2];
   const { definir } = useMensagensNaoLidas();
+  const { ocultas } = useListaOcultas();
 
   useEffect(() => {
     let parado = false;
@@ -34,13 +36,14 @@ export function ListaConversas({ iniciais }: { iniciais: ConversaView[] }) {
     };
   }, [definir]);
 
-  if (itens.length === 0) {
+  const presentes = ocultas.size ? itens.filter((c) => !ocultas.has(c.id)) : itens;
+  if (presentes.length === 0) {
     return <EmptyState titulo="Nenhuma conversa" texto="Quem você segue e também segue você pode trocar mensagens. Abra o perfil da pessoa e toque em Mensagem." />;
   }
 
   // Filtro local só pelo nome já carregado; não consulta o servidor nem guarda o que foi digitado.
   const termo = busca.trim().toLocaleLowerCase("pt-BR");
-  const visiveis = termo ? itens.filter((c) => `${c.nome ?? ""} ${c.usuario ?? ""}`.toLocaleLowerCase("pt-BR").includes(termo)) : itens;
+  const visiveis = termo ? presentes.filter((c) => `${c.nome ?? ""} ${c.usuario ?? ""}`.toLocaleLowerCase("pt-BR").includes(termo)) : presentes;
 
   return (
     <>
