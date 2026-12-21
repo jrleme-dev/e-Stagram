@@ -10,9 +10,12 @@ export function PainelDuplo({ lista, children }: { lista: ReactNode; children: R
   const aberta = usePathname() !== "/mensagens";
   return (
     <ProvedorListaOcultas>
-      <div className={s.painelDuplo} data-aberta={aberta || undefined}>
-        <section className={s.colunaLista} aria-label="Conversas">{lista}</section>
-        <section className={s.colunaConversa}>{children}</section>
+      <div className={s.pagina} data-aberta={aberta || undefined}>
+        <div className={s.paginaCabeca}><h1 className={s.paginaTitulo}>Conversas</h1></div>
+        <div className={s.painelDuplo} data-aberta={aberta || undefined}>
+          <section className={s.colunaLista} aria-label="Caixa de entrada">{lista}</section>
+          <section className={s.colunaConversa}>{children}</section>
+        </div>
       </div>
     </ProvedorListaOcultas>
   );

@@ -14,6 +14,7 @@ import s from "./mensagens.module.css";
 export function ListaConversas({ iniciais }: { iniciais: ConversaView[] }) {
   const [itens, setItens] = useState(iniciais);
   const [busca, setBusca] = useState("");
+  const [soNaoLidas, setSoNaoLidas] = useState(false);
   const aberta = usePathname().split("/")[2];
   const { definir } = useMensagensNaoLidas();
   const { ocultas } = useListaOcultas();
@@ -43,13 +44,22 @@ export function ListaConversas({ iniciais }: { iniciais: ConversaView[] }) {
 
   // Filtro local só pelo nome já carregado; não consulta o servidor nem guarda o que foi digitado.
   const termo = busca.trim().toLocaleLowerCase("pt-BR");
-  const visiveis = termo ? presentes.filter((c) => `${c.nome ?? ""} ${c.usuario ?? ""}`.toLocaleLowerCase("pt-BR").includes(termo)) : presentes;
+  const porAba = soNaoLidas ? presentes.filter((c) => c.naoLidas > 0) : presentes;
+  const visiveis = termo ? porAba.filter((c) => `${c.nome ?? ""} ${c.usuario ?? ""}`.toLocaleLowerCase("pt-BR").includes(termo)) : porAba;
 
   return (
     <>
+      <div className={s.cabecaLista}>
+        <h2 className={s.titulo}>Caixa de entrada</h2>
+        <span className={s.contagem}>{presentes.length} {presentes.length === 1 ? "conversa" : "conversas"}</span>
+      </div>
       <div className={s.pesquisa}>
         <label htmlFor="pesquisa-conversas" className="sr-only">Pesquisar conversa</label>
-        <input id="pesquisa-conversas" type="search" value={busca} onChange={(e) => setBusca(e.target.value.slice(0, 80))} placeholder="Pesquisar conversa" autoComplete="off" />
+        <input id="pesquisa-conversas" type="search" value={busca} onChange={(e) => setBusca(e.target.value.slice(0, 80))} placeholder="Pesquisar conversas" autoComplete="off" />
+      </div>
+      <div className={s.abas} role="group" aria-label="Filtrar conversas">
+        <button type="button" className={s.aba} aria-pressed={!soNaoLidas} onClick={() => setSoNaoLidas(false)}>Todas</button>
+        <button type="button" className={s.aba} aria-pressed={soNaoLidas} onClick={() => setSoNaoLidas(true)}>Não lidas</button>
       </div>
       <div className={s.rolagemLista}>
         {visiveis.length === 0 ? <p className={s.semResultado} role="status">Nenhuma conversa encontrada.</p> : null}
