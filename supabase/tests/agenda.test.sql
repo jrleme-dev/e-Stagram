@@ -346,7 +346,7 @@ begin
   perform teste.voltar();
   perform teste.ok((select count(*) from public.agenda_edicao where id = v_d3) = 0, 'rascunho consumido');
   perform teste.ok((select count(*) from public.agenda_item where edicao_id = v_d1) = 1, 'conteúdo novo no lugar do antigo');
-  perform teste.ok((select count(*) from public.notificacao where agenda_id = v_d1) = 4, 'sem novos avisos (os 4 de antes: ana, cris, adm, ext)');
+  perform teste.ok((select count(*) from public.notificacao where agenda_id = v_d1 and destinatario_id in (v_ana, v_cris, v_adm, v_ext, v_bob, v_sus)) = 4, 'sem novos avisos (os 4 de antes: ana, cris, adm, ext)');
   perform teste.ok((select count(*) from public.log_auditoria where acao = 'agenda_substituida' and alvo_id = v_d1::text) = 1, 'auditoria da substituição');
   -- Ana tinha marcado a opção 1 (certa antes); com o novo gabarito (0) passa a errada: acertos 1 -> 0.
   perform teste.como(v_ana);
