@@ -286,3 +286,17 @@ export function agruparPorMes<T extends { inicio: string }>(itens: T[]): Array<{
   }
   return grupos;
 }
+
+/**
+ * Parâmetros de `evento_criar`/`evento_editar`. O PostgREST só acha a função se TODOS os parâmetros sem valor padrão
+ * vierem na chamada (fim e link não têm padrão no banco), e o supabase-js omite o que é `undefined`. Por isso o que
+ * está vazio vai sempre como `null` explícito: nunca omitir chave.
+ */
+export function parametrosEvento(l: {
+  titulo: string; descricao: string; inicio: string; fim: string | null; diaInteiro: boolean; local: string; link: string | null;
+}, capa: CapaEvento | null) {
+  return {
+    p_titulo: l.titulo, p_descricao: l.descricao, p_inicio: l.inicio, p_fim: l.fim ?? null,
+    p_dia_inteiro: l.diaInteiro, p_local: l.local, p_link: l.link ?? null, p_capa: capa ?? null,
+  };
+}

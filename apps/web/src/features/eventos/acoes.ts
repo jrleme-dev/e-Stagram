@@ -7,7 +7,7 @@ import { normalizarUsuario, usuarioValido } from "@/lib/validacao";
 import { ehUuidTexto } from "@/features/agenda/tipos";
 import { processarImagem } from "@/features/publicar/imagem";
 import { obterEvento } from "./dados";
-import { LIMITES } from "./tipos";
+import { LIMITES, parametrosEvento } from "./tipos";
 
 // Server Actions são endpoints públicos: validam o formato aqui; permissão, limite, contador e horário dos lembretes
 // são do banco. Nenhum erro interno volta para a tela, só uma frase fixa.
@@ -115,10 +115,7 @@ export async function criarEvento(fd: FormData): Promise<Resultado<{ id: string 
     if (r.erro !== undefined) return { ok: false, mensagem: r.erro };
     capa = r.capa;
   }
-  const { data, error } = await supabase.rpc("evento_criar", {
-    p_post: postId, p_titulo: l.titulo, p_descricao: l.descricao, p_inicio: l.inicio, p_fim: l.fim ?? undefined,
-    p_dia_inteiro: l.diaInteiro, p_local: l.local, p_link: l.link ?? undefined, p_capa: capa ?? undefined,
-  });
+  const { data, error } = await supabase.rpc("evento_criar", { p_post: postId, ...parametrosEvento(l, capa) });
   const id = (data as Record<string, unknown> | null)?.id;
   if (error || !ehUuidTexto(id)) {
     if (capa) await supabase.storage.from("posts").remove([capa.path]);
@@ -142,10 +139,7 @@ export async function editarEvento(idBruto: unknown, fd: FormData): Promise<Resu
     capa = r.capa;
   }
   const removerCapa = !capa && fd.get("removerCapa") === "1";
-  const { error } = await supabase.rpc("evento_editar", {
-    p_id: idBruto, p_titulo: l.titulo, p_descricao: l.descricao, p_inicio: l.inicio, p_fim: l.fim ?? undefined,
-    p_dia_inteiro: l.diaInteiro, p_local: l.local, p_link: l.link ?? undefined, p_capa: capa ?? undefined, p_remover_capa: removerCapa,
-  });
+  const { error } = await supabase.rpc("evento_editar", { p_id: idBruto, ...parametrosEvento(l, capa), p_remover_capa: removerCapa });
   if (error) {
     if (capa) await supabase.storage.from("posts").remove([capa.path]);
     return { ok: false, mensagem: mensagemDe(error.message) };

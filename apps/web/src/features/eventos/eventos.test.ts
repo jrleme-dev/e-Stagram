@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { dobrarLinha, escaparTexto, gerarIcs } from "./ics.ts";
 import {
-  agruparPorMes, instanteDe, linkSeguro, opcaoDisponivel, parseEvento, parseEventoNoFeed, partesDoInstante, proximoDia, rotuloQuando, situacao, validarForm,
+  agruparPorMes, instanteDe, linkSeguro, opcaoDisponivel, parametrosEvento, parseEvento, parseEventoNoFeed, partesDoInstante, proximoDia, rotuloQuando, situacao, validarForm,
   type CamposForm,
 } from "./tipos.ts";
 
@@ -142,4 +142,17 @@ test("ICS: linhas longas são dobradas em 75 bytes sem partir caracteres", () =>
   const longa = dobrarLinha("SUMMARY:" + "ação ".repeat(60));
   for (const parte of longa.split("\r\n")) assert.ok(new TextEncoder().encode(parte).length <= 75);
   assert.equal(longa.split("\r\n").map((p, i) => (i ? p.slice(1) : p)).join(""), "SUMMARY:" + "ação ".repeat(60));
+});
+
+test("parametrosEvento sempre envia todas as chaves, com null no que está vazio (o PostgREST não acha a função sem elas)", () => {
+  const minimo = parametrosEvento({ titulo: "Reunião", descricao: "", inicio: "2026-12-24T17:00:00.000Z", fim: null, diaInteiro: false, local: "Sala 2", link: null }, null);
+  assert.deepEqual(Object.keys(minimo).sort(), ["p_capa", "p_descricao", "p_dia_inteiro", "p_fim", "p_inicio", "p_link", "p_local", "p_titulo"]);
+  assert.equal(minimo.p_fim, null);
+  assert.equal(minimo.p_link, null);
+  assert.equal(minimo.p_capa, null);
+  for (const v of Object.values(minimo)) assert.notEqual(v, undefined);
+  const cheio = parametrosEvento({ titulo: "Reunião", descricao: "x", inicio: "2026-12-24T17:00:00.000Z", fim: "2026-12-24T18:00:00.000Z", diaInteiro: true, local: "Sala 2", link: "https://exemplo.com.br" }, { path: "a/b/0.webp", largura: 1, altura: 1, alt: null });
+  assert.equal(cheio.p_fim, "2026-12-24T18:00:00.000Z");
+  assert.equal(cheio.p_link, "https://exemplo.com.br");
+  assert.equal(cheio.p_capa?.path, "a/b/0.webp");
 });
