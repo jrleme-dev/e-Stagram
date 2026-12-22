@@ -1,17 +1,26 @@
 import Link from "next/link";
-import { IconArrowLeft, IconBell, IconCalendar, IconClock, IconDownload, IconExternal, IconPin, IconUser, ErrorState } from "@/components/ui";
+import type { ReactNode } from "react";
+import { LikeButton } from "@/components/social/LikeButton";
+import { IconArrowLeft, IconBell, IconCalendar, IconClock, IconComment, IconDownload, IconExternal, IconPin, IconUser, ErrorState } from "@/components/ui";
 import { cx } from "@/components/ui/cx";
 import { urlsDeCapas } from "./dados";
 import { GerirEvento } from "./GerirEvento";
 import { LembrarMe } from "./LembrarMe";
 import { SeloSituacao, TileData } from "./Pecas";
 import { diaSemanaSP, rotuloQuando, situacao, type Evento } from "./tipos";
+import type { ResumoReacoes } from "@/features/interacoes/reacoes-tipos";
 import s from "./eventos.module.css";
 
 const maiuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 /** Detalhe do evento. Descrição e link são texto simples (React escapa); o link só chega aqui se for https. */
-export async function DetalheEvento({ evento: e, eu }: { evento: Evento; eu: { id: string; admin: boolean } }) {
+export type InteracoesDoEvento = { curtido: boolean; curtidas: number; comentarios: number; reacoes?: ResumoReacoes };
+
+export async function DetalheEvento({ evento: e, eu, interacoes, comentarios }: {
+  evento: Evento; eu: { id: string; admin: boolean };
+  /** Reações e comentários do post do evento no feed (mesmos do post: o evento e o post são a mesma conversa). */
+  interacoes?: InteracoesDoEvento; comentarios?: ReactNode;
+}) {
   const agora = new Date();
   const sit = situacao(e, agora);
   const bloqueado = sit === "cancelado" ? "cancelado" : sit === "encerrado" ? "encerrado" : null;
@@ -81,6 +90,18 @@ export async function DetalheEvento({ evento: e, eu }: { evento: Evento; eu: { i
           ) : null}
 
           <div className={s.lembreteMobile}>{lembrete}</div>
+
+          {e.postId && interacoes ? (
+            <>
+              <div className={s.interacoes}>
+                <LikeButton inicial={interacoes.curtido} total={interacoes.curtidas} postId={e.postId} reacoes={interacoes.reacoes} />
+                <a href="#comentarios" className={s.comentarLink} aria-label={`${interacoes.comentarios} comentários, ir para a conversa`}>
+                  <IconComment size={20} /> <span aria-hidden="true">{interacoes.comentarios}</span>
+                </a>
+              </div>
+              {comentarios}
+            </>
+          ) : null}
         </div>
 
         <aside className={s.rail} aria-label="Lembretes e ações">

@@ -18,8 +18,9 @@ export function PostCard({ post, detalhe = false }: { post: PostView; detalhe?: 
   const comInteracoes = post.curtidas !== undefined && post.comentarios !== undefined;
   const conteudo = (
     <Card>
-      <article aria-label={`Publicação de @${autor.usuario}`} className={s.post}>
-        <header className={s.postHead}>
+      <article aria-label={post.evento ? `Evento: ${post.evento.titulo}` : `Publicação de @${autor.usuario}`} className={s.post}>
+        {/* O anúncio de evento é do evento, não de quem o cadastrou: sem avatar, nome nem menu do autor. */}
+        {post.evento ? null : <header className={s.postHead}>
           <Avatar nome={autor.nome} size={46} usuario={real ? autor.usuario : undefined} perfilId={real ? autor.id : undefined} />
           <div className={s.postWho}>
             {/* Nome, @usuario e tempo na mesma linha (como na prancha); o menu de três pontos fica à direita. */}
@@ -41,15 +42,15 @@ export function PostCard({ post, detalhe = false }: { post: PostView; detalhe?: 
             </p>
             {autor.cargo ? <p className={s.caption}>{autor.cargo}</p> : null}
           </div>
-          {post.meu && post.evento ? null : post.meu ? (
+          {post.meu ? (
             <MenuPost id={post.id} texto={post.texto} podeEditar={post.podeEditar ?? false} aposExcluir={detalhe ? "feed" : "atualizar"} />
           ) : real ? (
             <MenuDenunciaPost id={post.id} />
           ) : null}
-        </header>
+        </header>}
         {/* Texto do usuário é sempre renderizado como texto (React escapa); nunca como HTML. */}
         {post.evento ? (
-          <CartaoEventoFeed evento={post.evento} capa={post.midias[0]} />
+          <CartaoEventoFeed evento={post.evento} capa={post.midias[0]} plano />
         ) : (
           <>
             {post.texto ? <p className={s.postBody}><TextoComMencoes texto={post.texto} mencionados={post.mencionados} /></p> : null}

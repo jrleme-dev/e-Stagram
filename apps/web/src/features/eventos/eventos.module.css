@@ -203,3 +203,12 @@
   .botao, .opcao, .cartao { transition: none; }
   .botao:active { transform: none; }
 }
+
+/* Reações e comentários do evento (os mesmos do post no feed). */
+.interacoes { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; padding: 4px 0; }
+.comentarLink { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border-radius: 999px; color: var(--text-secondary); text-decoration: none; font-size: 0.9rem; }
+.comentarLink:hover { background: var(--bg-raised); color: var(--text-primary); }
+.comentarLink:focus-visible { outline: 2px solid var(--action-link); outline-offset: 2px; }
+
+/* Dentro do post do feed, o próprio Card já é a moldura: sem segunda borda nem fundo. */
+.feedEventoPlano { margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
