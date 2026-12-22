@@ -14,14 +14,14 @@ export default async function RedefinirSenha({ searchParams }: PageProps<"/redef
   if (!tokenRecuperacaoValido(token) || sp.type !== "recovery") {
     return (
       <>
-        <h1 className={s.titulo}>Link indisponível</h1>
+        <h1 className={s.tituloAuth}>Link indisponível</h1>
         <Banner tom="warning">Este link não é válido ou expirou. Na tela de entrada, toque em &quot;Esqueceu sua senha?&quot; para receber outro.</Banner>
       </>
     );
   }
   return (
     <>
-      <h1 className={s.titulo}>Criar nova senha</h1>
+      <h1 className={s.tituloAuth}>Criar nova senha</h1>
       <p className={s.texto}>Escolha uma senha nova para entrar no e-Stagram. Ao salvar, você sai de todos os aparelhos.</p>
       <FormRedefinir token={token} />
     </>

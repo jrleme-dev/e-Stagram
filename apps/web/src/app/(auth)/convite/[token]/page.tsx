@@ -15,14 +15,14 @@ export default async function Convite({ params }: PageProps<"/convite/[token]">)
   if (!pre?.valido) {
     return (
       <>
-        <h1 className={s.titulo}>Convite indisponível</h1>
+        <h1 className={s.tituloAuth}>Convite indisponível</h1>
         <Banner tom="warning">Este convite não é válido ou expirou. Peça um novo convite ao operador do e-Stagram.</Banner>
       </>
     );
   }
   return (
     <>
-      <h1 className={s.titulo}>Criar conta</h1>
+      <h1 className={s.tituloAuth}>Criar conta</h1>
       <p className={s.texto}>Você foi convidado para o e-Stagram, uma rede fechada. Complete seu cadastro.</p>
       <FormCadastro token={token} email={pre.email} usuarioSugerido={pre.usuario_reservado ?? undefined} />
     </>

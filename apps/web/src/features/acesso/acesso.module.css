@@ -80,3 +80,114 @@
 
 .esqueci { text-align: center; margin: 0; }
 .esqueci a { display: inline-flex; align-items: center; min-height: var(--target-size); color: var(--action-link); }
+
+/* ---------- Acesso v3: contêiner único (painel institucional + formulário), como no protótipo de Login ---------- */
+.authPagina { position: relative; min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 42px 32px 26px; background: var(--bg-canvas); }
+.authShell {
+  width: min(1120px, 100%); min-height: 650px; display: grid; grid-template-columns: 1.04fr 1fr; overflow: hidden;
+  border-radius: 27px; border: 1px solid var(--border-subtle); background: var(--bg-surface); box-shadow: var(--elevation-2);
+  animation: authEntrar 0.65s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.authHero {
+  position: relative; isolation: isolate; min-width: 0; display: flex; flex-direction: column; padding: 36px 48px 35px; overflow: hidden;
+  border-right: 1px solid var(--border-subtle); color: var(--text-primary);
+  background:
+    radial-gradient(ellipse at 79% 72%, color-mix(in srgb, var(--action-primary) 17%, transparent), transparent 51%),
+    linear-gradient(145deg, var(--selection), var(--bg-canvas));
+}
+.authHero::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0.6; background: radial-gradient(color-mix(in srgb, var(--action-link) 16%, transparent) 1px, transparent 1px) 0 0 / 24px 24px; mask-image: linear-gradient(0deg, #000 5%, transparent 70%); }
+.heroCopy { margin-top: 50px; max-width: 440px; position: relative; z-index: 2; }
+.heroTitulo { font-size: clamp(32px, 3.2vw, 48px); font-weight: 760; line-height: 1.09; letter-spacing: -1.9px; margin: 0 0 18px; }
+.heroTitulo span { color: var(--action-link); }
+.heroTexto { font-size: 1rem; color: var(--text-secondary); line-height: 1.65; max-width: 400px; margin: 0; }
+
+.rede { position: relative; flex: 1; min-height: 276px; max-height: 310px; margin-top: 19px; display: grid; place-items: center; pointer-events: none; user-select: none; }
+.orbita { position: absolute; left: 50%; top: 50%; border: 1px solid color-mix(in srgb, var(--action-link) 18%, transparent); border-radius: 50%; transform: translate(-50%, -50%); aspect-ratio: 1; }
+.o1 { width: 150px; } .o2 { width: 228px; } .o3 { width: 308px; } .o4 { width: 386px; opacity: 0.6; }
+.orbe { position: absolute; left: 50%; top: 50%; width: 118px; height: 118px; transform: translate(-50%, -50%); border-radius: 37px; display: grid; place-items: center; color: var(--action-onPrimary);
+  background: linear-gradient(138deg, color-mix(in srgb, var(--action-primary) 78%, var(--action-onPrimary)), var(--action-primary) 55%, color-mix(in srgb, var(--action-primary) 75%, var(--text-primary)));
+  box-shadow: 0 20px 50px color-mix(in srgb, var(--action-primary) 38%, transparent), inset 0 1px 0 color-mix(in srgb, var(--action-onPrimary) 30%, transparent);
+  animation: authOrbe 0.85s 0.25s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.cartaoFlutuante { position: absolute; display: flex; align-items: center; justify-content: center; gap: 8px; height: 62px; min-width: 66px; border-radius: 19px; color: var(--text-primary);
+  border: 1px solid color-mix(in srgb, var(--action-link) 30%, transparent); background: color-mix(in srgb, var(--bg-surface) 70%, var(--selection)); box-shadow: 0 12px 26px color-mix(in srgb, var(--text-primary) 14%, transparent);
+  animation: authCartao 0.6s 0.4s both; }
+.cartaoFlutuante svg { color: var(--action-link); }
+.f1 { left: 6%; top: 17%; padding: 0 19px; --rot: -7deg; transform: rotate(-7deg); }
+.f2 { right: 5%; top: 22%; padding: 0 14px; --rot: 7deg; transform: rotate(7deg); animation-delay: 0.52s; }
+.f3 { left: 7%; bottom: 12%; padding: 0 16px; --rot: 5deg; transform: rotate(5deg); animation-delay: 0.6s; }
+.f4 { right: 9%; bottom: 10%; padding: 0 14px; --rot: -6deg; transform: rotate(-6deg); animation-delay: 0.68s; }
+.pontos { display: flex; gap: 4px; }
+.pontos i { width: 5px; height: 5px; border-radius: 100%; background: currentColor; opacity: 0.6; }
+
+.authLado { position: relative; display: flex; align-items: center; justify-content: center; padding: 60px 47px 43px; min-width: 0; }
+.authConteudo { width: min(100%, 400px); display: grid; gap: 0; animation: authConteudo 0.5s 0.18s both; }
+.authTema { position: absolute; top: 24px; right: 25px; }
+.authMarcaMobile { display: none; }
+.tituloAuth { font-size: 34px; line-height: 1.16; letter-spacing: -1.1px; margin: 0 0 11px; font-weight: 740; color: var(--text-primary); }
+.introAuth { font-size: var(--text-body-sm-size); line-height: 1.6; color: var(--text-secondary); margin: 0 0 31px; max-width: 350px; }
+.authConteudo .form { gap: 0; }
+.authConteudo > :not(.authMarcaMobile):not(.tituloAuth):not(.introAuth):not(.rodapeAuth):not(form), .authConteudo > form:not(:last-of-type) { margin-bottom: var(--space-4); }
+.tituloAuth + .texto { margin-top: 0; }
+
+.campoAuth { margin-bottom: 20px; }
+.campoLinha { display: flex; justify-content: space-between; align-items: center; gap: 9px; margin-bottom: 9px; min-height: 22px; }
+.campoLinha label { font-size: 13px; font-weight: 650; }
+.linkTexto { color: var(--action-link); font-size: 13px; font-weight: 600; padding: 4px 0; text-decoration: none; }
+.linkTexto:hover { text-decoration: underline; text-underline-offset: 3px; }
+.linkTexto:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; border-radius: 4px; }
+.controleAuth { height: 54px; border: 1px solid var(--border-control); border-radius: 12px; display: flex; gap: 12px; align-items: center; background: var(--bg-raised); padding: 0 14px; min-width: 0; transition: border-color 0.18s, box-shadow 0.18s; }
+.controleAuth:focus-within { border-color: var(--focus-ring); box-shadow: 0 0 0 3px color-mix(in srgb, var(--action-primary) 18%, transparent); }
+.controleAuth > svg { color: var(--text-muted); flex: none; width: 19px; height: 19px; }
+.controleAuth:focus-within > svg { color: var(--focus-ring); }
+.controleAuth input { padding: 0; height: 100%; width: 100%; min-width: 0; border: 0; background: transparent; color: var(--text-primary); font: inherit; font-size: 15px; outline: 0; }
+.controleAuth input::placeholder { color: var(--text-muted); opacity: 1; }
+.verSenha { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin-right: -9px; color: var(--text-secondary); border: 0; border-radius: 9px; background: transparent; cursor: pointer; }
+.verSenha:hover { background: var(--bg-surface); }
+.verSenha:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.campoErro .controleAuth { border-color: var(--status-error); }
+.msgErro { margin: 6px 0 0; font-size: 12px; color: var(--status-error); display: flex; gap: 6px; align-items: center; }
+.msgErro svg { width: 13px; height: 13px; flex: none; }
+.dicaAuth { margin: 6px 0 0; font-size: 12px; color: var(--text-secondary); }
+.mensagemForm { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 17px; border-radius: 10px; border: 1px solid var(--status-error); padding: 12px 13px; background: var(--bg-raised); color: var(--status-error); font-size: 13px; line-height: 1.45; animation: authConteudo 0.25s both; }
+.mensagemForm svg { width: 19px; height: 19px; flex: none; }
+.botaoAuth { width: 100%; min-height: 54px; border-radius: 12px; font-size: 15px; font-weight: 700; gap: 10px; box-shadow: 0 7px 20px color-mix(in srgb, var(--action-primary) 17%, transparent); transition: background 0.18s, box-shadow 0.2s, transform 0.18s; }
+.botaoAuth:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 9px 24px color-mix(in srgb, var(--action-primary) 28%, transparent); }
+.botaoAuth:active:not(:disabled) { transform: none; }
+.avisoAuth { margin: 16px 0 0; display: flex; gap: 8px; align-items: center; color: var(--text-secondary); font-size: 12px; line-height: 1.4; }
+.avisoAuth svg { width: 16px; height: 16px; color: var(--action-link); flex: none; }
+.rodapeAuth { border-top: 1px solid var(--border-subtle); margin-top: 31px; padding-top: 19px; display: flex; justify-content: center; gap: 19px; flex-wrap: wrap; font-size: 12px; }
+.rodapeAuth a { color: var(--text-secondary); text-decoration: none; }
+.rodapeAuth a:hover { color: var(--action-link); text-decoration: underline; }
+.rodapeAuth a:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 4px; border-radius: 2px; }
+
+@keyframes authEntrar { from { opacity: 0.25; transform: translateY(13px) scale(0.992); } to { opacity: 1; transform: none; } }
+@keyframes authConteudo { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes authOrbe { from { opacity: 0; transform: translate(-50%, -50%) scale(0.75); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+@keyframes authCartao { from { opacity: 0; transform: translateY(14px) rotate(0) scale(0.92); } to { opacity: 1; transform: translateY(0) rotate(var(--rot)) scale(1); } }
+
+@media (max-width: 1000px) {
+  .authPagina { padding: 32px 24px 20px; } .authShell { min-height: 620px; } .authHero { padding: 32px 32px 24px; } .heroCopy { margin-top: 45px; }
+  .heroTitulo { font-size: 39px; } .heroTexto { font-size: 15px; } .authLado { padding: 63px 32px 38px; } .rede { min-height: 245px; } .o4 { width: 330px; }
+  .cartaoFlutuante { height: 55px; } .f1, .f3 { left: 0; } .f2, .f4 { right: 0; }
+}
+@media (max-width: 760px) {
+  .authPagina { padding: 22px 16px 18px; }
+  .authShell { display: block; width: min(100%, 480px); min-height: 0; border-radius: 22px; }
+  .authHero { display: none; }
+  .authLado { display: block; padding: 28px 25px 26px; }
+  .authConteudo { width: 100%; }
+  .authMarcaMobile { display: flex; margin-bottom: 40px; }
+  .authTema { top: 25px; right: 22px; }
+  .tituloAuth { font-size: 30px; margin-bottom: 10px; } .introAuth { margin-bottom: 27px; } .rodapeAuth { margin-top: 29px; padding-top: 18px; }
+}
+@media (max-width: 370px) {
+  .authPagina { padding: 14px 10px; } .authLado { padding: 24px 19px; } .authTema { right: 18px; top: 22px; } .authMarcaMobile { margin-bottom: 31px; } .tituloAuth { font-size: 27px; }
+}
+@media (max-height: 720px) and (min-width: 761px) {
+  .authShell { min-height: 575px; } .heroCopy { margin-top: 35px; } .heroTitulo { font-size: 40px; } .rede { min-height: 230px; max-height: 240px; margin-top: 15px; }
+  .o4 { width: 310px; } .o3 { width: 260px; } .authLado { padding-top: 58px; padding-bottom: 24px; } .introAuth { margin-bottom: 23px; } .rodapeAuth { margin-top: 24px; } .authPagina { padding-top: 24px; padding-bottom: 17px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .authShell, .authConteudo, .orbe, .cartaoFlutuante, .mensagemForm { animation-duration: 0.001ms !important; animation-delay: 0ms !important; }
+  .botaoAuth, .controleAuth { transition: none; }
+}

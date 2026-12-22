@@ -20,7 +20,7 @@ export default async function Configurar({ searchParams }: PageProps<"/2fa/confi
 
   return (
     <>
-      <h1 className={s.titulo}>Ativar verificação em duas etapas</h1>
+      <h1 className={s.tituloAuth}>Ativar verificação em duas etapas</h1>
       <p className={s.texto}>
         Uma segunda etapa de segurança no login (obrigatória para administradores, opcional para membros). Use um aplicativo
         autenticador (Google Authenticator, Authy, 1Password…) para ler o QR code e confirme com o código de 6 dígitos.

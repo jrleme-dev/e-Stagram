@@ -147,3 +147,17 @@ export async function sondarLista(): Promise<ConversaView[] | null> {
     return null;
   }
 }
+
+export type ContatoView = { id: string; usuario: string; nome: string };
+
+/** Quem a pessoa segue e também a segue (regra do banco: ativos, sem bloqueio). Busca opcional por nome ou @usuário. */
+export async function listarContatosMutuos(busca: unknown): Promise<Resultado<{ itens: ContatoView[] }>> {
+  const termo = typeof busca === "string" ? busca.trim().slice(0, 80) : "";
+  if (busca !== undefined && busca !== null && typeof busca !== "string") return falha("invalido");
+  if (CONTROLE.test(termo)) return falha("invalido");
+  const supabase = await criarClienteServidor();
+  const { data, error } = await supabase.rpc("listar_contatos_mutuos", { p_busca: termo === "" ? undefined : termo, p_limite: 50 });
+  if (error) return falha(motivoDoErro(error.message));
+  const linhas = (data ?? []) as unknown as Array<{ perfil_id: string; usuario: string; nome: string }>;
+  return { ok: true, itens: linhas.map((l) => ({ id: l.perfil_id, usuario: l.usuario, nome: l.nome })) };
+}

@@ -21,7 +21,7 @@ export default async function Verificar({ searchParams }: PageProps<"/2fa">) {
   return (
     <>
       <div className={s.icone2fa} aria-hidden="true"><IconShield size={24} style={{ width: 40, height: 40 }} /></div>
-      <h1 className={`${s.titulo} ${s.centro}`}>Verificação em duas etapas</h1>
+      <h1 className={`${s.tituloAuth} ${s.centro}`}>Verificação em duas etapas</h1>
       <p className={`${s.texto} ${s.centro}`}>Digite o código de 6 dígitos do seu aplicativo autenticador.</p>
       <FormVerificarMfa proxima={proxima} />
       <CancelarMfa />

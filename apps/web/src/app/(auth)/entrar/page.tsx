@@ -19,7 +19,8 @@ export default async function Entrar({ searchParams }: PageProps<"/entrar">) {
   return (
     <>
       <LimparOffline />
-      <h1 className={s.titulo}>Entrar</h1>
+      <h1 className={s.tituloAuth}>Bem-vindo de volta!</h1>
+      <p className={s.introAuth}>Entre com seu e-mail e senha para continuar.</p>
       {um(sp.criada) ? (
         <Banner>
           {um(sp.confirmar)
@@ -32,7 +33,6 @@ export default async function Entrar({ searchParams }: PageProps<"/entrar">) {
       {um(sp.motivo) === "indisponivel" ? (
         <Banner tom="warning">Esta conta não está disponível. Fale com o operador do e-Stagram.</Banner>
       ) : null}
-      <p className={s.texto}>O e-Stagram é uma rede fechada, só por convite.</p>
       <FormEntrar proxima={um(sp.proxima) ? destinoSeguro(um(sp.proxima)) : undefined} />
     </>
   );
