@@ -820,14 +820,16 @@ class SupabaseApi(
         val seguindo = contar("seguidor", "seguidor_id" to "eq.${p.id}")
         val sigo = if (p.id == meuId) 0 else contar("seguidor", "seguidor_id" to "eq.${idValido(meuId)}", "seguido_id" to "eq.${p.id}")
         val meSegue = if (p.id == meuId || sigo == 0) 0 else contar("seguidor", "seguidor_id" to "eq.${p.id}", "seguido_id" to "eq.${idValido(meuId)}")
-        return PerfilCompleto(p, seguidores, seguindo, sigo > 0, p.id == meuId, meSegue > 0)
+        // Total de posts visíveis para quem olha (mesma RLS do feed); só para exibir.
+        val publicacoes = contar("post", "autor_id" to "eq.${p.id}", coluna = "id")
+        return PerfilCompleto(p, seguidores, seguindo, sigo > 0, p.id == meuId, meSegue > 0, publicacoes)
     }
 
     /** Conta linhas pelo cabeçalho Content-Range (sem baixar as linhas). */
-    private suspend fun contar(tabela: String, vararg filtros: Pair<String, String>): Int {
+    private suspend fun contar(tabela: String, vararg filtros: Pair<String, String>, coluna: String = "seguidor_id"): Int {
         var total: Int? = null
         autenticado(cabecalhos = { h -> total = h["Content-Range"]?.substringAfter('/')?.toIntOrNull() }) { acesso ->
-            requisicao("rest/v1/$tabela", "select" to "seguidor_id", *filtros).bearer(acesso)
+            requisicao("rest/v1/$tabela", "select" to coluna, *filtros).bearer(acesso)
                 .header("Prefer", "count=exact").header("Range-Unit", "items").header("Range", "0-0").get().build()
         }
         return total?.takeIf { it >= 0 } ?: throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA)

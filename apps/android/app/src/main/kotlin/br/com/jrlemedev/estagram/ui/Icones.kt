@@ -56,5 +56,7 @@ object Icones {
     val Seta: ImageVector by lazy { icone("Seta", false, "M5 12h14M13 6l6 6-6 6") }
     val Sol: ImageVector by lazy { icone("Sol", false, "M8 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0", "M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4") }
     val Lua: ImageVector by lazy { icone("Lua", false, "M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z") }
+    val Lista: ImageVector by lazy { icone("Lista", false, "M7 6h14M7 12h14M7 18h14", "M3 6h.01M3 12h.01M3 18h.01") }
+    val Grade: ImageVector by lazy { icone("Grade", false, "M4 4h6v6H4Z", "M14 4h6v6h-6Z", "M4 14h6v6H4Z", "M14 14h6v6h-6Z") }
     val Sair: ImageVector by lazy { icone("Sair", false, "M9 21H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h4", "m16 17 5-5-5-5", "M21 12H9") }
 }

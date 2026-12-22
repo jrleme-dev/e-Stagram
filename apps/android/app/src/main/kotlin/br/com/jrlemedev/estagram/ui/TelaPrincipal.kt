@@ -247,6 +247,7 @@ private fun ConteudoPrincipal(
                                 modelos.perfil(perfil.usuario, 0), feed, imagens, acoes,
                                 aoLista = { tipo, p -> listaAberta = "${tipo.valorApi}|${p.perfil.id}|${p.perfil.usuario}" },
                                 aoVoltar = null,
+                                aoEditar = { configAberta = true },
                                 rodape = { RodapePerfil({ configAberta = true }, aoVerBoasVindas, aoSair) },
                             )
                             Destino.PESSOAS -> TelaPessoas(modelos.lista(OrigemPessoas.Diretorio, 0), ::abrirPerfil)

@@ -74,9 +74,9 @@ class PessoasTest {
 
     @Test fun `perfil le dados e conta pelo Content-Range`() = runBlocking {
         ok("""[{"id":"$ana","usuario":"ana","nome":"Ana","bio":"oi","cargo":"Dev"}]""")
-        ok("[]", "0-0/12"); ok("[]", "0-0/3"); ok("[]", "0-0/1"); ok("[]", "0-0/1")
+        ok("[]", "0-0/12"); ok("[]", "0-0/3"); ok("[]", "0-0/1"); ok("[]", "0-0/1"); ok("[]", "0-0/7")
         val r = api().perfilPorUsuario("ana", eu)!!
-        assertEquals(12, r.seguidores); assertEquals(3, r.seguindo); assertTrue(r.euSigo); assertFalse(r.ehEu); assertTrue(r.meSegue)
+        assertEquals(7, r.publicacoes); assertEquals(12, r.seguidores); assertEquals(3, r.seguindo); assertTrue(r.euSigo); assertFalse(r.ehEu); assertTrue(r.meSegue)
         val req = servidor.takeRequest()
         assertTrue(req.path!!.contains("usuario=eq.ana"))
         val contagem = servidor.takeRequest()
@@ -95,9 +95,9 @@ class PessoasTest {
 
     @Test fun `proprio perfil nao consulta se eu sigo`() = runBlocking {
         ok("""[{"id":"$eu","usuario":"meu.user","nome":"Eu"}]""")
-        ok("[]", "0-0/0"); ok("[]", "0-0/0")
+        ok("[]", "0-0/0"); ok("[]", "0-0/0"); ok("[]", "0-0/0")
         val r = api().perfilPorUsuario("meu.user", eu)!!
-        assertTrue(r.ehEu); assertEquals(3, servidor.requestCount)
+        assertTrue(r.ehEu); assertEquals(4, servidor.requestCount)
     }
 
     @Test fun `contagem sem cabecalho e resposta invalida`() = runBlocking {
