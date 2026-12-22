@@ -49,6 +49,17 @@ class NotificacoesTest {
         NotificacaoApp(id = id, tipo = tipo, qtd = qtd, criadoEm = "2026-01-01T10:00:00Z", lida = lida, atorUsuario = ator, atorNome = ator?.replaceFirstChar { it.uppercase() },
             postId = post, postTrecho = "trecho do post", comentarioTrecho = "comentou isso", texto = texto)
 
+    @Test fun `aviso de evento mostra o texto do banco e abre o evento`() {
+        val ev = "55555555-5555-4555-8555-555555555555"
+        val r = TextoNotificacao.montar(n("evento", ator = null, post = null, texto = "Amanhã às 10:00: «Casual Day» · Sede").copy(eventoId = ev))
+        assertEquals("Amanhã às 10:00: «Casual Day» · Sede", r.frase)
+        assertEquals(DestinoNotificacao.Evento(ev), r.destino)
+        // id fora do formato não vira destino; sem texto, frase fixa
+        val ruim = TextoNotificacao.montar(n("evento", ator = null, post = null, texto = null).copy(eventoId = "../x"))
+        assertEquals("Aviso de evento", ruim.frase)
+        assertEquals(DestinoNotificacao.Nenhum, ruim.destino)
+    }
+
     // --- Frases ---
     @Test fun `frases por tipo e destino`() {
         assertEquals("Ana (@ana) começou a seguir você", TextoNotificacao.montar(n("seguidor")).frase)

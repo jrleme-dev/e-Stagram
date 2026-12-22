@@ -123,3 +123,17 @@ Abra pelo avatar no topo > "Configurações" ou pela aba Perfil > "Configuraçõ
 - [ ] Botão 😊 no comentário e na publicação insere o emoji (no app, no fim do texto).
 - [ ] Digitar `@` no comentário mostra sugestões; escolher troca o trecho (depende da migration 32 para o aviso).
 - [ ] Quem foi marcado recebe aviso "marcou você em um comentário" e o @ vira link no web.
+
+## Ticket 50d: Eventos no Android (0.6.0, código 17; sem migration nova)
+- [ ] Menu da conta (avatar) tem "Eventos". Abre a lista com as abas Próximos e Passados, agrupada por mês; vazio mostra uma frase.
+- [ ] No feed Geral, o evento aparece como cartão **sem autor** (sem nome, @ nem menu de três pontos), com capa, dia/mês, situação, quando, local, trecho, "Ver evento" e "Lembrar-me". Curtir/reagir e o botão de comentários funcionam.
+- [ ] Tocar no cartão ou em "Ver evento" abre o detalhe. "Ver reações e comentários" abre o post (comentários) e, ao voltar, volta ao evento.
+- [ ] "Lembrar-me": duas opções (véspera 17h, no dia / 1 hora antes). Opção cujo horário já passou fica desligada com aviso. Salvar muda o botão para "Lembrete ativo" no feed e no detalhe; "Sem lembrete" desliga.
+- [ ] "Adicionar ao calendário" abre o app de calendário do aparelho já preenchido (dia inteiro e com horário).
+- [ ] "Abrir o link do evento" só aparece com link https e abre no navegador.
+- [ ] Organizador (e administrador com a permissão): "Novo evento" na lista; formulário com título, descrição, dia inteiro, datas dd/mm/aaaa e horas hh:mm (máscara), local, link, capa (escolher, trocar, remover). Erros aparecem no campo certo; limite de 10 eventos por dia vira mensagem.
+- [ ] Editar evento carrega os valores; trocar a capa funciona; quem tinha lembrete recebe aviso de mudança.
+- [ ] Cancelar evento (motivo opcional) mostra "Cancelado". Administrador: "Remover o evento" pede motivo.
+- [ ] Administração > Organizadores: conceder pelo @usuário e revogar.
+- [ ] Lembrete chega como aviso no sino ("Amanhã às 10:00: …") e como push; tocar abre o detalhe do evento.
+- [ ] Membro sem permissão não vê "Novo evento".

@@ -62,6 +62,8 @@ data class PostFeed(
     @SerialName("minha_reacao") val minhaReacao: String? = null,
     /** Enquete do post (vem de uma consulta à parte, `enquetes_dos_posts`); a maioria dos posts não tem. */
     val enquete: EnqueteApp? = null,
+    /** Presente quando o post é o anúncio de um evento da empresa: o cartão do evento substitui o texto e o autor não aparece. */
+    val evento: EventoNoFeed? = null,
 ) {
     /** Reações para exibir: enquanto o detalhamento não chegou, as curtidas existentes valem como corações. */
     val resumo: ResumoReacoes
@@ -296,6 +298,7 @@ data class NotificacaoApp(
     @SerialName("post_trecho") val postTrecho: String? = null,
     @SerialName("comentario_trecho") val comentarioTrecho: String? = null,
     val texto: String? = null,
+    @SerialName("evento_id") val eventoId: String? = null,
 )
 
 data class PaginaNotificacoes(val itens: List<NotificacaoApp>, val proximo: CursorFeed?)

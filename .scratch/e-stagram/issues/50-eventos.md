@@ -1,6 +1,6 @@
 # 50 — Eventos da empresa (desenho aprovado em 22/12/2026)
 
-**Status (22/12/2026): 50a (banco), 50b (disparo) e 50c (web) implementados** a pedido do dono, com visual da especificação UI/UX Eventos v1.0. Falta o **50d (Android)**, só quando o dono pedir. Cada deploy liga a manutenção antes e a desliga depois.
+**Status (22/12/2026): 50a (banco), 50b (disparo) e 50c (web) implementados** a pedido do dono, com visual da especificação UI/UX Eventos v1.0. O **50d (Android, 0.6.0 código 17)** foi implementado a pedido do dono em 22/12/2026, sem migration nova (usa as funções `evento_*` já em produção). Cada deploy liga a manutenção antes e a desliga depois.
 
 ## O que é
 Um lugar único para os eventos da empresa. Quem tem a permissão de organizador cadastra o evento; o evento vira um post no feed Geral; qualquer membro pode pedir um **lembrete** e é avisado na véspera e/ou no dia. Não há confirmação de presença.
@@ -35,7 +35,7 @@ Um lugar único para os eventos da empresa. Quem tem a permissão de organizador
 - **50a, banco**: enum, tabelas, RLS, funções, post do evento, permissão de organizador, limites, testes SQL (anônimo, membro, suspenso, organizador, admin; IDOR por id de evento e de lembrete).
 - **50b, disparo**: job de lembretes (véspera e dia), avisos de mudança e cancelamento, push (preferência "Lembretes de eventos"), limpeza diária, testes de idempotência e de fuso.
 - **50c, web**: página Eventos, detalhe, cartão no feed, folha "Lembrar-me", `.ics`, editor do organizador, permissão no painel do admin, preferência de push, termo de privacidade.
-- **50d, Android**: os mesmos recursos, depois da validação da web.
+- **50d, Android**: implementado (22/12/2026). Menu da conta > Eventos (lista Próximos/Passados, detalhe, formulário do organizador com capa, "Lembrar-me", calendário do aparelho via intent, cancelar, remover pelo admin), cartão do evento no feed sem autor e com reações/comentários, aviso e push `/eventos/<id>` abrindo o detalhe, e aba Administração > Organizadores. Não existe Agenda no Android (ela é só web). Pendente: teste em aparelho real (`docs/ANDROID-TESTES-PENDENTES.md`).
 
 ## Checklist de segurança que já entra no desenho
 1. **Acesso**: escrita só de organizador e admin; contador e post decididos pelo banco; testes de RLS por papel; sem IDOR em lembrete (cada pessoa só mexe no próprio).
@@ -54,4 +54,4 @@ Um lugar único para os eventos da empresa. Quem tem a permissão de organizador
 - **Notificação**: `notificacao.evento_id`; push `/eventos/<id>`, tag `evento:<id>`; preferência `push_preferencia.evento` (padrão ligada) e `push_definir_preferencias` de 7 parâmetros.
 - **Jobs**: `eventos-avisos` a cada 5 min (janela de 2 h, idempotente por `evento_aviso`) e `eventos-limpar` diário.
 - **Decisões a confirmar com o dono**: evento "sem fim" termina quando começa (dia inteiro: à meia-noite após o último dia); push de eventos padrão **ligada** (o protótipo mostrava desligada); administrador sem a permissão de organizador não cria evento; cancelados aparecem em "Passados"; "Eventos" entra na barra lateral (desktop) e no menu "Mais" (celular), sem alterar a barra inferior do celular.
-- **Fora**: Android (50d); listagem de eventos no painel admin (admin gerencia pelo detalhe do evento).
+- **Fora**: listagem de eventos no painel admin (admin gerencia pelo detalhe do evento).

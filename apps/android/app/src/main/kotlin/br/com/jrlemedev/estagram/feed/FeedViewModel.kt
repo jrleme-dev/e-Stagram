@@ -6,6 +6,7 @@ import br.com.jrlemedev.estagram.cache.CacheLocal
 import br.com.jrlemedev.estagram.rede.AbaFeed
 import br.com.jrlemedev.estagram.rede.CursorFeed
 import br.com.jrlemedev.estagram.rede.ErroApi
+import br.com.jrlemedev.estagram.rede.LembreteEvento
 import br.com.jrlemedev.estagram.rede.FonteFeed
 import br.com.jrlemedev.estagram.rede.FontePosts
 import br.com.jrlemedev.estagram.rede.MotivoDenuncia
@@ -347,6 +348,19 @@ class FeedViewModel(
                 avisar("Denúncia enviada. A administração vai analisar.")
                 aoConcluir()
             } catch (e: ErroApi) { falhou(e) }
+        }
+    }
+
+    /** Depois de ligar/desligar o lembrete (resposta do banco), o cartão do evento muda em todas as abas. */
+    fun atualizarLembreteEvento(eventoId: String, vespera: Boolean, noDia: Boolean) {
+        val novo = LembreteEvento(vespera, noDia).takeIf { it.ativo }
+        val ajustar: (PostFeed) -> PostFeed = { p -> if (p.evento?.id == eventoId) p.copy(evento = p.evento.copy(meuLembrete = novo)) else p }
+        _estado.update { e ->
+            e.copy(
+                abas = e.abas.mapValues { (_, a) -> a.copy(posts = a.posts.map(ajustar)) },
+                autor = e.autor.copy(posts = e.autor.posts.map(ajustar)),
+                avulso = e.avulso?.let(ajustar),
+            )
         }
     }
 

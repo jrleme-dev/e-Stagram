@@ -51,6 +51,7 @@ import br.com.jrlemedev.estagram.ui.TelaSemConexao
 class MainActivity : ComponentActivity() {
     /** Conversa pedida pelo toque num aviso de mensagem (UUID conferido); a tela principal abre e zera. */
     private var conversaPendente by androidx.compose.runtime.mutableStateOf<String?>(null)
+    private var eventoPendente by androidx.compose.runtime.mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -59,7 +60,7 @@ class MainActivity : ComponentActivity() {
         lerConversa(intent)
         setContent {
             var modoTema by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(app.tema.ler()) }
-            EstagramTema(modoTema, { modoTema = it; app.tema.salvar(it) }) { Raiz(api, app.boasVindas, app.acesso, app.cache, app.imagens, app.push, conversaPendente) { conversaPendente = null } }
+            EstagramTema(modoTema, { modoTema = it; app.tema.salvar(it) }) { Raiz(api, app.boasVindas, app.acesso, app.cache, app.imagens, app.push, conversaPendente, { conversaPendente = null }, eventoPendente, { eventoPendente = null }) }
         }
     }
 
@@ -72,9 +73,12 @@ class MainActivity : ComponentActivity() {
     private fun lerConversa(intent: android.content.Intent?) {
         val id = intent?.getStringExtra(EXTRA_CONVERSA)
         if (id != null && br.com.jrlemedev.estagram.push.ValidacaoPush.UUID_CONVERSA.matches(id)) conversaPendente = id
+        // Aviso de evento: só o id (UUID conferido) vira destino; o banco decide o acesso ao abrir.
+        val ev = intent?.getStringExtra(EXTRA_EVENTO)
+        if (ev != null && br.com.jrlemedev.estagram.push.ValidacaoPush.UUID_CONVERSA.matches(ev)) eventoPendente = ev
     }
 
-    companion object { const val EXTRA_CONVERSA = "conversa" }
+    companion object { const val EXTRA_CONVERSA = "conversa"; const val EXTRA_EVENTO = "evento" }
 }
 
 private fun <T : ViewModel> fabrica(criar: () -> T) = object : ViewModelProvider.Factory {
@@ -85,6 +89,7 @@ private fun <T : ViewModel> fabrica(criar: () -> T) = object : ViewModelProvider
 @Composable
 private fun Raiz(api: SupabaseApi, boasVindas: BoasVindasPrefs, acesso: PreferenciasAcesso, cache: CacheLocal, imagens: br.com.jrlemedev.estagram.rede.CarregadorImagens, push: br.com.jrlemedev.estagram.push.ControladorPush,
     conversaPendente: String? = null, aoAbrirConversa: () -> Unit = {},
+    eventoPendente: String? = null, aoAbrirEvento: () -> Unit = {},
 ) {
     val sessao: SessaoViewModel = viewModel(factory = fabrica { SessaoViewModel(api, acesso, cache, antesDeSair = push::desligar) })
     val contexto = LocalContext.current
@@ -161,11 +166,12 @@ private fun Raiz(api: SupabaseApi, boasVindas: BoasVindasPrefs, acesso: Preferen
                     },
                     social = api,
                     admin = api,
+                    eventos = api,
                     conversas = viewModel(key = "conversas-${e.perfil.id}", factory = fabrica { ConversasViewModel(api, sessao::sair) }),
                     conversa = { id -> viewModel(key = "conversa-${e.perfil.id}-$id", factory = fabrica { ConversaViewModel(api, id, sessao::sair) }) },
                 )
                 androidx.compose.runtime.CompositionLocalProvider(br.com.jrlemedev.estagram.ui.LocalPush provides push) {
-                    TelaPrincipal(e.perfil, feed, imagens, modelos, aoSair = sessao::sair, aoVerBoasVindas = { mostrarBoasVindas = true }, conversaInicial = conversaPendente, aoAbrirConversa = aoAbrirConversa)
+                    TelaPrincipal(e.perfil, feed, imagens, modelos, aoSair = sessao::sair, aoVerBoasVindas = { mostrarBoasVindas = true }, conversaInicial = conversaPendente, aoAbrirConversa = aoAbrirConversa, eventoInicial = eventoPendente, aoAbrirEventoInicial = aoAbrirEvento)
                 }
             }
         }

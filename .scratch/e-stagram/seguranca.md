@@ -639,3 +639,17 @@ Verificado (checklist CLAUDE.md):
 8. LGPD: lembrete guardado só até o fim do evento (retenção de 30 dias; cancelado, 7); só o total é público; anonimização apaga lembretes e permissão; termo de privacidade atualizado.
 9. Auditoria: `evento_criado`, `evento_editado`, `evento_cancelado`, `evento_removido`, `evento_organizador_concedido`, `evento_organizador_revogado`.
 Residuais: (a) trocar a capa deixa o arquivo antigo órfão no Storage até a limpeza de órfãos existente; (b) o push de eventos não foi testado em aparelho real (a web e o Android antigo mostram o aviso como texto; o Android 50d ainda não existe); (c) o texto do aviso inclui o título e o local do evento, que não são sigilosos por desenho (evento é visível a todos os membros).
+
+
+## Eventos no Android, 50d (22/12/2026, app 0.6.0 código 17)
+Escopo: `rede/ModelosEventos.kt`, `eventos/LogicaEventos.kt`, `ui/TelaEventos.kt`, `ui/TelaDetalheEvento.kt`, `ui/TelaFormEvento.kt`, chamadas `evento_*` em `SupabaseApi`, cartão do evento em `CartaoPost`, aba Organizadores na Administração, aviso (`DestinoNotificacao.Evento`) e push `/eventos/<uuid>`. Sem migration, sem função nova, sem segredo, sem dependência e sem permissão de Android novos.
+Verificado (checklist CLAUDE.md):
+1. Controle de acesso: o app não decide nada; permissão (organizador/admin), limites (10 eventos por dia, 200 lembretes, 60 mudanças por hora), horários dos lembretes e total vêm das funções já testadas em produção (50a). "Novo evento" só aparece se `evento_sou_organizador`; "Remover" só para admin; o banco recusa de novo. IDs de evento e perfil conferidos como UUID antes de qualquer chamada (testado sem ir à rede).
+3. Entrada/saída: validação no cliente espelha o banco (só para não mandar lixo); `evento_criar` e `evento_editar` sempre enviam todos os parâmetros, com `null` explícito (corrige na origem o erro 404 que aconteceu na web); texto sempre como texto puro; link só https sem usuário@, conferido na resposta e antes de abrir, aberto por intent no navegador (nunca WebView); calendário por `ACTION_INSERT` (sem permissão; a pessoa confirma no app de calendário).
+4. Mídia: a capa passa pelo mesmo processador dos posts (WebP, ≤ 1600 px, sem EXIF); sobe para `<uid>/<post>/<k>.webp` com `x-upsert: false` e nome gerado no app a partir do id da sessão; se o banco recusa, o arquivo é apagado; na edição, nunca reaproveita o nome da capa em uso.
+5. Abuso: os limites são do banco; o app mostra frases fixas e não repete automaticamente.
+6. Segredos/config: nada novo; mensagens de erro são frases fixas (`Mensagens.deEvento`), nunca texto do servidor; push só abre destino com UUID conferido (`ValidacaoPush.evento`), caminhos fora do formato são descartados.
+7. Dependências: nenhuma nova.
+8. LGPD: o app não guarda evento nem lembrete no aparelho (só o cartão do feed, que já fica na cópia local do feed); só o total aparece, nunca quem ligou lembrete.
+9. Auditoria: ações administrativas e de organizador já são registradas pelas funções do banco.
+Residuais: (a) trocar a capa deixa o arquivo antigo órfão no Storage até a limpeza de órfãos (igual à web); (b) versões antigas do app mostram o post do evento como texto de reserva e o aviso como texto simples; (c) falta testar push e calendário em aparelho real.

@@ -62,5 +62,7 @@ object Icones {
     val Enviar: ImageVector by lazy { icone("Enviar", false, "m21 3-6.5 18-3.5-8-8-3.5L21 3Z", "M21 3 11 13") }
     val Silenciar: ImageVector by lazy { icone("Silenciar", false, "M18 8a6 6 0 0 0-8.1-5.6M6 8v6l-2 3h14M10 21h4M3 3l18 18") }
     val Baixo: ImageVector by lazy { icone("Baixo", false, "m6 9 6 6 6-6") }
+    val Calendario: ImageVector by lazy { icone("Calendario", false, "M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z", "M3 10h18M8 3v4M16 3v4") }
+    val Local: ImageVector by lazy { icone("Local", false, "M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21Z", "M9.5 9.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0") }
     val Sair: ImageVector by lazy { icone("Sair", false, "M9 21H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h4", "m16 17 5-5-5-5", "M21 12H9") }
 }

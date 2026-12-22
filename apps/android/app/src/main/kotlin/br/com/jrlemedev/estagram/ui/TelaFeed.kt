@@ -178,6 +178,10 @@ class AcoesCartao(
     val aoDenunciar: (PostFeed) -> Unit,
     val aoAbrirAutor: (PostFeed) -> Unit = {},
     val aoVotar: (PostFeed, String, () -> Unit) -> Unit = { _, _, fim -> fim() },
+    /** Abre o detalhe do evento (post de evento). */
+    val aoAbrirEvento: (String) -> Unit = {},
+    /** Abre a janela do lembrete do evento. */
+    val aoLembrarEvento: (PostFeed) -> Unit = {},
 )
 
 @Composable
@@ -191,13 +195,20 @@ fun CartaoPost(p: PostFeed, agora: Instant, imagens: CarregadorImagens, acoes: A
     val forma = RoundedCornerShape(EstagramRadius.lg.dp)
     var ampliada by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<Int?>(null) }
     ampliada?.let { ImagemAmpliada(p.imagens, bitmaps, it) { ampliada = null } }
+    val ev = p.evento
     Column(
         Modifier.fillMaxWidth().background(c.bgSurface, forma).border(1.dp, c.borderSubtle, forma).clip(forma)
-            .then(if (abrirAoToque) Modifier.clickable(role = Role.Button, onClickLabel = "Abrir o post e os comentários") { acoes.aoAbrir(p) } else Modifier)
+            .then(
+                if (!abrirAoToque) Modifier
+                else if (ev != null) Modifier.clickable(role = Role.Button, onClickLabel = "Abrir o evento") { acoes.aoAbrirEvento(ev.id) }
+                else Modifier.clickable(role = Role.Button, onClickLabel = "Abrir o post e os comentários") { acoes.aoAbrir(p) },
+            )
             .padding(EstagramSpacing.s4.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Row(verticalAlignment = Alignment.Top) {
+        // Post de evento: só o evento (sem autor nem menu de post); as reações e os comentários ficam no rodapé abaixo.
+        if (ev != null) CorpoEventoFeed(ev, p.imagens, bitmaps, agora, aoAbrir = { acoes.aoAbrirEvento(ev.id) }, aoLembrar = { acoes.aoLembrarEvento(p) })
+        else Row(verticalAlignment = Alignment.Top) {
             AvatarIniciais(p.autorNome, 44.dp, p.autorId)
             Spacer(Modifier.width(EstagramSpacing.s3.dp))
             Column(Modifier.weight(1f)) {
@@ -222,10 +233,10 @@ fun CartaoPost(p: PostFeed, agora: Instant, imagens: CarregadorImagens, acoes: A
             MenuPost(p, agora, acoes)
         }
         // Texto do post é sempre exibido como texto puro (Compose não interpreta HTML nem links).
-        if (p.texto.isNotBlank()) TextoComMencoes(p.texto, c.textPrimary, MaterialTheme.typography.bodyLarge)
-        p.enquete?.let { CartaoEnquete(it, p.ehMeu, agora) { opcao, fim -> acoes.aoVotar(p, opcao, fim) } }
+        if (ev == null && p.texto.isNotBlank()) TextoComMencoes(p.texto, c.textPrimary, MaterialTheme.typography.bodyLarge)
+        if (ev == null) p.enquete?.let { CartaoEnquete(it, p.ehMeu, agora) { opcao, fim -> acoes.aoVotar(p, opcao, fim) } }
         var coracao by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
-        Box {
+        if (ev == null) Box {
             // Duplo toque na imagem curte (nunca descurte); toque simples amplia.
             GradeImagens(
                 p.imagens, bitmaps, aoAbrirImagem = { ampliada = it },

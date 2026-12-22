@@ -64,6 +64,7 @@ import br.com.jrlemedev.estagram.rede.AcaoMembroAdmin
 import br.com.jrlemedev.estagram.rede.ConviteAdminApp
 import br.com.jrlemedev.estagram.rede.DenunciaAdminApp
 import br.com.jrlemedev.estagram.rede.RecorteMensagemApp
+import br.com.jrlemedev.estagram.eventos.deEvento
 import br.com.jrlemedev.estagram.rede.ErroApi
 import br.com.jrlemedev.estagram.rede.FonteAdmin
 import br.com.jrlemedev.estagram.rede.MembroAdminApp
@@ -76,7 +77,7 @@ import java.time.Instant
 
 val LocalAdmin = compositionLocalOf<FonteAdmin?> { null }
 
-private val ABAS = listOf("Membros", "Denúncias", "Convites", "Tickets", "Auditoria", "Manutenção")
+private val ABAS = listOf("Membros", "Denúncias", "Convites", "Tickets", "Auditoria", "Manutenção", "Organizadores")
 
 /** Administração no app: mesmas seções da web. Toda ação passa pelas funções admin_* do banco (administrador com 2FA). */
 @Composable
@@ -98,7 +99,8 @@ fun TelaAdmin(aoVoltar: () -> Unit, buscaInicial: String = "") {
             2 -> SecaoConvites(fonte)
             3 -> SecaoTickets(fonte)
             4 -> SecaoAuditoria(fonte)
-            else -> SecaoManutencao(fonte)
+            5 -> SecaoManutencao(fonte)
+            else -> SecaoOrganizadores()
         }
     }
 }
@@ -641,5 +643,64 @@ private fun SecaoManutencao(fonte: FonteAdmin) {
             aoConfirmar = { motivo -> fonte.definirManutencao(!m.ativa, motivo); versao++ },
             aoFechar = { abrir = false },
         )
+    }
+}
+
+// --- Organizadores de eventos (quem pode criar eventos; só administrador com 2FA, conferido pelo banco e registrado na auditoria) ---
+
+@Composable
+private fun SecaoOrganizadores() {
+    val fonte = LocalEventos.current ?: return
+    val c = LocalCores.current
+    val escopo = rememberCoroutineScope()
+    var versao by remember { mutableIntStateOf(0) }
+    var usuario by rememberSaveable { mutableStateOf("") }
+    var erro by remember { mutableStateOf<String?>(null) }
+    var ocupado by remember { mutableStateOf(false) }
+    var revogar by remember { mutableStateOf<br.com.jrlemedev.estagram.rede.OrganizadorApp?>(null) }
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s3.dp)) {
+        Text("Quem é organizador pode criar, editar e cancelar eventos. Administradores já podem.", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
+        Row(horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = usuario, onValueChange = { usuario = it.trim().removePrefix("@").lowercase().take(30) }, enabled = !ocupado, singleLine = true,
+                label = { Text("@usuário do membro") }, modifier = Modifier.weight(1f),
+            )
+            Button(
+                enabled = !ocupado && ValidacaoAdmin.usuarioReservadoOk(usuario) && usuario.isNotEmpty(),
+                onClick = {
+                    ocupado = true; erro = null
+                    escopo.launch {
+                        try { fonte.concederOrganizador(usuario); usuario = ""; versao++ }
+                        catch (e: CancellationException) { throw e }
+                        catch (e: IllegalArgumentException) { erro = "Digite um @usuário válido." }
+                        catch (e: Exception) { erro = if (e is ErroApi) Mensagens.deEvento(e) else Mensagens.GENERICO }
+                        ocupado = false
+                    }
+                },
+                modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp),
+            ) { Text("Conceder") }
+        }
+        erro?.let { Text(it, color = c.statusError) }
+        Carregar(versao, { fonte.listarOrganizadores() }) { lista, _ ->
+            if (lista.isEmpty()) Text("Nenhum organizador ainda.", color = c.textSecondary)
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp)) {
+                items(lista, key = { it.perfilId }) { o ->
+                    Cartao {
+                        Text(o.nome, fontWeight = FontWeight.SemiBold, color = c.textPrimary)
+                        Meta("@${o.usuario}" + (o.concedidoEm?.let { " · desde ${quando(it)}" } ?: ""))
+                        OutlinedButton(onClick = { revogar = o }, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp)) { Text("Revogar") }
+                    }
+                }
+            }
+        }
+    }
+    revogar?.let { o ->
+        DialogoConfirmar("Revogar o acesso de @${o.usuario}?", "A pessoa deixa de poder criar eventos. Os eventos que ela criou continuam.", "Revogar", { revogar = null }) {
+            revogar = null
+            escopo.launch {
+                try { fonte.revogarOrganizador(o.perfilId); versao++ }
+                catch (e: CancellationException) { throw e } catch (e: Exception) { erro = if (e is ErroApi) Mensagens.deEvento(e) else Mensagens.GENERICO }
+            }
+        }
     }
 }

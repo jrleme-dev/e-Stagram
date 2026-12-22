@@ -83,6 +83,7 @@ class FabricaModelos(
     val configuracoes: @Composable () -> br.com.jrlemedev.estagram.configuracoes.ConfiguracoesViewModel,
     val social: br.com.jrlemedev.estagram.rede.FonteSocial,
     val admin: br.com.jrlemedev.estagram.rede.FonteAdmin? = null,
+    val eventos: br.com.jrlemedev.estagram.rede.FonteEventos? = null,
     val conversas: br.com.jrlemedev.estagram.mensagens.ConversasViewModel? = null,
     val conversa: @Composable (String) -> br.com.jrlemedev.estagram.mensagens.ConversaViewModel = { error("sem mensagens") },
 )
@@ -91,13 +92,14 @@ class FabricaModelos(
 fun TelaPrincipal(
     perfil: PerfilApp, feed: FeedViewModel, imagens: CarregadorImagens, modelos: FabricaModelos,
     aoSair: () -> Unit, aoVerBoasVindas: () -> Unit, conversaInicial: String? = null, aoAbrirConversa: () -> Unit = {},
+    eventoInicial: String? = null, aoAbrirEventoInicial: () -> Unit = {},
 ) {
     val presenca = remember(modelos.social) { PresencaApp(modelos.social) }
     // Um batimento e uma consulta a cada 45 s, só com o app visível (o banco só grava se passaram 20 s do último).
     EnquantoVisivel(presenca) { while (true) { presenca.batimento(); presenca.atualizar(); kotlinx.coroutines.delay(45_000) } }
     LaunchedEffect(presenca.registros) { kotlinx.coroutines.delay(300); presenca.atualizar() }
-    androidx.compose.runtime.CompositionLocalProvider(LocalSocial provides modelos.social, LocalAdmin provides modelos.admin, LocalPresenca provides presenca, LocalImagens provides imagens) {
-        ConteudoPrincipal(perfil, feed, imagens, modelos, aoSair, aoVerBoasVindas, conversaInicial, aoAbrirConversa)
+    androidx.compose.runtime.CompositionLocalProvider(LocalSocial provides modelos.social, LocalAdmin provides modelos.admin, LocalEventos provides modelos.eventos, LocalPresenca provides presenca, LocalImagens provides imagens) {
+        ConteudoPrincipal(perfil, feed, imagens, modelos, aoSair, aoVerBoasVindas, conversaInicial, aoAbrirConversa, eventoInicial, aoAbrirEventoInicial)
     }
 }
 
@@ -105,6 +107,7 @@ fun TelaPrincipal(
 private fun ConteudoPrincipal(
     perfil: PerfilApp, feed: FeedViewModel, imagens: CarregadorImagens, modelos: FabricaModelos,
     aoSair: () -> Unit, aoVerBoasVindas: () -> Unit, conversaInicial: String?, aoAbrirConversa: () -> Unit,
+    eventoInicial: String?, aoAbrirEventoInicial: () -> Unit,
 ) {
     val c = LocalCores.current
     var destino by rememberSaveable { mutableStateOf(Destino.INICIO) }
@@ -128,6 +131,9 @@ private fun ConteudoPrincipal(
     var adminAberto by rememberSaveable { mutableStateOf<String?>(null) }
     // Mensagens: "" = caixa de entrada, "cfg" = preferências e bloqueios, outro valor = id da conversa.
     var mensagensAberto by rememberSaveable { mutableStateOf<String?>(null) }
+    // Eventos: "" = lista, outro valor = id do evento aberto (o banco confere o acesso ao carregar).
+    var eventosAberto by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(eventoInicial) { if (eventoInicial != null && modelos.eventos != null) { eventosAberto = eventoInicial; postAberto = null; aoAbrirEventoInicial() } }
     val conversasVm = modelos.conversas
     val estadoConversas = conversasVm?.estado?.collectAsState()?.value
     // Toque no aviso de uma mensagem: abre a conversa (o banco confere o acesso ao carregar).
@@ -135,7 +141,7 @@ private fun ConteudoPrincipal(
     // Selo da barra: consulta o número a cada 60 s, só com o app visível.
     EnquantoVisivel { while (true) { notif.atualizarContador(); instants.atualizarRecebidos(); conversasVm?.atualizarContador(); kotlinx.coroutines.delay(60_000) } }
     fun abrirPerfil(usuario: String) { aberturas++; listaAberta = null; perfilAberto = usuario }
-    val (acoes, janelas) = rememberAcoesDoPost(feed, aoAbrir = { postAberto = it.id }, aoAbrirAutor = { abrirPerfil(it.autorUsuario) })
+    val (acoes, janelas) = rememberAcoesDoPost(feed, aoAbrir = { postAberto = it.id }, aoAbrirAutor = { abrirPerfil(it.autorUsuario) }, aoAbrirEvento = { postAberto = null; eventosAberto = it })
     if (avisoAberto) DialogoAviso(pagina = destino.name.lowercase().let { "/$it" }, aoFechar = { avisoAberto = false }, aoEnviado = { avisoAberto = false; feed.avisar("Recebemos seu aviso. Obrigado!") })
     // Instants por cima de tudo (tela cheia, protegida contra captura enquanto um Instant está aberto).
     if (instantsAberto) {
@@ -191,7 +197,19 @@ private fun ConteudoPrincipal(
     if (aberto != null) {
         Box(Modifier.fillMaxSize().background(c.bgCanvas).safeDrawingPadding()) {
             val modelo = modelos.post(aberto.id)
-            TelaPost(aberto, feed, modelo, imagens) { postAberto = null; feed.limparAvulso() }
+            TelaPost(aberto, feed, modelo, imagens, aoAbrirEvento = { postAberto = null; feed.limparAvulso(); eventosAberto = it }) { postAberto = null; feed.limparAvulso() }
+        }
+        janelas()
+        return
+    }
+    // Eventos por cima das abas (depois do post: ao tocar em "Ver reações e comentários" o post abre sobre os eventos e volta para eles).
+    val eventosFonte = modelos.eventos
+    if (eventosAberto != null && eventosFonte != null) {
+        Box(Modifier.fillMaxSize().background(c.bgCanvas).safeDrawingPadding()) {
+            TelaEventos(
+                idInicial = eventosAberto.takeIf { it != "" }, ehAdmin = perfil.admin, aoVoltar = { eventosAberto = null },
+                aoVerConversa = { id -> feed.abrirPostPorId(id) { postAberto = it } }, aoMudou = { feed.atualizar() },
+            )
         }
         janelas()
         return
@@ -236,7 +254,8 @@ private fun ConteudoPrincipal(
                     perfil, estadoInstants.pendentes, estadoConversas?.naoLidas ?: 0, conversasVm != null,
                     { instantsAberto = true }, { mensagensAberto = "" },
                     { configAberta = true }, { avisoAberto = true }, { avisosAbertos = true },
-                    if (perfil.admin) ({ adminAberto = "" }) else null, aoVerBoasVindas, aoSair,
+                    if (perfil.admin) ({ adminAberto = "" }) else null,
+                    if (modelos.eventos != null) ({ eventosAberto = "" }) else null, aoVerBoasVindas, aoSair,
                 )
                 // Em janelas médias o conteúdo fica centralizado, com no máximo 680 dp de largura.
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
@@ -259,6 +278,7 @@ private fun ConteudoPrincipal(
                                     is DestinoNotificacao.Perfil -> abrirPerfil(d.usuario)
                                     is DestinoNotificacao.Post -> feed.abrirPostPorId(d.postId) { postAberto = it }
                                     DestinoNotificacao.Instants -> instantsAberto = true
+                                    is DestinoNotificacao.Evento -> if (modelos.eventos != null) eventosAberto = d.eventoId
                                     is DestinoNotificacao.Administracao -> if (perfil.admin) adminAberto = d.usuario
                                     DestinoNotificacao.Nenhum -> Unit
                                 }
@@ -278,7 +298,7 @@ private fun ConteudoPrincipal(
 private fun TopoApp(
     perfil: PerfilApp, instantsPendentes: Int, conversasNaoLidas: Int, temConversas: Boolean,
     aoInstants: () -> Unit, aoConversas: () -> Unit, aoConfig: () -> Unit, aoAviso: () -> Unit, aoMeusAvisos: () -> Unit,
-    aoAdmin: (() -> Unit)?, aoAjuda: () -> Unit, aoSair: () -> Unit,
+    aoAdmin: (() -> Unit)?, aoEventos: (() -> Unit)?, aoAjuda: () -> Unit, aoSair: () -> Unit,
 ) {
     val c = LocalCores.current
     var aberto by remember { mutableStateOf(false) }
@@ -306,6 +326,7 @@ private fun TopoApp(
                 ) { AvatarIniciais(perfil.nome, 36.dp, perfil.id) }
                 DropdownMenu(expanded = aberto, onDismissRequest = { aberto = false }, containerColor = c.bgRaised, shape = RoundedCornerShape(EstagramRadius.md.dp)) {
                     DropdownMenuItem(text = { Text("@${perfil.usuario}", color = c.textSecondary) }, onClick = { aberto = false }, enabled = false)
+                    if (aoEventos != null) ItemMenu("Eventos", Icones.Calendario) { aberto = false; aoEventos() }
                     ItemMenu("Preferências", Icones.Pessoa) { aberto = false; aoConfig() }
                     ItemMenu("Sugestões e problemas", Icones.Info) { aberto = false; aoAviso() }
                     ItemMenu("Meus avisos", Icones.Info) { aberto = false; aoMeusAvisos() }

@@ -56,11 +56,11 @@ import java.time.Instant
 
 /** Tela de um post: o post, os comentários (um nível) e a caixa para comentar. */
 @Composable
-fun TelaPost(post: PostFeed, feed: FeedViewModel, modelo: PostViewModel, imagens: CarregadorImagens, aoVoltar: () -> Unit) {
+fun TelaPost(post: PostFeed, feed: FeedViewModel, modelo: PostViewModel, imagens: CarregadorImagens, aoAbrirEvento: (String) -> Unit = {}, aoVoltar: () -> Unit) {
     val c = LocalCores.current
     BackHandler(onBack = aoVoltar)
     val estado by modelo.estado.collectAsState()
-    val (acoes, janelas) = rememberAcoesDoPost(feed, aoAbrir = {}, aoExcluido = aoVoltar)
+    val (acoes, janelas) = rememberAcoesDoPost(feed, aoAbrir = {}, aoExcluido = aoVoltar, aoAbrirEvento = aoAbrirEvento)
     var comentarioParaExcluir by remember { mutableStateOf<ComentarioApp?>(null) }
     var comentarioParaDenunciar by remember { mutableStateOf<ComentarioApp?>(null) }
     var texto by rememberSaveable { mutableStateOf("") }

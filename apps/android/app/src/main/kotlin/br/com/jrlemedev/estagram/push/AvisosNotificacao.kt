@@ -23,6 +23,7 @@ object AvisosNotificacao {
         // Aviso de mensagem leva só o id da conversa (já conferido como UUID); o app confere de novo e o banco decide o acesso.
         val intencao = Intent(contexto, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         ValidacaoPush.conversa(aviso.caminho)?.let { intencao.putExtra(MainActivity.EXTRA_CONVERSA, it) }
+        ValidacaoPush.evento(aviso.caminho)?.let { intencao.putExtra(MainActivity.EXTRA_EVENTO, it) }
         val abrir = PendingIntent.getActivity(contexto, aviso.tag.hashCode(), intencao, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = Notification.Builder(contexto, CANAL)
             .setSmallIcon(R.drawable.ic_notificacao)

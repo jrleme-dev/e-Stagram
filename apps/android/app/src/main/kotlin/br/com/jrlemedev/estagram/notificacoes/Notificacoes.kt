@@ -19,6 +19,8 @@ sealed interface DestinoNotificacao {
     data class Perfil(val usuario: String) : DestinoNotificacao
     data class Post(val postId: String) : DestinoNotificacao
     data object Instants : DestinoNotificacao
+    /** Lembrete ou aviso de um evento: abre o detalhe (o banco confere o acesso ao carregar). */
+    data class Evento(val eventoId: String) : DestinoNotificacao
     /** Pedido de troca de senha (só admin recebe): abre a Administração já buscando a pessoa. */
     data class Administracao(val usuario: String) : DestinoNotificacao
     data object Nenhum : DestinoNotificacao
@@ -52,6 +54,10 @@ object TextoNotificacao {
             "mencao" ->
                 if (n.comentarioTrecho != null) ResumoNotificacao("$ator marcou você em um comentário", limpar(n.comentarioTrecho), post)
                 else ResumoNotificacao("$ator marcou você em um post", limpar(n.postTrecho), post)
+            "evento" -> ResumoNotificacao(
+                limpar(n.texto) ?: "Aviso de evento", null,
+                n.eventoId?.takeIf { ID.matches(it) }?.let { DestinoNotificacao.Evento(it) } ?: DestinoNotificacao.Nenhum,
+            )
             "instant" -> ResumoNotificacao(if (n.qtd > 1) "$ator enviou ${n.qtd} Instants para você" else "$ator enviou um Instant para você", null, DestinoNotificacao.Instants)
             "reacao_instant" -> {
                 val r = REACOES[n.texto]

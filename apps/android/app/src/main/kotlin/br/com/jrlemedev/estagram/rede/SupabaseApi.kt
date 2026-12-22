@@ -36,7 +36,7 @@ class SupabaseApi(
     private val armazem: ArmazemSessao,
     private val agoraS: () -> Long = { System.currentTimeMillis() / 1000 },
     permitirHttpEmTeste: Boolean = false,
-) : FonteFeed, FontePosts, FontePublicar, FontePessoas, FonteNotificacoes, FonteInstants, FonteConfiguracoes, FonteSocial, FonteAdmin, FonteMensagens {
+) : FonteFeed, FontePosts, FontePublicar, FontePessoas, FonteNotificacoes, FonteInstants, FonteConfiguracoes, FonteSocial, FonteAdmin, FonteMensagens, FonteEventos {
     private val base: HttpUrl = baseUrl.toHttpUrl().also {
         require(it.isHttps || permitirHttpEmTeste) { "A URL do Supabase precisa ser https." }
     }
@@ -143,7 +143,7 @@ class SupabaseApi(
         paginaDeFeed("p_aba" to "perfil", idValido(autorId), cursor, tamanho)
 
     override suspend fun postPorId(id: String): PostFeed? =
-        paginaDeFeed("p_aba" to "geral", null, null, 1, idValido(id)).posts.firstOrNull { it.id.equals(id, ignoreCase = true) }
+        paginaDeFeed("p_aba" to "detalhe", null, null, 1, idValido(id)).posts.firstOrNull { it.id.equals(id, ignoreCase = true) }
 
     private suspend fun paginaDeFeed(aba: Pair<String, String>, autor: String?, cursor: CursorFeed?, tamanho: Int, postId: String? = null): PaginaFeed {
         val corpo: JsonObject = buildJsonObject {
@@ -842,6 +842,127 @@ class SupabaseApi(
 
     override suspend fun deixarDeSeguir(id: String) { rpc("deixar_de_seguir", buildJsonObject { put("p_id", idValido(id)) }) }
 
+    // --- Eventos da empresa (funções evento_*: permissão, limite, contador e horário dos lembretes são do banco) ---
+
+    override suspend fun listarEventos(aba: AbaEventos): List<ResumoEventoApp> =
+        decodificar(ListSerializer(ResumoEventoApp.serializer()), rpc("evento_listar", buildJsonObject { put("p_aba", aba.valorApi) }))
+            .filter { UUID.matches(it.id) && TEMPO_ISO.matches(it.inicio) && TEMPO_ISO.matches(it.terminaEm) }
+
+    override suspend fun obterEvento(id: String): DetalheEventoApp {
+        val e = decodificar(DetalheEventoApp.serializer(), rpc("evento_obter", buildJsonObject { put("p_id", idValido(id)) }))
+        if (!UUID.matches(e.id) || !TEMPO_ISO.matches(e.inicio) || !TEMPO_ISO.matches(e.terminaEm)) throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA)
+        // O link só vira botão se for https (o banco já garante; aqui se confere de novo antes de entregar à tela).
+        return e.copy(link = e.link?.takeIf { it.startsWith("https://") && " " !in it }, capa = e.capa?.takeIf { CAMINHO_POST.matches(it.path) })
+    }
+
+    override suspend fun lembrarEvento(id: String, vespera: Boolean, noDia: Boolean): RespostaLembrete =
+        decodificar(
+            RespostaLembrete.serializer(),
+            rpc("evento_lembrar", buildJsonObject { put("p_evento", idValido(id)); put("p_vespera", vespera); put("p_no_dia", noDia) }),
+        )
+
+    override suspend fun souOrganizador(): Boolean = rpc("evento_sou_organizador", buildJsonObject { }).trim() == "true"
+
+    /** O banco exige TODOS os parâmetros sem valor padrão: o que está vazio vai como null explícito, nunca omitido. */
+    private fun parametrosEvento(d: DadosEvento): kotlinx.serialization.json.JsonObject = buildJsonObject {
+        put("p_titulo", d.titulo); put("p_descricao", d.descricao); put("p_inicio", d.inicio)
+        put("p_fim", d.fim?.let { JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull)
+        put("p_dia_inteiro", d.diaInteiro); put("p_local", d.local)
+        put("p_link", d.link?.let { JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull)
+    }
+
+    private fun jsonDaCapa(caminho: String, c: ImagemParaPublicar): kotlinx.serialization.json.JsonObject = buildJsonObject {
+        put("path", caminho); put("largura", c.imagem.largura); put("altura", c.imagem.altura)
+        if (!c.alt.isNullOrBlank()) put("alt", c.alt.trim().take(200))
+    }
+
+    private suspend fun subirCapa(caminho: String, c: ImagemParaPublicar) {
+        autenticado { acesso ->
+            requisicao("storage/v1/object/posts/$caminho").bearer(acesso).header("x-upsert", "false")
+                .post(c.imagem.bytes.toRequestBody("image/webp".toMediaType())).build()
+        }
+    }
+
+    override suspend fun criarEvento(dados: DadosEvento, capa: ImagemParaPublicar?): String {
+        val usuario = idValido(sessaoValida().usuarioId)
+        val postId = java.util.UUID.randomUUID().toString()
+        val caminho = capa?.let { "$usuario/$postId/0.webp" }
+        if (capa != null && caminho != null) subirCapa(caminho, capa)
+        try {
+            val corpo = buildJsonObject {
+                put("p_post", postId)
+                parametrosEvento(dados).forEach { (k, v) -> put(k, v) }
+                if (capa != null && caminho != null) put("p_capa", jsonDaCapa(caminho, capa))
+            }
+            val resposta = decodificar(RespostaCriarEvento.serializer(), rpc("evento_criar", corpo))
+            if (!UUID.matches(resposta.id)) throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA)
+            return resposta.id
+        } catch (e: Exception) {
+            if (caminho != null) runCatching { apagarImagens(listOf(caminho)) }
+            throw e
+        }
+    }
+
+    @Serializable private data class RespostaCriarEvento(val id: String)
+
+    override suspend fun editarEvento(id: String, postId: String?, capaAtual: String?, dados: DadosEvento, capa: ImagemParaPublicar?, removerCapa: Boolean) {
+        val usuario = idValido(sessaoValida().usuarioId)
+        var novoCaminho: String? = null
+        if (capa != null) {
+            val post = idValido(postId ?: throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA))
+            // Nome novo (nunca sobrescreve o arquivo da capa em uso): a posição livre de 0 a 3, como na web.
+            for (k in 0..3) {
+                val caminho = "$usuario/$post/$k.webp"
+                if (caminho == capaAtual) continue
+                try { subirCapa(caminho, capa); novoCaminho = caminho; break } catch (e: ErroApi) { if (k == 3) throw e }
+            }
+            if (novoCaminho == null) throw ErroApi(ErroApi.Tipo.SERVIDOR)
+        }
+        val enviado: String? = novoCaminho
+        try {
+            val corpo = buildJsonObject {
+                put("p_id", idValido(id))
+                parametrosEvento(dados).forEach { (k, v) -> put(k, v) }
+                put("p_capa", if (capa != null && enviado != null) jsonDaCapa(enviado, capa) else kotlinx.serialization.json.JsonNull)
+                put("p_remover_capa", removerCapa && capa == null)
+            }
+            rpc("evento_editar", corpo)
+        } catch (e: Exception) {
+            if (enviado != null) runCatching { apagarImagens(listOf(enviado)) }
+            throw e
+        }
+    }
+
+    override suspend fun cancelarEvento(id: String, motivo: String?) {
+        rpc("evento_cancelar", buildJsonObject {
+            put("p_id", idValido(id))
+            put("p_motivo", motivo?.trim()?.takeIf { it.isNotEmpty() }?.take(300)?.let { JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull)
+        })
+    }
+
+    override suspend fun removerEvento(id: String, motivo: String) {
+        rpc("evento_remover", buildJsonObject { put("p_id", idValido(id)); put("p_motivo", motivoAdmin(motivo)) })
+    }
+
+    override suspend fun listarOrganizadores(): List<OrganizadorApp> =
+        decodificar(ListSerializer(OrganizadorApp.serializer()), rpc("evento_listar_organizadores", buildJsonObject { }))
+            .filter { UUID.matches(it.perfilId) && USUARIO.matches(it.usuario) }
+
+    override suspend fun concederOrganizador(usuario: String) {
+        val u = usuario.trim().removePrefix("@").lowercase()
+        require(USUARIO.matches(u))
+        val perfis = autenticado { acesso ->
+            requisicao("rest/v1/perfil", "select" to "id,usuario", "usuario" to "eq.$u").bearer(acesso).get().build()
+        }
+        val alvo = decodificar(ListSerializer(LinhaPerfilUsuario.serializer()), perfis).firstOrNull { UUID.matches(it.id) }
+            ?: throw ErroApi(ErroApi.Tipo.SERVIDOR, "perfil_nao_encontrado")
+        rpc("evento_conceder_organizador", buildJsonObject { put("p_perfil", alvo.id) })
+    }
+
+    override suspend fun revogarOrganizador(perfilId: String) {
+        rpc("evento_revogar_organizador", buildJsonObject { put("p_perfil", idAdmin(perfilId)) })
+    }
+
     // --- Publicar ---
 
     /**
@@ -1068,6 +1189,8 @@ class SupabaseApi(
             "email_invalido", "convite_aberto", "ja_cadastrado", "limite_convites",
             "enquete_invalida", "enquete_encerrada", "opcao_invalida", "limite_votos", "token_invalido",
             "limite_mensagens", "limite_conversas", "conversa_indisponivel", "mensagem_invalida", "mensagem_nao_editavel",
+            "titulo_invalido", "local_invalido", "descricao_invalida", "link_invalido", "datas_invalidas", "capa_invalida", "limite_eventos",
+            "limite_lembretes", "evento_cancelado", "evento_encerrado", "evento_nao_encontrado", "evento_invalido", "lembrete_passado", "lembrete_invalido",
             "nome_invalido", "bio_invalida", "cargo_setor_invalido", "usuario_formato", "usuario_reservado", "usuario_indisponivel", "usuario_troca_recente", "usuario_invalido",
         )
         private val CAMINHO_INSTANT = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\.jpg$")

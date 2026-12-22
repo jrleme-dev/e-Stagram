@@ -119,6 +119,19 @@ class PushTest {
         assertTrue(ValidacaoPush.UUID_CONVERSA.matches(conv)); assertFalse(ValidacaoPush.UUID_CONVERSA.matches("$conv\n"))
     }
 
+    @Test fun `aviso de evento so aceita uuid e vira id do evento`() {
+        val ev = "55555555-5555-4555-8555-555555555555"
+        val base = mapOf("c" to "Amanhã às 10:00: Casual Day", "u" to "/eventos/$ev", "g" to "evento:$ev")
+        val a = ValidacaoPush.aviso(base)
+        assertNotNull(a)
+        assertEquals(ev, ValidacaoPush.evento(a!!.caminho))
+        assertNull(ValidacaoPush.conversa(a.caminho))
+        assertNull(ValidacaoPush.evento("/post/$ev"))
+        assertNull(ValidacaoPush.evento("/eventos/../admin"))
+        assertNull(ValidacaoPush.aviso(base + ("u" to "/eventos/1 or 1=1")))
+        assertNull(ValidacaoPush.aviso(base + ("u" to "/eventos/$ev/x")))
+    }
+
     @Test fun `aviso fora do formato e descartado`() {
         val base = mapOf("c" to "Ana curtiu o seu post", "u" to "/post/$post", "g" to "curtida:$post")
         assertNull(ValidacaoPush.aviso(base - "c"))

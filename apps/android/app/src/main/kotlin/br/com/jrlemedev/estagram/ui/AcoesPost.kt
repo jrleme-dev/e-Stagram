@@ -36,11 +36,12 @@ sealed interface DialogoPost {
     data class Editar(val post: PostFeed) : DialogoPost
     data class Excluir(val post: PostFeed) : DialogoPost
     data class Denunciar(val post: PostFeed) : DialogoPost
+    data class LembrarEvento(val post: PostFeed) : DialogoPost
 }
 
 /** Liga os cartões de post aos ViewModels e abre as janelas de editar, excluir e denunciar. */
 @Composable
-fun rememberAcoesDoPost(feed: FeedViewModel, aoAbrir: (PostFeed) -> Unit, aoAbrirAutor: (PostFeed) -> Unit = {}, aoExcluido: () -> Unit = {}): Pair<AcoesCartao, @Composable () -> Unit> {
+fun rememberAcoesDoPost(feed: FeedViewModel, aoAbrir: (PostFeed) -> Unit, aoAbrirAutor: (PostFeed) -> Unit = {}, aoExcluido: () -> Unit = {}, aoAbrirEvento: (String) -> Unit = {}): Pair<AcoesCartao, @Composable () -> Unit> {
     var dialogo by remember { mutableStateOf<DialogoPost?>(null) }
     val acoes = AcoesCartao(
         aoCurtir = { feed.alternarCurtida(it.id) },
@@ -52,6 +53,8 @@ fun rememberAcoesDoPost(feed: FeedViewModel, aoAbrir: (PostFeed) -> Unit, aoAbri
         aoDenunciar = { dialogo = DialogoPost.Denunciar(it) },
         aoAbrirAutor = aoAbrirAutor,
         aoVotar = { p, opcao, fim -> feed.votarEnquete(p.id, opcao, fim) },
+        aoAbrirEvento = aoAbrirEvento,
+        aoLembrarEvento = { dialogo = DialogoPost.LembrarEvento(it) },
     )
     val janelas: @Composable () -> Unit = {
         when (val d = dialogo) {
@@ -62,6 +65,13 @@ fun rememberAcoesDoPost(feed: FeedViewModel, aoAbrir: (PostFeed) -> Unit, aoAbri
             is DialogoPost.Denunciar -> DialogoDenunciar("Denunciar este post", { dialogo = null }) { motivo, detalhe ->
                 feed.denunciar("post", d.post.id, motivo, detalhe) { dialogo = null }
             }
+            is DialogoPost.LembrarEvento -> d.post.evento?.let { ev ->
+                DialogoLembrete(
+                    eventoId = ev.id, diaInteiro = ev.diaInteiro, instanteVespera = ev.instanteVespera, instanteNoDia = ev.instanteNoDia,
+                    atual = ev.meuLembrete, aoFechar = { dialogo = null },
+                    aoSalvo = { r -> feed.atualizarLembreteEvento(ev.id, r.vespera, r.noDia) },
+                )
+            } ?: run { dialogo = null }
             null -> Unit
         }
     }
