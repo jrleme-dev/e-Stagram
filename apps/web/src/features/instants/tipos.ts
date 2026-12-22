@@ -18,7 +18,7 @@ export const LIMITE_LEGENDA = 100;
 export const JANELA_DESFAZER_SEG = 10;
 export const LADO_MAXIMO_INSTANT = 1280;
 
-export type InstantRecebido = { id: string; autorUsuario: string; autorNome: string; quando: string; expiraEm: string };
+export type InstantRecebido = { id: string; autorUsuario: string; autorNome: string; quando: string; expiraEm: string; expiraQuando: string };
 
 export type DestinatarioInstant = { usuario: string; nome: string; visto: boolean; vistoQuando: string | null; reacao: string | null };
 export type InstantEnviado = {

@@ -75,7 +75,7 @@ test("enviar com a câmera, desfazer e enviar de novo", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Instant enviado" })).toBeVisible();
   await page.goto("/instants");
   await expect(page.getByText("e2e ativo").first()).toBeVisible();
-  await expect(page.getByText(/visto por \d+ de/).first()).toBeVisible();
+  await expect(page.getByText(/\d+ de \d+ visualiza/).first()).toBeVisible();
   await axe(page);
 });
 
@@ -92,7 +92,7 @@ test("abrir: uma vez só, mesmo com duas abas; reagir; fecha e não volta", asyn
   test.skip(process.env.E2E_INSTANTS_ABRIR !== "1", "precisa do Instant semeado por SQL (E2E_INSTANTS_ABRIR=1)");
   await entrar(page);
   await page.goto("/instants");
-  const item = page.getByRole("link", { name: /@/ }).first();
+  const item = page.getByRole("link", { name: "Ver Instant" }).first();
   await expect(item).toBeVisible();
   await axe(page);
   const href = await item.getAttribute("href");
@@ -101,7 +101,8 @@ test("abrir: uma vez só, mesmo com duas abas; reagir; fecha e não volta", asyn
   // Só carregar a página não abre (nem consome): aparece o botão "Abrir".
   await page.goto(href!);
   await expect(page.getByRole("button", { name: "Abrir Instant" })).toBeVisible();
-  await expect(page.locator("img")).toHaveCount(0);
+  // Nenhuma foto do Instant antes da confirmação (o avatar de quem enviou é decorativo, sem texto alternativo).
+  await expect(page.getByRole("img", { name: /Foto enviada por/ })).toHaveCount(0);
   await axe(page);
   const aba2 = await context.newPage();
   await aba2.goto(href!);
@@ -134,8 +135,9 @@ test("silenciados: lista, voltar a receber e acessibilidade", async ({ page }) =
   test.skip(process.env.E2E_INSTANTS_SILENCIADO !== "1", "precisa de uma pessoa silenciada semeada por SQL (E2E_INSTANTS_SILENCIADO=1)");
   await entrar(page);
   await page.goto("/instants");
-  await expect(page.getByRole("heading", { name: "Silenciados" })).toBeVisible();
+  await page.getByText("Gerenciar silenciados").click();
+  await expect(page.getByRole("button", { name: /Voltar a receber Instants de/ }).first()).toBeVisible();
   await axe(page);
-  await page.getByRole("button", { name: /Voltar a receber Instants de/ }).click();
-  await expect(page.getByRole("heading", { name: "Silenciados" })).toHaveCount(0);
+  await page.getByRole("button", { name: /Voltar a receber Instants de/ }).first().click();
+  await expect(page.getByRole("button", { name: /Voltar a receber Instants de/ })).toHaveCount(0);
 });

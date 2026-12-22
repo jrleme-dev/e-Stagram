@@ -15,5 +15,5 @@ export default async function VerInstantPage({ params }: PageProps<"/instants/ve
   const recebidos = await listarRecebidos().catch(() => []);
   const item = recebidos.find((i) => i.id === id);
   if (!item) notFound();
-  return <VerInstant id={id} autorNome={item.autorNome} />;
+  return <VerInstant id={id} autorNome={item.autorNome} autorUsuario={item.autorUsuario} expiraQuando={item.expiraQuando} />;
 }

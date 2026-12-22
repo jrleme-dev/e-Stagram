@@ -14,7 +14,7 @@ export async function listarRecebidos(): Promise<InstantRecebido[]> {
   if (error) throw new Error("falha_ao_carregar_instants");
   const agora = new Date();
   return ((data ?? []) as unknown as LinhaRecebido[]).map((l) => ({
-    id: l.id, autorUsuario: l.autor_usuario, autorNome: l.autor_nome, quando: quandoRelativo(l.criado_em, agora), expiraEm: l.expira_em,
+    id: l.id, autorUsuario: l.autor_usuario, autorNome: l.autor_nome, quando: quandoRelativo(l.criado_em, agora), expiraEm: l.expira_em, expiraQuando: faltam(l.expira_em, agora),
   }));
 }
 

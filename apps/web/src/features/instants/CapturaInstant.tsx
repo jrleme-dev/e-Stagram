@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Banner, Button, Input } from "@/components/ui";
+import { IconAlert, IconArrowLeft, IconCamera, IconCheck, IconClock, IconEye, IconUsers } from "@/components/ui/icons";
 import { useOnline } from "@/lib/conectividade";
 import { desfazerInstant, enviarInstant } from "./acoes";
 import { JANELA_DESFAZER_SEG, LADO_MAXIMO_INSTANT, LIMITE_LEGENDA, type ResultadoEnvio } from "./tipos";
@@ -163,78 +164,126 @@ export function CapturaInstant() {
     else setErro("Não deu para desfazer: alguém já abriu ou o prazo acabou.");
   }
 
+  const passo = etapa === "camera" ? 1 : etapa === "pronta" && !enviando ? 2 : 3;
+  const Etapas = (
+    <ol className={s.etapas} aria-label="Etapas do envio">
+      {[["Capturar", 1], ["Revisar", 2], ["Enviar", 3]].map(([rotulo, n], k) => (
+        <li key={n} aria-current={passo === n && etapa !== "enviado" ? "step" : undefined} data-feita={passo > (n as number) || (etapa === "enviado" && !desfeito) ? "" : undefined}>
+          {k > 0 ? <b aria-hidden="true" /> : null}
+          <i>{passo > (n as number) || (etapa === "enviado" && !desfeito) ? "✓" : n}</i>
+          {rotulo}
+        </li>
+      ))}
+    </ol>
+  );
+  const Regras = (
+    <>
+      <div className={s.fato}><IconUsers size={20} /><div><strong>Seguidores mútuos</strong><p>O envio é automático para quem você segue e também segue você.</p></div></div>
+      <div className={s.fato}><IconEye size={20} /><div><strong>Uma única vez</strong><p>Cada destinatário pode abrir apenas uma vez.</p></div></div>
+      <div className={s.fato}><IconClock size={20} /><div><strong>Até 24 horas</strong><p>Os Instants não ficam em um álbum ou histórico permanente.</p></div></div>
+    </>
+  );
+  const Voltar = enviando ? (
+    <span className={s.voltar} aria-disabled="true" style={{ opacity: 0.6 }}><IconArrowLeft size={20} />Voltar aos Instants</span>
+  ) : (
+    <Link href="/instants" className={s.voltar}><IconArrowLeft size={20} />Voltar aos Instants</Link>
+  );
+
   if (etapa === "enviado" && enviado) {
     return (
-      <section className={s.coluna} aria-labelledby="titulo-enviado">
-        <h1 id="titulo-enviado" className={s.titulo}>{desfeito ? "Instant desfeito" : "Instant enviado"}</h1>
-        <p role="status">
-          {desfeito
-            ? "Ninguém chegou a ver. A foto foi descartada."
-            : `Enviado para ${enviado.para} ${enviado.para === 1 ? "pessoa" : "pessoas"}. Cada uma vê uma única vez e some em 24 horas.`}
-        </p>
-        {!desfeito && restante > 0 ? (
-          <Button variant="secondary" onClick={() => void desfazer()}>Desfazer ({restante} s)</Button>
-        ) : null}
-        {erro ? <p className={s.erro} role="alert">{erro}</p> : null}
-        <div className={s.acoes}>
-          <Link href="/instants" className={s.linkBotao}>Ver meus Instants</Link>
-          <Link href="/feed" className={s.linkBotao}>Voltar ao início</Link>
+      <div className={s.fluxo}>
+        {Voltar}
+        {Etapas}
+        <div className={s.centro}>
+          <section className={`${s.painel} ${s.confirmacao}`} aria-labelledby="titulo-enviado">
+            <span className={s.icone} data-sucesso=""><IconCheck size={24} /></span>
+            <h1 id="titulo-enviado">{desfeito ? "Instant desfeito" : "Instant enviado"}</h1>
+            <p role="status">
+              {desfeito
+                ? "Ninguém chegou a ver. A foto foi descartada."
+                : `Enviado para ${enviado.para} ${enviado.para === 1 ? "pessoa" : "pessoas"}. Cada uma vê uma única vez e some em 24 horas.`}
+            </p>
+            {!desfeito && restante > 0 ? (
+              <Button variant="secondary" onClick={() => void desfazer()}>Desfazer ({restante} s)</Button>
+            ) : null}
+            {erro ? <p className={s.erro} role="alert">{erro}</p> : null}
+            <div className={s.decisao}>
+              <Link href="/feed" className={s.linkBotao}>Voltar ao início</Link>
+              <Link href="/instants" className={`${s.linkBotao} ${s.primario}`}>Ver meus Instants</Link>
+            </div>
+          </section>
         </div>
-      </section>
+      </div>
     );
   }
 
   return (
-    <section className={s.coluna} aria-labelledby="titulo-captura">
-      <h1 id="titulo-captura" className={s.titulo}>Novo Instant</h1>
-      <p className={s.dica}>Foto tirada agora, só para quem você segue e também segue você. Cada pessoa vê uma única vez e some em 24 horas.</p>
+    <div className={s.fluxo}>
+      {Voltar}
+      <div>
+        <h1 id="titulo-captura" className={s.tituloPagina}>Novo Instant</h1>
+        <p className={s.descPagina}>Tire uma foto agora, revise e envie. Não há galeria, vídeo nem escolha de destinatários.</p>
+      </div>
+      {Etapas}
       {!online ? <Banner tom="offline">Sem conexão. Você pode tirar a foto, mas só consegue enviar online.</Banner> : null}
 
-      {etapa === "camera" ? (
-        <>
-          {erroCamera ? (
-            <div className={s.aviso} role="alert">
-              <p>
-                {erroCamera === "negada"
-                  ? "A câmera está bloqueada para este site. Libere nas permissões do navegador ou use o app de câmera do aparelho."
-                  : "Este aparelho ou navegador não deixa usar a câmera aqui. Use o app de câmera do aparelho."}
-              </p>
+      <div className={s.dividido}>
+        <section className={`${s.painel} ${s.quadro}`} aria-label={etapa === "camera" ? "Captura" : "Revisão"}>
+          {etapa === "camera" ? (
+            erroCamera ? (
+              <div className={s.aviso} role="alert">
+                <IconAlert size={20} />
+                <p>
+                  {erroCamera === "negada"
+                    ? "A câmera está bloqueada para este site. Libere nas permissões do navegador ou use o app de câmera do aparelho."
+                    : "Este aparelho ou navegador não deixa usar a câmera aqui. Use o app de câmera do aparelho."}
+                </p>
+              </div>
+            ) : (
+              <div className={s.visor}>
+                {/* Sem áudio nem arquivo: é só o fluxo da câmera. O espelhamento da prévia é só visual; a foto enviada não é espelhada. */}
+                <video ref={video} autoPlay playsInline muted aria-label="Prévia da câmera" className={s.video} data-frontal={frontal ? "" : undefined} />
+              </div>
+            )
+          ) : foto ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={foto.url} alt="Foto que será enviada" className={s.previa} />
+          ) : null}
+          {etapa === "camera" ? (
+            <div className={s.barraCaptura}>
+              <Button onClick={tirar} disabled={!!erroCamera}><IconCamera size={20} />&nbsp;Tirar foto</Button>
+              <Button variant="secondary" onClick={() => setFrontal((f) => !f)} disabled={!!erroCamera}>Trocar de câmera</Button>
+              <Button variant="secondary" onClick={() => seletor.current?.click()}>Usar o app de câmera</Button>
+              <input ref={seletor} type="file" accept="image/*" capture={frontal ? "user" : "environment"} hidden onChange={dosArquivo} aria-label="Foto do app de câmera" />
             </div>
-          ) : (
-            <div className={s.visor}>
-              {/* Sem áudio nem arquivo: é só o fluxo da câmera. A legenda do vídeo não se aplica (não há som). */}
-              <video ref={video} autoPlay playsInline muted aria-label="Prévia da câmera" className={s.video} data-frontal={frontal ? "" : undefined} />
-            </div>
-          )}
-          <div className={s.acoes}>
-            <Button onClick={tirar} disabled={!!erroCamera}>Tirar foto</Button>
-            <Button variant="secondary" onClick={() => setFrontal((f) => !f)} disabled={!!erroCamera}>Trocar de câmera</Button>
-            <Button variant="secondary" onClick={() => seletor.current?.click()}>Usar o app de câmera</Button>
-            <input ref={seletor} type="file" accept="image/*" capture={frontal ? "user" : "environment"} hidden onChange={dosArquivo} aria-label="Foto do app de câmera" />
-          </div>
-        </>
-      ) : null}
+          ) : null}
+        </section>
 
-      {etapa === "pronta" && foto ? (
-        <>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={foto.url} alt="Foto que será enviada" className={s.previa} />
-          <Input
-            label="Legenda (opcional)"
-            value={legenda}
-            onChange={(e) => setLegenda(e.target.value)}
-            maxLength={LIMITE_LEGENDA * 2}
-            autoComplete="off"
-            error={contar(legenda) > LIMITE_LEGENDA ? `Até ${LIMITE_LEGENDA} caracteres.` : undefined}
-            hint={`${contar(legenda)}/${LIMITE_LEGENDA}`}
-          />
-          {erro ? <p className={s.erro} role="alert">{erro}</p> : null}
-          <div className={s.acoes}>
-            <Button onClick={() => void enviar()} loading={enviando} disabled={!online || contar(legenda) > LIMITE_LEGENDA}>Enviar Instant</Button>
-            <Button variant="secondary" onClick={refazer} disabled={enviando}>Tirar outra</Button>
-          </div>
-        </>
-      ) : null}
-    </section>
+        <aside className={`${s.painel} ${s.lateral}`} aria-label={etapa === "camera" ? "Regras do Instant" : "Legenda e envio"}>
+          {etapa === "camera" ? (
+            Regras
+          ) : (
+            <>
+              <Input
+                label="Legenda (opcional)"
+                value={legenda}
+                onChange={(e) => setLegenda(e.target.value)}
+                maxLength={LIMITE_LEGENDA * 2}
+                autoComplete="off"
+                disabled={enviando}
+                error={contar(legenda) > LIMITE_LEGENDA ? `Até ${LIMITE_LEGENDA} caracteres.` : undefined}
+                hint={`${contar(legenda)}/${LIMITE_LEGENDA}`}
+              />
+              {erro ? <p className={s.erro} role="alert">{erro}</p> : null}
+              <div className={s.acoesCheias}>
+                <Button onClick={() => void enviar()} loading={enviando} disabled={!online || contar(legenda) > LIMITE_LEGENDA}>{erro ? "Tentar enviar de novo" : "Enviar Instant"}</Button>
+                <Button variant="secondary" onClick={refazer} disabled={enviando}>Tirar outra foto</Button>
+              </div>
+              {Regras}
+            </>
+          )}
+        </aside>
+      </div>
+    </div>
   );
 }

@@ -109,8 +109,8 @@
   .layoutFeed, .layoutPainel { max-width: 680px; }
   .layoutAmplo { max-width: 1120px; }
   .layoutFoco { max-width: 840px; }
-  .layoutPerfil { max-width: 1232px; }
-  .layout:not(.layoutFeed):not(.layoutAmplo):not(.layoutFoco):not(.layoutPerfil):not(.layoutPainel) { max-width: 680px; }
+  .layoutLargo { max-width: 1232px; }
+  .layout:not(.layoutFeed):not(.layoutAmplo):not(.layoutFoco):not(.layoutLargo):not(.layoutPainel) { max-width: 680px; }
 }
 
 /* ---------- ≥1200: sidebar 248 + aside 252–304 ---------- */
@@ -128,5 +128,5 @@
   .layoutFeed, .layoutPainel { max-width: 1220px; grid-template-columns: minmax(0, 680px) minmax(252px, 304px); justify-content: center; }
   .layoutFeed > .main, .layoutPainel > .main { grid-column: 1; }
   .layoutFeed > .aside, .layoutPainel > .aside { display: grid; grid-column: 2; align-content: start; gap: var(--space-4); position: sticky; top: calc(var(--topo) + var(--space-6)); }
-  .layout:not(.layoutFeed):not(.layoutAmplo):not(.layoutFoco):not(.layoutPerfil):not(.layoutPainel) { max-width: 680px; }
+  .layout:not(.layoutFeed):not(.layoutAmplo):not(.layoutFoco):not(.layoutLargo):not(.layoutPainel) { max-width: 680px; }
 }

@@ -583,3 +583,14 @@ Só `firebase-messaging` via BoM 35.3.0 (sem Analytics, para coletar o mínimo).
 
 - Sem migration nem função nova. O total de publicações é uma contagem a mais (`Content-Range`) em `post` pelo `autor_id`, com a mesma RLS do feed; só para exibir. Testes de `PessoasTest` ajustados (fila de respostas e contagem de requisições).
 - Verificado: 2 nenhuma sessão, senha ou segredo tocados; 3 bio e textos continuam como texto puro; "Editar perfil" só aparece quando `ehEu` (o banco confere cada alteração nas Preferências); 5 filtro Mídias busca no máximo 5 páginas automáticas por troca; 6 nenhuma permissão, dependência, assinatura ou URL nova (aapt2 conferido). A grade carrega só a miniatura (540 px) pelo mesmo `CarregadorImagens`; nada de Instants é pré-carregado.
+
+## Instants v1.0 (layout novo, web) (22/12/2026)
+Escopo: só interface (central `/instants`, fluxo `/instants/novo`, confirmação e visualização `/instants/ver/[id]`); nenhuma migration, função, política ou segredo novo. Variante de layout `largo` (compartilhada com o Perfil) sem painel lateral.
+Verificado (checklist CLAUDE.md):
+1. Controle de acesso: contratos de `dados.ts`/`acoes.ts` e RPCs inalterados; permissão, limite, 24 h, mútuos, idempotência e moderação continuam só no banco. A página `ver/[id]` só consulta a caixa (não consome); `abrirInstant` só roda no clique de "Abrir Instant".
+3. Entrada/saída: nenhum `dangerouslySetInnerHTML`; legenda segue em campo de linha única (o servidor rejeita caracteres de controle, inclusive quebra de linha); `BotaoSilenciar` agora pede confirmação.
+4. Mídia: a central e o cartão de confirmação não têm foto, miniatura nem legenda de Instant recebido (a lista `recebidos` nem traz esses campos); links com `prefetch={false}`; imagem aberta é baixada com `cache: "no-store"`, `credentials: "omit"`, `referrerPolicy: "no-referrer"`, exibida por Blob URL revogada ao sair da tela; sem download, compartilhamento, reabertura nem temporizador de fechamento.
+5. Abuso: envio desabilita controles e usa a mesma chave de idempotência na repetição da mesma foto; sucesso só depois da confirmação do servidor com a contagem real.
+6. Cabeçalhos: `Permissions-Policy: camera=(self)` continua só em `/instants/novo` (a regra é por rota, não pelo layout).
+Estado de erro ≠ vazio: cada coluna da central mostra erro com nova tentativa quando a consulta falha.
+Residual (já conhecido): captura de tela não é bloqueável na web; a tela não promete isso.

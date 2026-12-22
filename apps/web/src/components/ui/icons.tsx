@@ -62,3 +62,6 @@ export const IconEye = (p: P) => <Base {...p}><path d="M2 12s3.6-7 10-7 10 7 10 
 export const IconEyeOff = (p: P) => <Base {...p}><path d="m3 3 18 18" /><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8" /><path d="M9.8 5.2A9.5 9.5 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.8 3.6M6.5 6.5C3.8 8.4 2 12 2 12s3.6 7 10 7a9.6 9.6 0 0 0 4.4-1.1" /></Base>;
 export const IconLock = (p: P) => <Base {...p}><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></Base>;
 export const IconArrowRight = (p: P) => <Base {...p}><path d="M5 12h14M13 6l6 6-6 6" /></Base>;
+export const IconClock = (p: P) => <Base {...p}><circle cx="12" cy="12" r="9" /><path d="M12 6.5V12l3.5 2" /></Base>;
+export const IconSend = (p: P) => <Base {...p}><path d="m21 3-6.5 18-3.5-8-8-3.5L21 3Z" /><path d="M21 3 11 13" /></Base>;
+export const IconMute = (p: P) => <Base {...p}><path d="M18 8a6 6 0 0 0-8.1-5.6M6 8v6l-2 3h14M10 21h4M3 3l18 18" /></Base>;
