@@ -25,6 +25,12 @@ export default function Privacidade() {
         <li>O operador não vê os Instants no uso normal. A exceção é a denúncia: o Instant denunciado fica guardado por até 30 dias para análise, e cada visualização pelo operador é registrada.</li>
         <li>Não há como impedir que alguém fotografe a tela ao ver um Instant. Envie só o que você aceitaria que fosse guardado.</li>
       </ul>
+      <h2>Agenda Diária</h2>
+      <ul>
+        <li>O e-Stagram mostra a Agenda Diária da empresa. As edições e os arquivos ligados a elas são apagados automaticamente após 30 dias.</li>
+        <li>Se você responder ao quiz diário, guardamos sua resposta por até 30 dias e mantemos apenas dois números no seu perfil (quantas perguntas você respondeu e quantas acertou), até a exclusão da conta. Não há ranking nem lista pública de respostas.</li>
+        <li>O arquivo original que o editor envia fica restrito a editores e administradores.</li>
+      </ul>
       <h2>Mensagens diretas</h2>
       <ul>
         <li>As mensagens trocadas entre dois membros ficam guardadas no banco de dados do e-Stagram em texto legível: não há criptografia de ponta a ponta. Por isso, não use as mensagens para senhas, dados bancários ou segredos.</li>

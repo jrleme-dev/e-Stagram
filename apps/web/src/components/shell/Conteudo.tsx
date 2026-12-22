@@ -9,7 +9,7 @@ import s from "./shell.module.css";
 function variante(caminho: string): "feed" | "amplo" | "foco" | "largo" | "padrao" {
   if (caminho === "/feed") return "feed";
   // Perfil e Instants (UI-UX v1.0): largura de até 1232 px; a própria página monta colunas e painéis.
-  if (/^\/u\/[^/]+$/.test(caminho) || caminho === "/instants" || caminho.startsWith("/instants/")) return "largo";
+  if (/^\/u\/[^/]+$/.test(caminho) || caminho === "/instants" || caminho.startsWith("/instants/") || caminho === "/agenda" || caminho.startsWith("/agenda/")) return "largo";
   if (caminho.startsWith("/mensagens")) return "amplo";
   if (caminho === "/publicar" || caminho === "/configuracoes") return "foco";
   return "padrao";

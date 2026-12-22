@@ -10,6 +10,7 @@ const LINKS = [
   { href: "/admin/membros", rotulo: "Membros" },
   { href: "/admin/convites", rotulo: "Convites" },
   { href: "/admin/tickets", rotulo: "Tickets" },
+  { href: "/admin/agenda", rotulo: "Agenda" },
   { href: "/admin/auditoria", rotulo: "Auditoria" },
   { href: "/admin/manutencao", rotulo: "Manutenção" },
 ] as const;

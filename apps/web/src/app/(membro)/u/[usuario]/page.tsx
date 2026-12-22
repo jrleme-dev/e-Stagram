@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ErrorState } from "@/components/ui";
 import { buscarPagina } from "@/features/feed/dados";
 import { PainelSobre } from "@/features/feed/PainelSobre";
+import { PlacarAgenda } from "@/features/agenda/PlacarAgenda";
 import { BotaoDenunciar } from "@/features/governanca/BotaoDenunciar";
 import { BotaoBloquear } from "@/features/mensagens/BotaoBloquear";
 import { BotaoMensagem } from "@/features/mensagens/BotaoMensagem";
@@ -58,6 +59,7 @@ export default async function PerfilPage({ params }: PageProps<"/u/[usuario]">) 
         )}
         <aside className={s.rail} aria-label="Conexões e privacidade">
           <PainelConexoes perfil={perfil} />
+          {perfil.ehEu ? <PlacarAgenda /> : null}
           <PainelSobre />
         </aside>
       </div>

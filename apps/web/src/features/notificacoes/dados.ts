@@ -3,11 +3,12 @@ import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { grupoDeTempo, quandoAbsoluto, quandoRelativo } from "@/features/feed/tempo";
 import { codificarTempo, decodificarTempo } from "@/features/interacoes/cursor";
 import { emojiDaReacao, rotuloDaReacao } from "@/features/instants/tipos";
+import { ehUuidTexto } from "@/features/agenda/tipos";
 import { TAMANHO_NOTIFICACOES, type NotificacaoView, type PaginaNotificacoes } from "./tipos";
 
 type Linha = {
   id: string;
-  tipo: "seguidor" | "curtida" | "comentario" | "moderacao" | "instant" | "reacao_instant" | "mencao" | "resposta";
+  tipo: "seguidor" | "curtida" | "comentario" | "moderacao" | "instant" | "reacao_instant" | "mencao" | "resposta" | "agenda";
   qtd: number;
   criado_em: string;
   lida: boolean;
@@ -17,6 +18,7 @@ type Linha = {
   post_trecho: string | null;
   comentario_trecho: string | null;
   texto: string | null;
+  agenda_id: string | null;
 };
 
 // Monta frase e destino no servidor: o cliente só recebe texto pronto (e escapado pelo React ao renderizar).
@@ -50,6 +52,9 @@ function montar(l: Linha, agora: Date): NotificacaoView {
       const emoji = emojiDaReacao(l.texto);
       return { ...base, frase: emoji ? `${nome} reagiu ao seu Instant: ${emoji} (${rotuloDaReacao(l.texto)})` : `${nome} reagiu ao seu Instant`, href: "/instants" };
     }
+    case "agenda":
+      // A frase vem pronta do banco (data ou título da edição, como texto); o destino só vale com um id de edição.
+      return { ...base, frase: l.texto ?? "Nova edição da Agenda", href: l.agenda_id && ehUuidTexto(l.agenda_id) ? `/agenda/${l.agenda_id}` : "/agenda" };
     case "moderacao":
       // Com autor: é o pedido de troca de senha que chega ao administrador (a moderação enviada a quem teve conteúdo removido não tem autor).
       if (l.ator_usuario) return { ...base, frase: `${nome} pediu a liberação da troca de senha`, href: `/admin/membros?q=${encodeURIComponent(l.ator_usuario)}` };

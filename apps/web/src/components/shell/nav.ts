@@ -1,10 +1,11 @@
 // Destinos de navegação (UI-UX v2.0 §5.2). Cada destino tem ícone e nome acessível em todas as larguras.
-export type IconeNav = "home" | "users" | "camera" | "chat" | "bell" | "user" | "plus" | "settings" | "flag" | "shield";
+export type IconeNav = "home" | "users" | "camera" | "chat" | "bell" | "user" | "plus" | "settings" | "flag" | "shield" | "calendar";
 export type Destino = { id: string; rotulo: string; href: string; icone: IconeNav; rotuloCurto?: string };
 
 // Rail (768–1199) e sidebar (≥1200).
 export const DESTINOS_PRINCIPAIS: Destino[] = [
   { id: "inicio", rotulo: "Início", href: "/feed", icone: "home" },
+  { id: "agenda", rotulo: "Agenda", href: "/agenda", icone: "calendar" },
   { id: "pessoas", rotulo: "Pessoas", href: "/pessoas", icone: "users" },
   { id: "instants", rotulo: "Instants", href: "/instants", icone: "camera" },
   { id: "conversas", rotulo: "Conversas", href: "/mensagens", icone: "chat" },

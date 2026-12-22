@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  CountBadge, IconBell, IconCamera, IconChat, IconFlag, IconHome, IconPlus, IconSettings, IconShield, IconUser, IconUsers,
+  CountBadge, IconBell, IconCalendar, IconCamera, IconChat, IconFlag, IconHome, IconPlus, IconSettings, IconShield, IconUser, IconUsers,
 } from "@/components/ui";
 import { BadgeMensagens } from "@/features/mensagens/ContadorMensagens";
 import { BadgeNaoLidas } from "@/features/notificacoes/ContadorNaoLidas";
@@ -12,7 +12,7 @@ import s from "./shell.module.css";
 
 const ICONES: Record<IconeNav, typeof IconHome> = {
   home: IconHome, users: IconUsers, camera: IconCamera, chat: IconChat, bell: IconBell, user: IconUser, plus: IconPlus,
-  settings: IconSettings, flag: IconFlag, shield: IconShield,
+  settings: IconSettings, flag: IconFlag, shield: IconShield, calendar: IconCalendar,
 };
 
 function ativo(caminho: string, href: string) {

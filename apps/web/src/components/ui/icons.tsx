@@ -65,3 +65,11 @@ export const IconArrowRight = (p: P) => <Base {...p}><path d="M5 12h14M13 6l6 6-
 export const IconClock = (p: P) => <Base {...p}><circle cx="12" cy="12" r="9" /><path d="M12 6.5V12l3.5 2" /></Base>;
 export const IconSend = (p: P) => <Base {...p}><path d="m21 3-6.5 18-3.5-8-8-3.5L21 3Z" /><path d="M21 3 11 13" /></Base>;
 export const IconMute = (p: P) => <Base {...p}><path d="M18 8a6 6 0 0 0-8.1-5.6M6 8v6l-2 3h14M10 21h4M3 3l18 18" /></Base>;
+export const IconCalendar = (p: P) => <Base {...p}><rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4" /><path d="M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01" /></Base>;
+export const IconNews = (p: P) => <Base {...p}><path d="M5 4h11a1 1 0 0 1 1 1v15H6a2 2 0 0 1-2-2V5a1 1 0 0 1 1-1Z" /><path d="M17 8h2a1 1 0 0 1 1 1v9a2 2 0 0 1-2 2h-1" /><path d="M7.5 8h6M7.5 12h6M7.5 16h4" /></Base>;
+export const IconLeaf = (p: P) => <Base {...p}><path d="M5 19c0-8 5-14 15-14 0 10-6 15-14 15" /><path d="M5 19c2-4 5-7 9-9" /></Base>;
+export const IconHelp = (p: P) => <Base {...p}><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1 1-1.1 1.8M12 17v.1" /></Base>;
+export const IconStar = (p: P) => <Base {...p}><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8 6.8 19.6l1-5.8-4.3-4.1 5.9-.9L12 3.5Z" /></Base>;
+export const IconExternal = (p: P) => <Base {...p}><path d="M14 4h6v6M20 4l-9 9" /><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></Base>;
+export const IconArrowUp = (p: P) => <Base {...p}><path d="M12 19V5M6 11l6-6 6 6" /></Base>;
+export const IconArrowDown = (p: P) => <Base {...p}><path d="M12 5v14M6 13l6 6 6-6" /></Base>;
