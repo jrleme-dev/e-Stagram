@@ -5,6 +5,7 @@ import { ehUuid } from "./cursor";
 import { buscarComentarios, buscarRespostas } from "./dados";
 import type { PaginaComentarios } from "./tipos";
 import { ehReacao } from "./reacoes-tipos";
+import { mencoesDosComentarios } from "@/features/mencoes/dados";
 
 // Server Actions são endpoints públicos: validam o formato aqui; permissão, limite e contador são do banco (RPC).
 // Os erros do banco viram códigos curtos; nunca devolvemos mensagem interna.
@@ -24,7 +25,7 @@ export async function alternarCurtida(postId: unknown, curtir: unknown): Promise
 }
 
 export type ResultadoComentar =
-  | { ok: true }
+  | { ok: true; mencionados?: string[] }
   | { ok: false; motivo: "vazio" | "invalido" | "limite" | "sumiu" | "figurinha" | "limiteFigurinha" | "mencoesExcesso" | "limiteMencoes" | "indisponivel" };
 
 // `respostaA` (opcional): id do comentário respondido; o banco confere post, estado e autor e anexa à raiz.
@@ -39,10 +40,13 @@ export async function enviarComentario(id: unknown, postId: unknown, texto: unkn
     ...(respostaA !== undefined ? { p_resposta_a: respostaA } : {}),
     ...(figurinhaId !== undefined ? { p_figurinha_id: figurinhaId } : {}),
   });
-  if (!error) return { ok: true };
-  const m = error.message;
   // Reenvio com o mesmo id (clique duplo, rede lenta): o primeiro já valeu.
-  if (error.code === "23505") return { ok: true };
+  if (!error || error.code === "23505") {
+    // Quem o banco confirmou como marcado: o cliente precisa disso para desenhar o link logo após enviar (sem recarregar).
+    const mencionados = (await mencoesDosComentarios(supabase, [id])).get(id);
+    return { ok: true, mencionados };
+  }
+  const m = error.message;
   if (m.includes("comentario_vazio")) return { ok: false, motivo: "vazio" };
   if (m.includes("texto_invalido") || m.includes("comentario_invalido")) return { ok: false, motivo: "invalido" };
   if (m.includes("limite_comentarios")) return { ok: false, motivo: "limite" };

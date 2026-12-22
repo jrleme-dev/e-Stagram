@@ -77,7 +77,7 @@ export function Comentarios({ postId, iniciais, proximo, eu }: Props) {
     const r = await enviarComentario(id, postId, texto, alvo?.alvo.id, figurinha?.id).catch(() => ({ ok: false as const, motivo: "indisponivel" as const }));
     if (r.ok) {
       const limpo = texto.replace(/\r\n?/g, "\n").trim();
-      const novo: ComentarioView = { id, texto: limpo, autor: eu, quando: "agora", quandoAbsoluto: "", meu: true, respostas: 0, figurinha: figurinha ?? undefined };
+      const novo: ComentarioView = { id, texto: limpo, autor: eu, quando: "agora", quandoAbsoluto: "", meu: true, respostas: 0, mencionados: r.mencionados, figurinha: figurinha ?? undefined };
       if (alvo) {
         setLista((l) => l.map((c) => (c.id === alvo.raiz ? { ...c, respostas: c.respostas + 1 } : c)));
         setRespostas((m) => {
