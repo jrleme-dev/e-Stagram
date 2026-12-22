@@ -643,6 +643,9 @@ class SupabaseApi(
     override suspend fun instantsEnviados(): List<InstantEnviado> =
         decodificar(ListSerializer(InstantEnviado.serializer()), rpc("instants_enviados", buildJsonObject { }))
 
+    override suspend fun instantDestinatarios(id: String): List<DestinatarioInstant> =
+        decodificar(ListSerializer(DestinatarioInstant.serializer()), rpc("instant_destinatarios_do_autor", buildJsonObject { put("p_id", idValido(id)) })).take(200)
+
     override suspend fun abrirInstant(id: String): InstantAberto =
         decodificar(InstantAberto.serializer(), rpc("abrir_instant", buildJsonObject { put("p_id", idValido(id)) }))
 

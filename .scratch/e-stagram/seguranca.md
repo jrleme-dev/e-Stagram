@@ -594,3 +594,9 @@ Verificado (checklist CLAUDE.md):
 6. Cabeçalhos: `Permissions-Policy: camera=(self)` continua só em `/instants/novo` (a regra é por rota, não pelo layout).
 Estado de erro ≠ vazio: cada coluna da central mostra erro com nova tentativa quando a consulta falha.
 Residual (já conhecido): captura de tela não é bloqueável na web; a tela não promete isso.
+
+## Instants v1.0 no Android 0.5.9 (22/12/2026)
+Escopo: só interface (central, confirmação, envio em etapas, visualização) + chamada de leitura à RPC já existente `instant_destinatarios_do_autor` (o banco só devolve ao autor). Sem migration, permissão, dependência ou analytics novos.
+Verificado: 1 sem acesso novo (RPC já usada pela web, autor-only); 4 `FLAG_SECURE` mantido na visualização, sem miniatura/prefetch de mídia de Instant, só o id da confirmação vai ao estado salvo (nunca mídia), imagem só em memória; 5 mesma chave de envio ao repetir a mesma foto, sucesso só com a contagem real do servidor, controles bloqueados durante o envio; "Silenciar" da central pede confirmação.
+Diferença consciente: o gerenciamento de silenciados continua em Preferências (a central só aponta para lá).
+Residual: captura de tela só é bloqueada na visualização (`FLAG_SECURE`); câmera é a do sistema (regra de interface, não prova de origem).

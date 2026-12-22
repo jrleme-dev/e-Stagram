@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import br.com.jrlemedev.estagram.imagem.ProcessadorImagem
 import br.com.jrlemedev.estagram.rede.ErroApi
 import br.com.jrlemedev.estagram.rede.FonteInstants
+import br.com.jrlemedev.estagram.rede.DestinatarioInstant
 import br.com.jrlemedev.estagram.rede.InstantAberto
 import br.com.jrlemedev.estagram.rede.InstantEnviado
 import br.com.jrlemedev.estagram.rede.InstantRecebido
@@ -45,6 +46,11 @@ data class EstadoInstants(
     val enviando: Boolean = false,
     /** Instant recém-enviado que ainda pode ser desfeito (10 s). */
     val desfazivel: String? = null,
+    /** Quantas pessoas receberam o último envio (a tela de sucesso só aparece depois da confirmação do servidor). */
+    val enviadoPara: Int? = null,
+    val desfeito: Boolean = false,
+    /** Destinatários dos Instants enviados, carregados quando a pessoa expande o cartão. */
+    val destinatarios: Map<String, List<DestinatarioInstant>> = emptyMap(),
 ) {
     val pendentes get() = recebidos.size
 }
@@ -60,6 +66,8 @@ class InstantsViewModel(
     private val _estado = MutableStateFlow(EstadoInstants())
     val estado: StateFlow<EstadoInstants> = _estado.asStateFlow()
     private var janelaDesfazer: Job? = null
+    /** Mesma foto, mesma chave de envio: repetir depois de uma falha não gera um segundo Instant. */
+    private var envioPendente: Pair<String, String>? = null
 
     fun limparAviso() = _estado.update { it.copy(aviso = null) }
 
@@ -102,6 +110,29 @@ class InstantsViewModel(
     }
 
     fun fechar() = _estado.update { it.copy(visto = null) }
+
+    /** Sai da tela de sucesso do envio. */
+    fun concluirEnvio() = _estado.update { it.copy(enviadoPara = null, desfeito = false, desfazivel = null) }
+
+    /** Carrega quem recebeu um Instant meu (uma vez por cartão expandido). */
+    fun carregarDestinatarios(id: String) {
+        if (_estado.value.destinatarios.containsKey(id)) return
+        viewModelScope.launch {
+            try { val d = fonte.instantDestinatarios(id); _estado.update { it.copy(destinatarios = it.destinatarios + (id to d)) } }
+            catch (e: ErroApi) { falha(e) }
+        }
+    }
+
+    /** Silencia quem enviou direto da central (sem abrir o Instant). O banco esconde os pendentes dessa pessoa. */
+    fun silenciar(usuario: String) {
+        viewModelScope.launch {
+            try {
+                fonte.silenciarInstants(usuario)
+                _estado.update { s -> s.copy(recebidos = s.recebidos.filterNot { it.autorUsuario == usuario }, aviso = "Você não verá mais Instants de @$usuario.") }
+                atualizarRecebidos()
+            } catch (e: ErroApi) { falha(e) }
+        }
+    }
 
     fun reagir(r: ReacaoInstant) {
         val v = _estado.value.visto ?: return
@@ -148,9 +179,10 @@ class InstantsViewModel(
             try {
                 val pronta = processador.preparar(origem)
                 if (pronta == null) { _estado.update { it.copy(enviando = false, aviso = "Não foi possível usar a foto. Tire outra.") }; return@launch }
-                val id = novoId()
+                val id = envioPendente?.takeIf { it.first == origem }?.second ?: novoId().also { envioPendente = origem to it }
                 val n = fonte.enviarInstant(id, pronta.bytes, legenda.ifEmpty { null })
-                _estado.update { it.copy(enviando = false, desfazivel = id, aviso = "Instant enviado para $n ${if (n == 1) "pessoa" else "pessoas"}.") }
+                envioPendente = null
+                _estado.update { it.copy(enviando = false, desfazivel = id, enviadoPara = n, desfeito = false, aviso = "Instant enviado para $n ${if (n == 1) "pessoa" else "pessoas"}.") }
                 janelaDesfazer?.cancel()
                 janelaDesfazer = launch { espera(JANELA_DESFAZER_MS); _estado.update { s -> if (s.desfazivel == id) s.copy(desfazivel = null) else s } }
                 atualizar()
@@ -166,7 +198,7 @@ class InstantsViewModel(
         val id = _estado.value.desfazivel ?: return
         _estado.update { it.copy(desfazivel = null) }
         viewModelScope.launch {
-            try { fonte.desfazerInstant(id); _estado.update { it.copy(aviso = "Instant desfeito.") }; atualizar() }
+            try { fonte.desfazerInstant(id); _estado.update { it.copy(desfeito = true, aviso = "Instant desfeito.") }; atualizar() }
             catch (e: ErroApi) { falha(e) }
         }
     }

@@ -141,7 +141,12 @@ class InstantsTest {
         override suspend fun reagirInstant(id: String, reacao: String) { reacoes += reacao }
         override suspend fun enviarInstant(id: String, jpeg: ByteArray, legenda: String?): Int { erroEnviar?.let { throw it }; enviados += Triple(id, jpeg.size, legenda); return 2 }
         override suspend fun desfazerInstant(id: String) { desfeitos += id }
-        override suspend fun silenciarInstants(usuario: String) { silenciou += usuario }
+        override suspend fun silenciarInstants(usuario: String) { silenciou += usuario; recebidos.removeAll { it.autorUsuario == usuario } }
+        var consultasDestinatarios = 0
+        override suspend fun instantDestinatarios(id: String): List<br.com.jrlemedev.estagram.rede.DestinatarioInstant> {
+            consultasDestinatarios++
+            return listOf(br.com.jrlemedev.estagram.rede.DestinatarioInstant("bia", "Bia", null, null), br.com.jrlemedev.estagram.rede.DestinatarioInstant("caio", "Caio", "2026-01-01T10:05:00Z", "fogo"))
+        }
     }
     private class Acoes : FontePosts {
         var denuncias = mutableListOf<String>()
@@ -192,6 +197,47 @@ class InstantsTest {
         m.enviar("content://foto", "  oi  ") { fim = true }
         assertTrue(fim); assertEquals(Triple("novo", 3, "oi"), f.enviados.single())
         assertEquals("Instant enviado para 2 pessoas.", m.estado.value.aviso)
+    }
+
+    @Test fun `envio so conclui com a contagem real e desfazer marca como desfeito`() {
+        val f = Fonte(); val m = InstantsViewModel(f, Acoes(), Proc(), {}, espera = { kotlinx.coroutines.awaitCancellation() }, novoId = { "novo" })
+        assertNull(m.estado.value.enviadoPara)
+        m.enviar("content://foto", "") {}
+        assertEquals(2, m.estado.value.enviadoPara); assertEquals("novo", m.estado.value.desfazivel)
+        m.desfazer()
+        assertEquals(listOf("novo"), f.desfeitos); assertTrue(m.estado.value.desfeito)
+        m.concluirEnvio()
+        assertNull(m.estado.value.enviadoPara); assertFalse(m.estado.value.desfeito)
+    }
+
+    @Test fun `repetir o envio da mesma foto apos falha usa a mesma chave`() {
+        var n = 0
+        val f = Fonte().apply { erroEnviar = ErroApi(ErroApi.Tipo.SEM_REDE) }
+        val m = InstantsViewModel(f, Acoes(), Proc(), {}, espera = {}, novoId = { "id${++n}" })
+        m.enviar("content://foto", "") {}
+        assertTrue(f.enviados.isEmpty())
+        f.erroEnviar = null
+        m.enviar("content://foto", "") {}
+        assertEquals("id1", f.enviados.single().first)
+        // outra foto, outra chave
+        m.enviar("content://outra", "") {}
+        assertEquals("id2", f.enviados.last().first)
+    }
+
+    @Test fun `falha de rede ao enviar mantem a tela de envio (sem sucesso falso)`() {
+        val f = Fonte().apply { erroEnviar = ErroApi(ErroApi.Tipo.SEM_REDE) }
+        val m = vm(f); var fim = false
+        m.enviar("content://x", "") { fim = true }
+        assertFalse(fim); assertNull(m.estado.value.enviadoPara)
+    }
+
+    @Test fun `silenciar da central tira os pendentes da pessoa e destinatarios carregam uma vez`() {
+        val f = Fonte(); val m = vm(f)
+        m.atualizarRecebidos(); assertEquals(1, m.estado.value.pendentes)
+        m.silenciar("ana")
+        assertEquals(listOf("ana"), f.silenciou); assertEquals(0, m.estado.value.pendentes)
+        m.carregarDestinatarios("e1"); m.carregarDestinatarios("e1")
+        assertEquals(1, f.consultasDestinatarios); assertEquals(2, m.estado.value.destinatarios["e1"]?.size)
     }
 
     @Test fun `legenda grande ou foto invalida nao chegam a rede`() {

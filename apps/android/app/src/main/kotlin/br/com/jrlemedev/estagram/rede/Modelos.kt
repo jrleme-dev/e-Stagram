@@ -329,6 +329,15 @@ data class InstantEnviado(
     val reacoes: Int = 0,
 )
 
+/** Quem recebeu um Instant que eu enviei (só o autor consulta; `visto_em` nulo = ainda não viu). */
+@Serializable
+data class DestinatarioInstant(
+    val usuario: String,
+    val nome: String,
+    @SerialName("visto_em") val vistoEm: String? = null,
+    val reacao: String? = null,
+)
+
 /** Resposta de `abrir_instant`: só quem abriu com sucesso (uma vez) recebe o caminho do arquivo. */
 @Serializable
 data class InstantAberto(
@@ -349,6 +358,8 @@ interface FonteInstants {
     suspend fun enviarInstant(id: String, jpeg: ByteArray, legenda: String?): Int
     suspend fun desfazerInstant(id: String)
     suspend fun silenciarInstants(usuario: String)
+    /** Quem recebeu um Instant meu, com o estado de cada um (a permissão é do banco). */
+    suspend fun instantDestinatarios(id: String): List<DestinatarioInstant> = emptyList()
 }
 
 /** O que o feed precisa da rede. Interface para testar o ViewModel sem servidor. */
