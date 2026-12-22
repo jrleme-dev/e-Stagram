@@ -9,7 +9,9 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import br.com.jrlemedev.estagram.design.EstagramRadius
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -50,6 +52,12 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.unit.dp
 import br.com.jrlemedev.estagram.design.EstagramSpacing
 
@@ -88,6 +96,9 @@ private fun Erro(texto: String?) {
     )
 }
 
+private val EMAIL_OK = Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
+
+/** Login v3: painel institucional (só em telas largas) + formulário com rótulos persistentes, ícones e validação no aparelho. O servidor decide a entrada. */
 @Composable
 fun TelaEntrar(
     erro: String?,
@@ -98,60 +109,171 @@ fun TelaEntrar(
     aoEsqueceu: (emailDigitado: String) -> Unit,
     aviso: String? = null,
 ) {
+    val c = LocalCores.current
     // rememberSaveable só para o e-mail; a senha nunca é salva no estado da instância.
     var email by rememberSaveable { mutableStateOf(emailInicial) }
     var lembrar by rememberSaveable { mutableStateOf(lembrarInicial) }
+    var ver by rememberSaveable { mutableStateOf(false) }
+    var erroEmail by androidx.compose.runtime.remember { mutableStateOf<String?>(null) }
+    var erroSenha by androidx.compose.runtime.remember { mutableStateOf<String?>(null) }
     val senha = androidx.compose.foundation.text.input.rememberTextFieldState()
     val autofill = LocalAutofillManager.current
-    // Ao entrar, avisa o sistema: ele oferece salvar a senha no gerenciador de senhas (só se "Lembrar" estiver marcado).
+    val focoEmail = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
+    val focoSenha = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
+    // Valida no aparelho (campo vazio, formato do e-mail); sem regra de tamanho de senha: vale a política das contas existentes.
     val enviar = {
-        aoEntrar(email, senha.text.toString(), lembrar)
-        if (lembrar) autofill?.commit()
+        val e = email.trim()
+        val ee = if (e.isEmpty()) "Informe seu e-mail." else if (!EMAIL_OK.matches(e)) "Informe um e-mail válido." else null
+        val es = if (senha.text.isEmpty()) "Informe sua senha." else null
+        erroEmail = ee; erroSenha = es
+        if (ee != null) focoEmail.requestFocus()
+        else if (es != null) focoSenha.requestFocus()
+        else {
+            aoEntrar(e, senha.text.toString(), lembrar)
+            // Ao entrar, avisa o sistema: ele oferece salvar a senha no gerenciador (só se "Lembrar" estiver marcado).
+            if (lembrar) autofill?.commit()
+        }
     }
-    Moldura("Entrar no e-Stagram") {
-        if (aviso != null) {
-            Text(aviso, color = LocalCores.current.textPrimary, modifier = Modifier.padding(bottom = EstagramSpacing.s3.dp).semantics { liveRegion = LiveRegionMode.Polite })
+    val modo = if (ver) androidx.compose.foundation.text.input.TextObfuscationMode.Visible else androidx.compose.foundation.text.input.TextObfuscationMode.RevealLastTyped
+    val forma12 = androidx.compose.foundation.shape.RoundedCornerShape(EstagramRadius.md.dp)
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
+        val largo = maxWidth >= 760.dp
+        Row(Modifier.fillMaxSize()) {
+            if (largo) PainelInstitucional(Modifier.weight(1.04f).fillMaxSize())
+            Box(Modifier.weight(1f).fillMaxSize()) {
+                val controle = LocalControleTema.current
+                val escuroAgora = when (controle.modo) { ModoTema.SISTEMA -> androidx.compose.foundation.isSystemInDarkTheme(); ModoTema.ESCURO -> true; ModoTema.CLARO -> false }
+                Box(
+                    Modifier.align(Alignment.TopEnd).padding(EstagramSpacing.s3.dp).size(EstagramBrand.targetDp.dp)
+                        .clickable(role = Role.Button, onClickLabel = if (escuroAgora) "Mudar para o tema claro" else "Mudar para o tema escuro") {
+                            controle.alterar(if (escuroAgora) ModoTema.CLARO else ModoTema.ESCURO)
+                        },
+                    contentAlignment = Alignment.Center,
+                ) { androidx.compose.material3.Icon(if (escuroAgora) Icones.Sol else Icones.Lua, null, tint = c.textSecondary, modifier = Modifier.size(24.dp)) }
+                Column(
+                    Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = EstagramSpacing.s6.dp, vertical = EstagramSpacing.s8.dp),
+                    verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Column(Modifier.widthIn(max = 400.dp).fillMaxWidth()) {
+                        if (!largo) { LogoCompleto(38.dp); Spacer(Modifier.height(EstagramSpacing.s8.dp)) }
+                        Text("Bem-vindo de volta!", style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold), color = c.textPrimary, modifier = Modifier.semantics { heading() })
+                        Spacer(Modifier.height(EstagramSpacing.s2.dp))
+                        Text("Entre com seu e-mail e senha para continuar.", color = c.textSecondary, style = MaterialTheme.typography.bodyMedium)
+                        Spacer(Modifier.height(EstagramSpacing.s6.dp))
+                        if (aviso != null) Text(aviso, color = c.textPrimary, modifier = Modifier.padding(bottom = EstagramSpacing.s3.dp).semantics { liveRegion = LiveRegionMode.Polite })
+                        if (erro != null) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(bottom = EstagramSpacing.s4.dp).border(1.dp, c.statusError, forma12).background(c.bgRaised, forma12).padding(EstagramSpacing.s3.dp)
+                                    .semantics { liveRegion = LiveRegionMode.Polite },
+                            ) {
+                                androidx.compose.material3.Icon(Icones.Info, null, tint = c.statusError, modifier = Modifier.size(20.dp))
+                                Spacer(Modifier.width(EstagramSpacing.s2.dp))
+                                Text(erro, color = c.statusError, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                        Text("E-mail", color = c.textPrimary, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(bottom = EstagramSpacing.s2.dp))
+                        OutlinedTextField(
+                            value = email, onValueChange = { email = it; if (erroEmail != null) erroEmail = null }, singleLine = true,
+                            enabled = !ocupado, shape = forma12, isError = erroEmail != null,
+                            placeholder = { Text("voce@exemplo.com") },
+                            leadingIcon = { androidx.compose.material3.Icon(Icones.Email, null, modifier = Modifier.size(20.dp)) },
+                            supportingText = erroEmail?.let { m -> { Text(m, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) } },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).focusRequester(focoEmail)
+                                .semantics { contentType = ContentType.Username + ContentType.EmailAddress; contentDescription = "E-mail" },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next, autoCorrectEnabled = false),
+                        )
+                        Spacer(Modifier.height(EstagramSpacing.s3.dp))
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text("Senha", color = c.textPrimary, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                            TextButton(onClick = { aoEsqueceu(email) }, enabled = !ocupado) { Text("Esqueceu sua senha?") }
+                        }
+                        // Campo próprio para senha: o texto não pode ser copiado nem aparece em sugestões do teclado.
+                        OutlinedSecureTextField(
+                            state = senha, textObfuscationMode = modo, enabled = !ocupado, shape = forma12, isError = erroSenha != null,
+                            placeholder = { Text("Digite sua senha") },
+                            leadingIcon = { androidx.compose.material3.Icon(Icones.Cadeado, null, modifier = Modifier.size(20.dp)) },
+                            trailingIcon = {
+                                Box(
+                                    Modifier.size(EstagramBrand.targetDp.dp).clickable(role = Role.Button, onClickLabel = if (ver) "Ocultar senha" else "Mostrar senha") { ver = !ver },
+                                    contentAlignment = Alignment.Center,
+                                ) { androidx.compose.material3.Icon(if (ver) Icones.OlhoOculto else Icones.Olho, null, modifier = Modifier.size(20.dp)) }
+                            },
+                            supportingText = erroSenha?.let { m -> { Text(m, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) } },
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).focusRequester(focoSenha)
+                                .semantics { contentType = ContentType.Password; contentDescription = "Senha" },
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done, autoCorrectEnabled = false),
+                            onKeyboardAction = { if (!ocupado) enviar() },
+                        )
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                .toggleable(value = lembrar, enabled = !ocupado, role = Role.Checkbox, onValueChange = { lembrar = it }),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Checkbox(checked = lembrar, onCheckedChange = null, enabled = !ocupado)
+                            Text("Lembrar e-mail e senha", modifier = Modifier.padding(start = EstagramSpacing.s2.dp), color = c.textPrimary)
+                        }
+                        Text(
+                            "O e-mail fica salvo neste aparelho. A senha só é guardada se o gerenciador de senhas do seu Android permitir; o e-Stagram não a grava.",
+                            style = MaterialTheme.typography.bodySmall, color = c.textSecondary,
+                        )
+                        Spacer(Modifier.height(EstagramSpacing.s5.dp))
+                        Button(onClick = { enviar() }, enabled = !ocupado, shape = forma12, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)) {
+                            if (ocupado) {
+                                CircularProgressIndicator(Modifier.size(19.dp), strokeWidth = 2.dp, color = c.actionOnPrimary)
+                                Spacer(Modifier.width(EstagramSpacing.s2.dp))
+                                Text("Processando…", fontWeight = FontWeight.Bold)
+                            } else {
+                                Text("Entrar", fontWeight = FontWeight.Bold)
+                                Spacer(Modifier.width(EstagramSpacing.s2.dp))
+                                androidx.compose.material3.Icon(Icones.Seta, null, modifier = Modifier.size(19.dp))
+                            }
+                        }
+                        Row(Modifier.padding(top = EstagramSpacing.s4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            androidx.compose.material3.Icon(Icones.Pessoas, null, tint = c.actionLink, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(EstagramSpacing.s2.dp))
+                            Text("Acesso exclusivo para convidados.", style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
+                        }
+                        Spacer(Modifier.height(EstagramSpacing.s3.dp))
+                        Text(
+                            "A conta é criada pelo link de convite que você recebeu, na versão web.",
+                            style = MaterialTheme.typography.bodySmall, color = c.textSecondary,
+                        )
+                    }
+                }
+            }
         }
-        OutlinedTextField(
-            value = email, onValueChange = { email = it }, label = { Text("E-mail") }, singleLine = true,
-            enabled = !ocupado,
-            modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.Username + ContentType.EmailAddress },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next, autoCorrectEnabled = false),
-        )
-        Spacer(Modifier.height(EstagramSpacing.s3.dp))
-        // Campo próprio para senha: o texto não pode ser copiado nem aparece em sugestões do teclado.
-        OutlinedSecureTextField(
-            state = senha, label = { Text("Senha") },
-            enabled = !ocupado,
-            modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.Password },
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done, autoCorrectEnabled = false),
-            onKeyboardAction = { if (!ocupado) enviar() },
-        )
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                .toggleable(value = lembrar, enabled = !ocupado, role = Role.Checkbox, onValueChange = { lembrar = it }),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Checkbox(checked = lembrar, onCheckedChange = null, enabled = !ocupado)
-            Text("Lembrar e-mail e senha", modifier = Modifier.padding(start = EstagramSpacing.s2.dp), color = LocalCores.current.textPrimary)
-        }
+    }
+}
+
+/** Painel de marca das telas largas: gradiente de tokens, mensagem e ilustração abstrata (decorativa, sem movimento contínuo). */
+@Composable
+private fun PainelInstitucional(modificador: Modifier) {
+    val c = LocalCores.current
+    Column(
+        modificador.background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(c.selection, c.bgCanvas))).padding(EstagramSpacing.s8.dp),
+    ) {
+        LogoCompleto(43.dp)
+        Spacer(Modifier.height(EstagramSpacing.s8.dp))
         Text(
-            "O e-mail fica salvo neste aparelho. A senha só é guardada se o gerenciador de senhas do seu Android permitir; o e-Stagram não a grava.",
-            style = MaterialTheme.typography.bodySmall, color = LocalCores.current.textSecondary,
+            buildAnnotatedString {
+                append("Mais perto de quem\nfaz parte do ")
+                withStyle(SpanStyle(color = c.actionLink)) { append("seu dia.") }
+            },
+            style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.ExtraBold), color = c.textPrimary,
+            modifier = Modifier.semantics { heading() },
         )
-        Erro(erro)
-        Spacer(Modifier.height(EstagramSpacing.s5.dp))
-        Button(onClick = { enviar() }, enabled = !ocupado, modifier = Modifier.fillMaxWidth()) {
-            if (ocupado) CircularProgressIndicator(Modifier.height(EstagramSpacing.s5.dp), strokeWidth = 2.dp) else Text("Entrar")
+        Spacer(Modifier.height(EstagramSpacing.s4.dp))
+        Text("Converse, compartilhe momentos e mantenha seu grupo conectado em uma rede só para convidados.", color = c.textSecondary, modifier = Modifier.widthIn(max = 400.dp))
+        androidx.compose.foundation.Canvas(Modifier.weight(1f).fillMaxWidth().clearAndSetSemantics { }) {
+            val centro = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
+            val menor = minOf(size.width, size.height)
+            for ((i, raio) in listOf(0.26f, 0.40f, 0.54f, 0.68f).withIndex()) {
+                drawCircle(c.actionLink.copy(alpha = if (i == 3) 0.10f else 0.18f), radius = menor * raio / 1.2f, center = centro, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()))
+            }
+            val lado = minOf(118.dp.toPx(), menor * 0.4f)
+            drawRoundRect(c.actionPrimary, androidx.compose.ui.geometry.Offset(centro.x - lado / 2f, centro.y - lado / 2f), androidx.compose.ui.geometry.Size(lado, lado), androidx.compose.ui.geometry.CornerRadius(lado * 0.31f))
+            for (dx in listOf(-0.18f, 0f, 0.18f)) drawCircle(c.actionOnPrimary, radius = lado * 0.05f, center = androidx.compose.ui.geometry.Offset(centro.x + lado * dx, centro.y))
         }
-        TextButton(onClick = { aoEsqueceu(email) }, enabled = !ocupado, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-            Text("Esqueceu a senha?")
-        }
-        Spacer(Modifier.height(EstagramSpacing.s2.dp))
-        Text(
-            "O e-Stagram é fechado: a conta é criada pelo link de convite que você recebeu, na versão web.",
-            style = MaterialTheme.typography.bodySmall, color = LocalCores.current.textSecondary,
-        )
     }
 }
 

@@ -3,6 +3,7 @@ package br.com.jrlemedev.estagram.mensagens
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import br.com.jrlemedev.estagram.rede.BloqueadoApp
+import br.com.jrlemedev.estagram.rede.ContatoApp
 import br.com.jrlemedev.estagram.rede.ConversaApp
 import br.com.jrlemedev.estagram.rede.ErroApi
 import br.com.jrlemedev.estagram.rede.EstadoConversaApp
@@ -84,6 +85,9 @@ data class EstadoConversas(
     val aviso: String? = null,
     val confirmarLeitura: Boolean = true,
     val bloqueados: List<BloqueadoApp> = emptyList(),
+    /** Nova conversa: null = ainda não carregou. */
+    val contatos: List<ContatoApp>? = null,
+    val contatosErro: String? = null,
 )
 
 /** Caixa de entrada, selo do menu, abrir conversa, preferências e bloqueados. */
@@ -145,6 +149,23 @@ class ConversasViewModel(
             catch (e: ErroApi) { val m = falhou(e); _estado.update { it.copy(aviso = m) } }
         }
     }
+
+    /** Nova conversa: busca no servidor (a regra de quem pode é do banco). Só vale a última busca pedida. */
+    private var buscaContatos = 0
+    fun buscarContatos(busca: String) {
+        val minha = ++buscaContatos
+        viewModelScope.launch {
+            try {
+                val itens = fonte.contatosMutuos(busca)
+                if (minha == buscaContatos) _estado.update { it.copy(contatos = itens, contatosErro = null) }
+            } catch (e: ErroApi) {
+                val m = falhou(e)
+                if (minha == buscaContatos) _estado.update { it.copy(contatos = emptyList(), contatosErro = m) }
+            }
+        }
+    }
+
+    fun limparContatos() { buscaContatos++; _estado.update { it.copy(contatos = null, contatosErro = null) } }
 
     fun carregarConfiguracao() {
         viewModelScope.launch {

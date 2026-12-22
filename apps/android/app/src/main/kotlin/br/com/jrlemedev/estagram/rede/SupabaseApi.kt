@@ -581,6 +581,15 @@ class SupabaseApi(
         return id
     }
 
+    override suspend fun contatosMutuos(busca: String?): List<ContatoApp> {
+        val termo = busca?.trim()?.take(80).orEmpty()
+        val corpo = buildJsonObject {
+            if (termo.isNotEmpty()) put("p_busca", termo)
+            put("p_limite", 50)
+        }
+        return decodificar(ListSerializer(ContatoApp.serializer()), rpc("listar_contatos_mutuos", corpo)).filter { UUID.matches(it.id) }
+    }
+
     override suspend fun enviarMensagem(conversa: String, idCliente: String, texto: String, respostaA: Long?): Long {
         val corpo = buildJsonObject {
             put("p_conversa", idValido(conversa)); put("p_id_cliente", idValido(idCliente)); put("p_texto", texto)

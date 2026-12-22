@@ -4,6 +4,7 @@ import br.com.jrlemedev.estagram.mensagens.ConversaViewModel
 import br.com.jrlemedev.estagram.mensagens.ConversasViewModel
 import br.com.jrlemedev.estagram.mensagens.LogicaMensagens
 import br.com.jrlemedev.estagram.rede.BloqueadoApp
+import br.com.jrlemedev.estagram.rede.ContatoApp
 import br.com.jrlemedev.estagram.rede.ConversaApp
 import br.com.jrlemedev.estagram.rede.ErroApi
 import br.com.jrlemedev.estagram.rede.EstadoConversaApp
@@ -155,6 +156,7 @@ class MensagensTest {
         override suspend fun mensagens(conversa: String, antes: Long?, depois: Long?, desde: String?, limite: Int): List<MensagemApp> =
             if (depois == null && desde == null) msgs.sortedByDescending { it.id }.take(limite) else msgs.filter { it.id > (depois ?: 0) || (desde != null && it.atualizadaEm > desde) }
         override suspend fun iniciarConversa(perfilId: String) = "22222222-2222-4222-8222-222222222222"
+        override suspend fun contatosMutuos(busca: String?): List<ContatoApp> = emptyList()
         override suspend fun enviarMensagem(conversa: String, idCliente: String, texto: String, respostaA: Long?): Long {
             falhaEnvio?.let { throw it }
             enviados += Triple(idCliente, texto, respostaA)

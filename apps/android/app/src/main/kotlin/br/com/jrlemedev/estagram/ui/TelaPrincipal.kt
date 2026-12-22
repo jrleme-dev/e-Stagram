@@ -162,7 +162,7 @@ private fun ConteudoPrincipal(
                 // Mestre-detalhe (≥ 840 dp): lista de 260 dp ao lado da conversa aberta.
                 Row(Modifier.fillMaxSize()) {
                     Box(Modifier.width(260.dp).fillMaxHeight()) {
-                        TelaConversas(conversasVm, aoAbrir = { mensagensAberto = it }, aoConfig = { mensagensAberto = "cfg" }, aoVoltar = { mensagensAberto = null })
+                        TelaConversas(conversasVm, aoAbrir = { mensagensAberto = it }, aoConfig = { mensagensAberto = "cfg" }, aoVoltar = { mensagensAberto = null }, ativaId = msg.takeIf { it != "" && it != "cfg" })
                     }
                     Box(Modifier.width(1.dp).fillMaxHeight().background(c.borderSubtle))
                     Box(Modifier.weight(1f).fillMaxHeight()) {

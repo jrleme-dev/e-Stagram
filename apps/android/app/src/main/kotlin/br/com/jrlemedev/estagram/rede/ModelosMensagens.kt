@@ -20,6 +20,14 @@ data class ConversaApp(
     @SerialName("pode_enviar") val podeEnviar: Boolean = false,
 )
 
+/** Pessoa com quem dá para começar uma conversa (seguimento mútuo; função `listar_contatos_mutuos`). */
+@Serializable
+data class ContatoApp(
+    @SerialName("perfil_id") val id: String,
+    val usuario: String,
+    val nome: String,
+)
+
 /** Estado de uma conversa (função `estado_conversa`). `outroLidoAte` já vem filtrado pelas duas preferências de "visto". */
 @Serializable
 data class EstadoConversaApp(
@@ -63,6 +71,8 @@ interface FonteMensagens {
     /** Página mais antiga (antes) ou só o novo/alterado (depois/desde). Sem filtro, as mais recentes (da nova para a antiga). */
     suspend fun mensagens(conversa: String, antes: Long?, depois: Long?, desde: String?, limite: Int): List<MensagemApp>
     suspend fun iniciarConversa(perfilId: String): String
+    /** Quem se segue mutuamente com a pessoa (ativos, sem bloqueio), com busca opcional por nome ou @usuário. */
+    suspend fun contatosMutuos(busca: String?): List<ContatoApp>
     suspend fun enviarMensagem(conversa: String, idCliente: String, texto: String, respostaA: Long?): Long
     suspend fun marcarLida(conversa: String, ate: Long)
     suspend fun mensagensNaoLidas(): Int

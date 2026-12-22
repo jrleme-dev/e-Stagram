@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -47,6 +48,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -59,24 +63,29 @@ import br.com.jrlemedev.estagram.mensagens.ConversasViewModel
 import br.com.jrlemedev.estagram.mensagens.LogicaMensagens
 import br.com.jrlemedev.estagram.rede.ConversaApp
 import br.com.jrlemedev.estagram.rede.MensagemApp
+import androidx.compose.foundation.layout.height
 import java.time.Instant
+import java.time.OffsetDateTime
 
 @Composable
-private fun TopoSimples(titulo: String, aoVoltar: () -> Unit, acoes: @Composable () -> Unit = {}) {
+private fun TopoSimples(titulo: String, aoVoltar: () -> Unit, subtitulo: String? = null, acoes: @Composable () -> Unit = {}) {
     val c = LocalCores.current
     Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = EstagramSpacing.s2.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier.size(EstagramBrand.targetDp.dp).clickable(role = Role.Button, onClickLabel = "Voltar", onClick = aoVoltar),
             contentAlignment = Alignment.Center,
         ) { Icon(Icones.Voltar, null, tint = c.textPrimary, modifier = Modifier.size(24.dp)) }
-        Text(titulo, style = MaterialTheme.typography.titleMedium, color = c.textPrimary, maxLines = 1, modifier = Modifier.weight(1f).semantics { heading() })
+        Column(Modifier.weight(1f)) {
+            Text(titulo, style = MaterialTheme.typography.titleMedium, color = c.textPrimary, maxLines = 1, modifier = Modifier.semantics { heading() })
+            if (subtitulo != null) Text(subtitulo, style = MaterialTheme.typography.bodySmall, color = c.textSecondary, maxLines = 1)
+        }
         acoes()
     }
 }
 
-/** Caixa de entrada. Atualiza a cada 30 s enquanto o app está visível. */
+/** Caixa de entrada. Atualiza a cada 30 s enquanto o app está visível. `ativaId` marca a conversa aberta ao lado (tablet). */
 @Composable
-fun TelaConversas(modelo: ConversasViewModel, aoAbrir: (String) -> Unit, aoConfig: () -> Unit, aoVoltar: () -> Unit) {
+fun TelaConversas(modelo: ConversasViewModel, aoAbrir: (String) -> Unit, aoConfig: () -> Unit, aoVoltar: () -> Unit, ativaId: String? = null) {
     val c = LocalCores.current
     BackHandler(onBack = aoVoltar)
     val s by modelo.estado.collectAsState()
@@ -84,12 +93,45 @@ fun TelaConversas(modelo: ConversasViewModel, aoAbrir: (String) -> Unit, aoConfi
     LaunchedEffect(s.aviso) { s.aviso?.let { snack.showSnackbar(it); modelo.limparAviso() } }
     EnquantoVisivel { var primeira = true; while (true) { modelo.atualizar(silencioso = !primeira); primeira = false; kotlinx.coroutines.delay(LogicaMensagens.INTERVALO_LISTA_MS) } }
     val agora = Instant.now()
+    var busca by rememberSaveable { mutableStateOf("") }
+    var soNaoLidas by rememberSaveable { mutableStateOf(false) }
+    var novaAberta by remember { mutableStateOf(false) }
+    // Filtro só no aparelho, sobre o que já foi carregado; o termo digitado não é guardado nem enviado.
+    val termo = busca.trim().lowercase()
+    val visiveis = s.conversas.filter { conv ->
+        (!soNaoLidas || conv.naoLidas > 0) &&
+            (termo.isEmpty() || nomeDe(conv).lowercase().contains(termo) || conv.usuario?.lowercase()?.contains(termo) == true)
+    }
     Column(Modifier.fillMaxSize().background(c.bgCanvas)) {
         TopoSimples("Conversas", aoVoltar) {
+            Box(
+                Modifier.size(EstagramBrand.targetDp.dp).clickable(role = Role.Button, onClickLabel = "Nova conversa") { novaAberta = true },
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icones.Mais, null, tint = c.actionLink, modifier = Modifier.size(24.dp)) }
             Box(
                 Modifier.size(EstagramBrand.targetDp.dp).clickable(role = Role.Button, onClickLabel = "Preferências de conversas e bloqueios", onClick = aoConfig),
                 contentAlignment = Alignment.Center,
             ) { Icon(Icones.Opcoes, null, tint = c.textPrimary, modifier = Modifier.size(24.dp)) }
+        }
+        if (s.carregouUmaVez && s.conversas.isNotEmpty()) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = EstagramSpacing.s4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Caixa de entrada", style = MaterialTheme.typography.titleSmall, color = c.textPrimary, modifier = Modifier.weight(1f).semantics { heading() })
+                Text(
+                    "${s.conversas.size} " + if (s.conversas.size == 1) "conversa" else "conversas",
+                    style = MaterialTheme.typography.labelSmall, color = c.textSecondary,
+                )
+            }
+            OutlinedTextField(
+                value = busca, onValueChange = { busca = it.take(80) }, singleLine = true,
+                placeholder = { Text("Pesquisar conversas") },
+                leadingIcon = { Icon(Icones.Busca, null, modifier = Modifier.size(20.dp)) },
+                shape = RoundedCornerShape(EstagramRadius.md.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = EstagramSpacing.s4.dp, vertical = EstagramSpacing.s2.dp),
+            )
+            Row(Modifier.padding(horizontal = EstagramSpacing.s4.dp, vertical = EstagramSpacing.s1.dp), horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp)) {
+                AbaConversas("Todas", !soNaoLidas) { soNaoLidas = false }
+                AbaConversas("Não lidas", soNaoLidas) { soNaoLidas = true }
+            }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when {
@@ -98,25 +140,94 @@ fun TelaConversas(modelo: ConversasViewModel, aoAbrir: (String) -> Unit, aoConfi
                     Text(s.erro!!, color = c.textSecondary)
                     Button(onClick = { modelo.atualizar() }) { Text("Tentar de novo") }
                 }
-                s.carregouUmaVez && s.conversas.isEmpty() -> Text(
-                    "Nenhuma conversa ainda. Abra o perfil de alguém que segue você e que você segue para mandar uma mensagem.",
-                    color = c.textSecondary, modifier = Modifier.padding(EstagramSpacing.s4.dp),
-                )
+                s.carregouUmaVez && s.conversas.isEmpty() -> Column(Modifier.padding(EstagramSpacing.s4.dp), verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s3.dp)) {
+                    Text("Nenhuma conversa ainda. Toque em + para começar uma com quem você segue e que também segue você.", color = c.textSecondary)
+                    Button(onClick = { novaAberta = true }) { Text("Nova conversa") }
+                }
+                visiveis.isEmpty() -> Text("Nenhuma conversa encontrada.", color = c.textSecondary, modifier = Modifier.padding(EstagramSpacing.s4.dp).semantics { liveRegion = LiveRegionMode.Polite })
                 else -> LazyColumn(
                     Modifier.fillMaxSize(),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(EstagramSpacing.s3.dp),
-                    verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp),
-                ) { items(s.conversas, key = { it.id }) { ItemConversa(it, agora) { aoAbrir(it.id) } } }
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = EstagramSpacing.s2.dp, vertical = EstagramSpacing.s1.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp),
+                ) { items(visiveis, key = { it.id }) { ItemConversa(it, agora, ativa = it.id == ativaId) { aoAbrir(it.id) } } }
             }
             SnackbarHost(snack, Modifier.align(Alignment.BottomCenter))
         }
     }
+    if (novaAberta) DialogoNovaConversa(modelo, aoAbrir = { novaAberta = false; aoAbrir(it) }, aoFechar = { novaAberta = false })
+}
+
+@Composable
+private fun AbaConversas(rotulo: String, ativa: Boolean, aoToque: () -> Unit) {
+    val c = LocalCores.current
+    Box(
+        Modifier.heightIn(min = 40.dp).background(if (ativa) c.selection else androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(EstagramRadius.sm.dp))
+            .clickable(role = Role.Tab, onClick = aoToque).padding(horizontal = EstagramSpacing.s3.dp)
+            .semantics { selected = ativa },
+        contentAlignment = Alignment.Center,
+    ) { Text(rotulo, color = if (ativa) c.actionLink else c.textSecondary, style = MaterialTheme.typography.labelLarge) }
+}
+
+/** Nova conversa: só quem se segue mutuamente. O servidor lista e confere de novo ao abrir a conversa. */
+@Composable
+private fun DialogoNovaConversa(modelo: ConversasViewModel, aoAbrir: (String) -> Unit, aoFechar: () -> Unit) {
+    val c = LocalCores.current
+    val s by modelo.estado.collectAsState()
+    var busca by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(busca) {
+        if (busca.isNotEmpty()) kotlinx.coroutines.delay(250)
+        modelo.buscarContatos(busca)
+    }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { modelo.limparContatos() } }
+    AlertDialog(
+        onDismissRequest = aoFechar,
+        title = { Text("Nova conversa") },
+        text = {
+            Column {
+                Text("Pessoas que você segue e que também seguem você.", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
+                OutlinedTextField(
+                    value = busca, onValueChange = { busca = it.take(80) }, singleLine = true,
+                    placeholder = { Text("Buscar por nome ou @usuário") },
+                    leadingIcon = { Icon(Icones.Busca, null, modifier = Modifier.size(20.dp)) },
+                    modifier = Modifier.fillMaxWidth().padding(vertical = EstagramSpacing.s2.dp),
+                )
+                val itens = s.contatos
+                when {
+                    s.contatosErro != null -> Text(s.contatosErro!!, color = c.statusError, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                    itens == null -> Box(Modifier.fillMaxWidth().padding(EstagramSpacing.s4.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                    itens.isEmpty() -> Text(
+                        if (busca.isNotEmpty()) "Nenhuma pessoa encontrada." else "Você ainda não tem contatos que se seguem mutuamente. Siga alguém e peça para seguir você de volta.",
+                        color = c.textSecondary,
+                    )
+                    else -> LazyColumn(Modifier.heightIn(max = 320.dp)) {
+                        items(itens, key = { it.id }) { p ->
+                            Row(
+                                Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                                    .clickable(role = Role.Button, onClickLabel = "Conversar com ${p.nome}") { modelo.abrirCom(p.id, aoAbrir) }
+                                    .padding(vertical = EstagramSpacing.s2.dp)
+                                    .semantics(mergeDescendants = true) {},
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                AvatarIniciais(p.nome, 40.dp, p.id)
+                                Spacer(Modifier.width(EstagramSpacing.s3.dp))
+                                Column {
+                                    Text(p.nome, color = c.textPrimary, maxLines = 1)
+                                    Text("@${p.usuario}", color = c.textSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = aoFechar) { Text("Fechar") } },
+    )
 }
 
 private fun nomeDe(c: ConversaApp) = if (c.indisponivel || c.nome == null) "Conta indisponível" else c.nome
 
 @Composable
-private fun ItemConversa(conv: ConversaApp, agora: Instant, aoAbrir: () -> Unit) {
+private fun ItemConversa(conv: ConversaApp, agora: Instant, ativa: Boolean = false, aoAbrir: () -> Unit) {
     val c = LocalCores.current
     val forma = RoundedCornerShape(EstagramRadius.md.dp)
     val quando = conv.ultimaEm?.let { Tempo.relativo(it, agora) }.orEmpty()
@@ -127,9 +238,10 @@ private fun ItemConversa(conv: ConversaApp, agora: Instant, aoAbrir: () -> Unit)
     }
     val temNova = conv.naoLidas > 0
     Row(
-        Modifier.fillMaxWidth().background(c.bgSurface, forma)
+        Modifier.fillMaxWidth().background(if (ativa) c.selection else c.bgCanvas, forma)
+            .then(if (ativa) Modifier.border(1.dp, c.borderControl, forma) else Modifier)
             .clickable(role = Role.Button, onClickLabel = "Abrir conversa", onClick = aoAbrir)
-            .heightIn(min = 76.dp).padding(EstagramSpacing.s3.dp)
+            .heightIn(min = 80.dp).padding(EstagramSpacing.s3.dp)
             .semantics(mergeDescendants = true) {
                 contentDescription = (if (temNova) "${conv.naoLidas} não lidas. " else "") + nomeDe(conv) + ". " + previa + ". " + quando
             },
@@ -145,7 +257,9 @@ private fun ItemConversa(conv: ConversaApp, agora: Instant, aoAbrir: () -> Unit)
         Spacer(Modifier.width(EstagramSpacing.s2.dp))
         Column(horizontalAlignment = Alignment.End) {
             Text(quando, color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
-            if (temNova && !conv.silenciada) Box(Modifier.padding(top = 4.dp).size(10.dp).background(c.actionPrimary, CircleShape))
+            if (temNova && !conv.silenciada) Box(Modifier.padding(top = 4.dp).size(22.dp).background(c.actionPrimary, CircleShape), contentAlignment = Alignment.Center) {
+                Text(if (conv.naoLidas > 99) "99+" else conv.naoLidas.toString(), color = c.actionOnPrimary, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+            }
             else if (conv.silenciada) Text("silenciada", color = c.textMuted, style = MaterialTheme.typography.labelSmall)
         }
     }
@@ -177,7 +291,7 @@ fun TelaConversa(modelo: ConversaViewModel, aoVoltar: () -> Unit, aoVerPerfil: (
     val agoraS = Instant.now().epochSecond
 
     Column(Modifier.fillMaxSize().background(c.bgCanvas)) {
-        TopoSimples(nome, aoVoltar) {
+        TopoSimples(nome, aoVoltar, subtitulo = if (!s.indisponivel && usuario != null) "@$usuario" else null) {
             Box {
                 Box(
                     Modifier.size(EstagramBrand.targetDp.dp).clickable(role = Role.Button, onClickLabel = "Mais opções da conversa") { menu = true },
@@ -204,7 +318,9 @@ fun TelaConversa(modelo: ConversaViewModel, aoVoltar: () -> Unit, aoVerPerfil: (
                     verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp),
                 ) {
                     if (s.temMais) item { TextButton(onClick = modelo::carregarAnteriores, modifier = Modifier.fillMaxWidth()) { Text("Ver mensagens anteriores") } }
-                    items(s.mensagens, key = { it.id }) { m ->
+                    itemsIndexed(s.mensagens, key = { _, m -> m.id }) { i, m ->
+                        val dia = diaDe(m.criadaEm)
+                        if (i == 0 || diaDe(s.mensagens[i - 1].criadaEm) != dia) SeparadorDia(rotuloDia(dia))
                         Balao(m, s.lidoAte, agoraS, aoToque = { if (!m.pendente && m.removidaEm == null) acaoEm = m })
                     }
                 }
@@ -331,6 +447,33 @@ private fun Balao(m: MensagemApp, lidoAte: Long?, agoraS: Long, aoToque: () -> U
             )
         }
     }
+    }
+}
+
+private val FUSO_APP: java.time.ZoneId = java.time.ZoneId.of("America/Sao_Paulo")
+
+/** Dia da mensagem no fuso de Brasília; data inválida vira nulo (sem separador). */
+private fun diaDe(iso: String): java.time.LocalDate? =
+    try { OffsetDateTime.parse(iso).atZoneSameInstant(FUSO_APP).toLocalDate() } catch (_: Exception) { null }
+
+private fun rotuloDia(dia: java.time.LocalDate?): String {
+    if (dia == null) return ""
+    val hoje = java.time.LocalDate.now(FUSO_APP)
+    return when (dia) {
+        hoje -> "Hoje"
+        hoje.minusDays(1) -> "Ontem"
+        else -> dia.format(java.time.format.DateTimeFormatter.ofPattern("d 'de' MMMM", java.util.Locale.forLanguageTag("pt-BR")))
+    }
+}
+
+@Composable
+private fun SeparadorDia(rotulo: String) {
+    if (rotulo.isEmpty()) return
+    val c = LocalCores.current
+    Row(Modifier.fillMaxWidth().padding(vertical = EstagramSpacing.s2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f).height(1.dp).background(c.borderSubtle))
+        Text(rotulo, color = c.textSecondary, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = EstagramSpacing.s3.dp))
+        Box(Modifier.weight(1f).height(1.dp).background(c.borderSubtle))
     }
 }
 
