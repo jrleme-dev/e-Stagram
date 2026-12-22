@@ -11,7 +11,7 @@
     "lint": "eslint",
     "pretypecheck": "node ../../packages/design-tokens/scripts/build.mjs",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "node --test src/lib/*.test.ts src/features/*/*.test.ts",
+    "test": "node --test src/lib/*.test.ts src/features/*/*.test.ts src/features/*/*/*.test.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {
@@ -23,7 +23,8 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1",
-    "sharp": "^0.35.6"
+    "sharp": "^0.35.6",
+    "unpdf": "3.1.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",

@@ -5,8 +5,11 @@ import { exigirMembro } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { normalizarUsuario, usuarioValido } from "@/lib/validacao";
 import { obterParaEditor } from "./dados";
-import { dadosDeEdicao } from "./rascunho";
+import { dadosDeEdicao, dadosDeEstado } from "./rascunho";
 import { ehData, ehTipo, ehUuidTexto, textoLimpo, type TipoEdicao } from "./tipos";
+import { ErroPdf, LIMITES_PDF, MENSAGEM_ERRO_PDF, type Alerta, type CodigoErroPdf } from "./pdf/modelo";
+import { lerPdfAgenda } from "./pdf/ler";
+import type { ResumoLeitura } from "./pdf/resultado";
 
 // Server Actions são endpoints públicos: validam o formato aqui; permissão, limite, gabarito e contador são do banco.
 // Nenhum erro interno volta para a tela, só um motivo curto.
@@ -142,4 +145,53 @@ export async function revogarEditor(perfil: unknown): Promise<{ ok: boolean }> {
   if (error) return { ok: false };
   revalidatePath("/admin/agenda");
   return { ok: true };
+}
+
+// --- Leitura automática do PDF (49b) ---
+// A Server Action é pública: confere permissão e limite no banco ANTES de ler o arquivo, valida o arquivo no servidor
+// (assinatura, tamanho, conteúdo ativo) e só devolve mensagens curtas. O PDF não é guardado em lugar nenhum.
+export type ResultadoLeituraPdf =
+  | { ok: true; id: string; alertas: Alerta[]; resumo: ResumoLeitura; gravou: boolean }
+  | { ok: false; motivo: Motivo | CodigoErroPdf; mensagem?: string };
+
+export async function lerPdfEdicao(formulario: FormData): Promise<ResultadoLeituraPdf> {
+  await exigirMembro({ proxima: "/agenda/editor" });
+  const tipo = formulario.get("tipo");
+  const data = formulario.get("data");
+  const tituloBruto = formulario.get("titulo");
+  const arquivo = formulario.get("arquivo");
+  if (!ehTipo(tipo) || !ehData(data) || typeof tituloBruto !== "string" || !(arquivo instanceof File)) return { ok: false, motivo: "invalido" };
+  const titulo = tituloBruto.trim();
+  if (titulo !== "" && textoLimpo(titulo, 160, { linha: true }) === null) return { ok: false, motivo: "invalido" };
+  if (tipo === "especial" && titulo === "") return { ok: false, motivo: "invalido" };
+  if (arquivo.size === 0) return { ok: false, motivo: "arquivo_vazio", mensagem: MENSAGEM_ERRO_PDF.arquivo_vazio };
+  if (arquivo.size > LIMITES_PDF.bytes) return { ok: false, motivo: "arquivo_grande", mensagem: MENSAGEM_ERRO_PDF.arquivo_grande };
+
+  // Permissão de editor + no máximo 10 leituras por hora, com registro na auditoria (só o tamanho). Antes de qualquer leitura.
+  const supabase = await criarClienteServidor();
+  const { error: erroReserva } = await supabase.rpc("agenda_reservar_leitura_pdf", { p_bytes: arquivo.size });
+  if (erroReserva) return { ok: false, motivo: motivoDe(erroReserva.message) };
+
+  let leitura;
+  try {
+    const bytes = new Uint8Array(await arquivo.arrayBuffer());
+    // O nome do arquivo só serve para conferir a data; nunca é gravado nem registrado.
+    leitura = await lerPdfAgenda(bytes, { tipo, dataEscolhida: data, nomeArquivo: arquivo.name.slice(0, 200), titulo });
+  } catch (e) {
+    const codigo: CodigoErroPdf = e instanceof ErroPdf ? e.codigo : "pdf_ilegivel";
+    console.error("[agenda-pdf] leitura recusada:", codigo); // sem nome de arquivo, sem conteúdo
+    return { ok: false, motivo: codigo, mensagem: MENSAGEM_ERRO_PDF[codigo] };
+  }
+
+  const novo = await criarRascunho({ tipo, data, titulo: leitura.estado.titulo });
+  if (!novo.ok) return { ok: false, motivo: novo.motivo };
+  const alertas = [...leitura.alertas];
+  const salvo = await salvarRascunho(novo.id, dadosDeEstado(leitura.estado, tipo));
+  if (!salvo.ok) {
+    alertas.unshift({ nivel: "atencao", texto: "O banco recusou parte do conteúdo lido, então o rascunho foi criado vazio. Preencha na conferência." });
+  } else if (salvo.linksDescartados > 0) {
+    alertas.push({ nivel: "atencao", texto: `${salvo.linksDescartados} link${salvo.linksDescartados === 1 ? "" : "s"} não ${salvo.linksDescartados === 1 ? "é" : "são"} do Núcleo e foi descartado.` });
+  }
+  atualizar();
+  return { ok: true, id: novo.id, alertas, resumo: leitura.resumo, gravou: salvo.ok };
 }

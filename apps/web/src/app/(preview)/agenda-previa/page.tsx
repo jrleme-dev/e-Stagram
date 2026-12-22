@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Cabecalho, EdicaoLeitura } from "@/features/agenda/Leitura";
 import { Historico, PlacarPessoal, RegrasAgenda } from "@/features/agenda/Historico";
 import type { Edicao, ResumoEdicao } from "@/features/agenda/tipos";
+import { NovaEdicao, ResultadoDaLeitura } from "@/features/agenda/NovaEdicao";
 import s from "@/features/agenda/agenda.module.css";
 
 export const metadata: Metadata = { title: "Prévia da Agenda" };
@@ -40,6 +41,25 @@ const lista: ResumoEdicao[] = [
 export default async function Previa({ searchParams }: PageProps<"/agenda-previa">) {
   const sp = await searchParams;
   const e = sp.tipo === "especial" ? especial : diaria;
+  if (sp.vista === "nova" || sp.vista === "leitura") {
+    return (
+      <main id="conteudo" style={{ maxWidth: 640, margin: "0 auto", padding: "var(--space-4)" }}>
+        {sp.vista === "nova" ? <NovaEdicao /> : (
+          <ResultadoDaLeitura
+            lido={{
+              ok: true, id: "x", gravou: true,
+              resumo: { paginas: 3, noticias: 28, saude: 1, outros: 0, destaques: 2, links: 29, paragrafos: 2, blocos: 0, quiz: true, gabarito: true, imagensIgnoradas: 4 },
+              alertas: [
+                { nivel: "atencao", texto: "A seção Hoje tem um número em destaque dentro de imagem («Número de chamados atendidos»). Preencha em Indicadores o valor que aparece na imagem." },
+                { nivel: "atencao", texto: "Hífen de quebra de linha incerto em: «quarta-feira», «ex-portações». Confira se o hífen existe na palavra." },
+                { nivel: "info", texto: "1 notícia sem fonte reconhecida (o título não termina em \"– Portal …\"). Preencha a fonte, se houver." },
+              ],
+            }}
+          />
+        )}
+      </main>
+    );
+  }
   return (
     <main id="conteudo" style={{ maxWidth: 1180, margin: "0 auto", padding: "var(--space-4)" }}>
       <div className={s.pagina}>
