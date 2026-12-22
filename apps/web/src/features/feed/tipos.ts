@@ -22,6 +22,8 @@ export type PostView = {
   enquete?: import("@/features/enquetes/tipos").EnqueteView;
   /** Só o autor vê o botão de editar, e só dentro da janela de 30 min (o banco é quem decide de verdade). */
   podeEditar?: boolean;
+  /** Presente quando o post é o anúncio de um evento da empresa (o cartão de evento substitui o texto). */
+  evento?: import("@/features/eventos/tipos").EventoNoFeed;
 };
 
 export const JANELA_EDICAO_MS = 30 * 60 * 1000;

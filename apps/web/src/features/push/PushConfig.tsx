@@ -8,7 +8,7 @@ import { assinaturaAtual, pushSuportado } from "./cliente";
 import { base64urlParaBytes, bytesParaBase64url, type PreferenciasPush } from "./validacao";
 
 type Situacao = "carregando" | "sem-suporte" | "ios-sem-instalar" | "bloqueado" | "desligado" | "ligado";
-const PADRAO: PreferenciasPush = { seguidor: true, curtida: true, comentario: true, instant: true, mencao: true, mensagem: true };
+const PADRAO: PreferenciasPush = { seguidor: true, curtida: true, comentario: true, instant: true, mencao: true, mensagem: true, evento: true };
 const ROTULOS: Array<[keyof PreferenciasPush, string]> = [
   ["seguidor", "Novo seguidor"],
   ["curtida", "Curtidas nos seus posts"],
@@ -16,6 +16,7 @@ const ROTULOS: Array<[keyof PreferenciasPush, string]> = [
   ["instant", "Instants e reações aos seus Instants"],
   ["mencao", "Menções (quando marcarem você em um post)"],
   ["mensagem", "Conversas (aviso sem o texto da mensagem)"],
+  ["evento", "Lembretes de eventos"],
 ];
 const MSG = {
   preparando: "O envio de notificações está sendo preparado. Tente de novo em alguns segundos.",
@@ -43,7 +44,7 @@ export function PushConfig() {
       const estado = suporte ? await obterEstadoPush(sub?.endpoint).catch(() => null) : null;
       if (!vivo) return;
       if (!suporte) return setSituacao(ehIos() && !instalado() ? "ios-sem-instalar" : "sem-suporte");
-      if (estado?.ok) setPrefs({ seguidor: estado.estado.seguidor, curtida: estado.estado.curtida, comentario: estado.estado.comentario, instant: estado.estado.instant, mencao: estado.estado.mencao, mensagem: estado.estado.mensagem });
+      if (estado?.ok) setPrefs({ seguidor: estado.estado.seguidor, curtida: estado.estado.curtida, comentario: estado.estado.comentario, instant: estado.estado.instant, mencao: estado.estado.mencao, mensagem: estado.estado.mensagem, evento: estado.estado.evento });
       if (Notification.permission === "denied") return setSituacao("bloqueado");
       setSituacao(sub && estado?.ok && estado.estado.nesteAparelho ? "ligado" : "desligado");
     })();

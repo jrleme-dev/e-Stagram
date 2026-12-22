@@ -73,3 +73,5 @@ export const IconStar = (p: P) => <Base {...p}><path d="m12 3.5 2.6 5.3 5.9.9-4.
 export const IconExternal = (p: P) => <Base {...p}><path d="M14 4h6v6M20 4l-9 9" /><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></Base>;
 export const IconArrowUp = (p: P) => <Base {...p}><path d="M12 19V5M6 11l6-6 6 6" /></Base>;
 export const IconArrowDown = (p: P) => <Base {...p}><path d="M12 5v14M6 13l6 6 6-6" /></Base>;
+export const IconPin = (p: P) => <Base {...p}><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z" /><circle cx="12" cy="10" r="2.3" /></Base>;
+export const IconCalendarStar = (p: P) => <Base {...p}><rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4" /><path d="m12 12.2.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2L9.1 14.3l2-.3.9-1.8Z" /></Base>;

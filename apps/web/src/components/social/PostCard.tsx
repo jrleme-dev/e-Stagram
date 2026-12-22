@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Avatar, Card, IconComment } from "@/components/ui";
+import { CartaoEventoFeed } from "@/features/eventos/CartaoEventoFeed";
 import { EnqueteCard } from "@/features/enquetes/EnqueteCard";
 import { TextoComMencoes } from "@/features/mencoes/TextoComMencoes";
 import { MenuDenunciaPost } from "@/features/posts/MenuDenunciaPost";
@@ -40,15 +41,21 @@ export function PostCard({ post, detalhe = false }: { post: PostView; detalhe?: 
             </p>
             {autor.cargo ? <p className={s.caption}>{autor.cargo}</p> : null}
           </div>
-          {post.meu ? (
+          {post.meu && post.evento ? null : post.meu ? (
             <MenuPost id={post.id} texto={post.texto} podeEditar={post.podeEditar ?? false} aposExcluir={detalhe ? "feed" : "atualizar"} />
           ) : real ? (
             <MenuDenunciaPost id={post.id} />
           ) : null}
         </header>
         {/* Texto do usuário é sempre renderizado como texto (React escapa); nunca como HTML. */}
-        {post.texto ? <p className={s.postBody}><TextoComMencoes texto={post.texto} mencionados={post.mencionados} /></p> : null}
-        {post.midias.length > 0 ? <MediaGrid midias={post.midias} /> : null}
+        {post.evento ? (
+          <CartaoEventoFeed evento={post.evento} capa={post.midias[0]} />
+        ) : (
+          <>
+            {post.texto ? <p className={s.postBody}><TextoComMencoes texto={post.texto} mencionados={post.mencionados} /></p> : null}
+            {post.midias.length > 0 ? <MediaGrid midias={post.midias} /> : null}
+          </>
+        )}
         {post.enquete ? <EnqueteCard postId={real ? post.id : undefined} inicial={post.enquete} ehAutor={post.meu ?? false} /> : null}
         {comInteracoes ? (
           <footer className={s.actions}>

@@ -8,7 +8,7 @@ import { TAMANHO_NOTIFICACOES, type NotificacaoView, type PaginaNotificacoes } f
 
 type Linha = {
   id: string;
-  tipo: "seguidor" | "curtida" | "comentario" | "moderacao" | "instant" | "reacao_instant" | "mencao" | "resposta" | "agenda";
+  tipo: "seguidor" | "curtida" | "comentario" | "moderacao" | "instant" | "reacao_instant" | "mencao" | "resposta" | "agenda" | "evento";
   qtd: number;
   criado_em: string;
   lida: boolean;
@@ -19,6 +19,7 @@ type Linha = {
   comentario_trecho: string | null;
   texto: string | null;
   agenda_id: string | null;
+  evento_id?: string | null;
 };
 
 // Monta frase e destino no servidor: o cliente só recebe texto pronto (e escapado pelo React ao renderizar).
@@ -55,6 +56,9 @@ function montar(l: Linha, agora: Date): NotificacaoView {
     case "agenda":
       // A frase vem pronta do banco (data ou título da edição, como texto); o destino só vale com um id de edição.
       return { ...base, frase: l.texto ?? "Nova edição da Agenda", href: l.agenda_id && ehUuidTexto(l.agenda_id) ? `/agenda/${l.agenda_id}` : "/agenda" };
+    case "evento":
+      // Aviso de lembrete, mudança ou cancelamento: a frase vem pronta do banco; o destino só vale com um id de evento.
+      return { ...base, frase: l.texto ?? "Aviso de evento", href: l.evento_id && ehUuidTexto(l.evento_id) ? `/eventos/${l.evento_id}` : "/eventos" };
     case "moderacao":
       // Com autor: é o pedido de troca de senha que chega ao administrador (a moderação enviada a quem teve conteúdo removido não tem autor).
       if (l.ator_usuario) return { ...base, frase: `${nome} pediu a liberação da troca de senha`, href: `/admin/membros?q=${encodeURIComponent(l.ator_usuario)}` };
