@@ -1,20 +1,27 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { Button, Input, Select, Textarea } from "@/components/ui";
 import { SETORES } from "@/lib/setores";
 import { salvarPerfil } from "./configuracoes";
 import { contarPontos, LIMITE_BIO, LIMITE_CARGO_SETOR, LIMITE_NOME, type EstadoConfig } from "./config-tipos";
 import s from "./config.module.css";
 
-type Props = { nome: string; usuario: string; bio: string; cargo: string; setor: string };
+type Props = { nome: string; usuario: string; bio: string; cargo: string; setor: string; /** Chamado depois de salvar, com o @usuario que ficou valendo. */ aoSalvar?: (usuario: string) => void };
 
-export function FormPerfil(inicial: Props) {
+export function FormPerfil({ aoSalvar, ...inicial }: Props) {
   const [estado, acao, pendente] = useActionState<EstadoConfig, FormData>(salvarPerfil, {});
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (!estado.ok || !aoSalvar) return;
+    const novo = form.current?.elements.namedItem("usuario");
+    aoSalvar(novo instanceof HTMLInputElement ? novo.value.trim().toLowerCase() : inicial.usuario);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só reage ao resultado de um salvamento
+  }, [estado]);
   const [bio, setBio] = useState(inicial.bio);
   const n = contarPontos(bio);
   return (
-    <form action={acao} className={s.form}>
+    <form ref={form} action={acao} className={s.form}>
       <Input label="Nome" name="nome" defaultValue={inicial.nome} required maxLength={LIMITE_NOME * 2} autoComplete="name" />
       <Input
         label="@usuario"

@@ -49,3 +49,6 @@
 @media (max-width: 767px) { .paginaTitulo { font-size: var(--text-heading-lg-size); line-height: var(--text-heading-lg-line); } }
 .blocoTitulo { margin: 0 0 var(--space-2); font-size: var(--text-heading-sm-size); line-height: var(--text-heading-sm-line); font-weight: 700; }
 .zonaPerigo { border-color: var(--status-error); }
+
+/* Diálogo "Editar perfil" (foto e dados reaproveitados das Preferências) */
+.dialogoPerfil { display: grid; gap: var(--space-5); padding-top: var(--space-2); }

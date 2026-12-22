@@ -2,7 +2,7 @@ import { Bolinha } from "@/features/presenca/Bolinha";
 import p from "@/features/presenca/presenca.module.css";
 import s from "./ui.module.css";
 
-type Props = { nome: string; size?: 32 | 34 | 40 | 42 | 46 | 48 | 56 | 80 | 88 | 96; src?: string; usuario?: string; versao?: number;
+type Props = { nome: string; size?: 32 | 34 | 40 | 42 | 46 | 48 | 56 | 80 | 88 | 96 | 108; src?: string; usuario?: string; versao?: number;
   /** Id do perfil: com ele aparece a bolinha de online/offline (só dentro da área de membros). */
   perfilId?: string };
 
