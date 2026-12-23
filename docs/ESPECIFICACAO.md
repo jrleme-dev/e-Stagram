@@ -28,7 +28,7 @@ Decisões confirmadas em 2026-12-15 (entrevista Q1–Q33). A cópia de referênc
 ## 3. Tecnologia
 - Um projeto Supabase (Postgres + RLS, Auth, Storage, Realtime, Edge Functions) para web e Android. Só existe o ambiente de **produção** (`nmgeoffslepvnayrqypt`, São Paulo): o projeto dev (`fcobditnjyivfesshxio`) foi descartado em 16/12/2026. Testes SQL rodam na produção só em transação revertida; testes de interface e E2E usam o Supabase local ou servidores falsos.
 - Web/PWA em Next.js na Vercel primeiro (GitHub Pages descartado em 2026-12-15: sem cabeçalhos de segurança/CSP e sessão em localStorage). Android nativo (Kotlin/Compose, supabase-kt) e push (web push + FCM) na fase 2.
-- Mídia: JPEG/PNG/WebP, lado máx. 1600 px, ~5 MB, redimensionada no cliente, EXIF removido, bucket privado com URLs assinadas. Sem vídeo, GIF ou áudio.
+- Mídia: JPEG/PNG/WebP, lado máx. 1600 px, ~5 MB, redimensionada no cliente, EXIF removido, bucket privado com URLs assinadas. Sem vídeo ou áudio. GIF (ticket 64, aprovado pelo dono): um GIF animado por post, anexado como arquivo (até 3 MB e 120 quadros), regravado no servidor como WebP animado de até 640 px; não mistura com outras imagens e não há busca de GIFs de serviços externos.
 - Entidades: `perfil`, `convite`, `post`, `post_imagem`, `comentario`, `curtida`, `seguidor`, `notificacao`, `denuncia`, `consentimento`, `log_auditoria`. Contadores em colunas atualizadas por trigger. Feed = consulta SQL com cursor (`created_at`, `id`).
 - Tempo real: só notificações e aviso "ver novos posts".
 - Notificações: novo seguidor, curtida (agrupada por post), comentário, avisos de moderação; "marcar tudo como lido"; apagadas após 90 dias.
@@ -52,7 +52,7 @@ Decisões confirmadas em 2026-12-15 (entrevista Q1–Q33). A cópia de referênc
 Fase 2: Android nativo e push (push na web já feito na fatia 9).
 
 ## 6. Fora da v1
-Mensagens diretas, repost, hashtags, busca de posts, vídeo, GIF, áudio, perfil privado, recomendação por algoritmo, push, login corporativo, papel de moderador, comentário encadeado, curtida em comentário.
+Mensagens diretas, repost, hashtags, busca de posts, vídeo, áudio, busca de GIFs em serviço externo, perfil privado, recomendação por algoritmo, push, login corporativo, papel de moderador, comentário encadeado, curtida em comentário.
 
 ## Fatia 7 — Instants (aprovada em 2026-12-15)
 Foto tirada na hora, enviada aos seguidores mútuos, vista uma vez por destinatário, expira em 24 h, reação só com emoji, desfazer em 10 s. Depois da fatia 6. Desenho, riscos e limites (captura de tela não é bloqueável na web) em `.scratch/e-stagram/issues/07-instants.md`.

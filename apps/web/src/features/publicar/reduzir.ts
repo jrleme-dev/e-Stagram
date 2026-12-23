@@ -2,12 +2,21 @@
 // Não é confiável: o servidor valida o tipo real e reencoda tudo. Canvas também descarta o EXIF.
 export const LADO_CLIENTE = 1600;
 export const ALVO_BYTES_POR_IMAGEM = 900 * 1024;
-const TIPOS = ["image/jpeg", "image/png", "image/webp"];
+const TIPOS = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+export const BYTES_MAXIMOS_GIF = 3 * 1024 * 1024;
 
 export type Reduzida = { blob: Blob; url: string };
 
 export function tipoAceito(arquivo: File): boolean {
   return TIPOS.includes(arquivo.type);
+}
+
+export const ehGifArquivo = (arquivo: File) => arquivo.type === "image/gif";
+
+/** GIF não passa pelo canvas (perderia a animação): vai como veio e o servidor o regrava. A prévia é o próprio arquivo. */
+export function prepararGif(arquivo: File): Reduzida | null {
+  if (arquivo.size === 0 || arquivo.size > BYTES_MAXIMOS_GIF) return null;
+  return { blob: arquivo, url: URL.createObjectURL(arquivo) };
 }
 
 function paraBlob(canvas: HTMLCanvasElement, qualidade: number): Promise<Blob | null> {

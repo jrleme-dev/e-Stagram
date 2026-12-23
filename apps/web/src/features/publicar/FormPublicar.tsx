@@ -11,7 +11,7 @@ import { mencaoEmDigitacao } from "@/features/mencoes/texto";
 import m from "@/features/mencoes/mencoes.module.css";
 import { publicar } from "./acoes";
 import type { EstadoPublicar } from "./estado";
-import { reduzirImagem, tipoAceito, type Reduzida } from "./reduzir";
+import { ehGifArquivo, prepararGif, reduzirImagem, tipoAceito, type Reduzida } from "./reduzir";
 import s from "./publicar.module.css";
 
 const LIMITE = 280;
@@ -19,7 +19,7 @@ const MAX_IMAGENS = 4;
 // Conta por pontos de código Unicode (um emoji conta 1), igual ao banco.
 const contar = (t: string) => Array.from(t).length;
 
-type Anexo = Reduzida & { chave: string; alt: string };
+type Anexo = Reduzida & { chave: string; alt: string; gif?: boolean };
 
 export function FormPublicar({ nome }: { nome: string }) {
   const [estado, acao, pendente] = useActionState<EstadoPublicar, FormData>(publicar, {});
@@ -105,13 +105,28 @@ export function FormPublicar({ nome }: { nome: string }) {
     if (!arquivos || arquivos.length === 0) return;
     setAviso(null);
     setLendo(true);
-    const vagas = MAX_IMAGENS - anexos.length;
+    const temGif = anexos.some((a) => a.gif);
+    const vagas = temGif ? 0 : MAX_IMAGENS - anexos.length;
     const lista = Array.from(arquivos);
     const novos: Anexo[] = [];
-    let problema: string | null = lista.length > vagas ? `No máximo ${MAX_IMAGENS} imagens por publicação.` : null;
+    let problema: string | null = temGif ? "Um GIF vai sozinho: remova o GIF para anexar outras imagens." : lista.length > vagas ? `No máximo ${MAX_IMAGENS} imagens por publicação.` : null;
     for (const arquivo of lista.slice(0, vagas)) {
       if (!tipoAceito(arquivo)) {
-        problema = "Use imagens JPEG, PNG ou WebP.";
+        problema = "Use imagens JPEG, PNG, WebP ou GIF.";
+        continue;
+      }
+      if (ehGifArquivo(arquivo)) {
+        if (anexos.length > 0 || novos.length > 0 || lista.length > 1) {
+          problema = "Um GIF vai sozinho: anexe só o GIF ou só imagens.";
+          continue;
+        }
+        const g = prepararGif(arquivo);
+        if (!g) {
+          problema = "O GIF passa de 3 MB ou está vazio. Escolha um menor.";
+          continue;
+        }
+        urlsAtivas.current.add(g.url);
+        novos.push({ ...g, chave: crypto.randomUUID(), alt: "", gif: true });
         continue;
       }
       const r = await reduzirImagem(arquivo);
@@ -153,7 +168,7 @@ export function FormPublicar({ nome }: { nome: string }) {
       enquete.opcoes.forEach((o, i) => fd.set(`enquete_${i}`, o));
     } else {
       anexos.forEach((a, i) => {
-        fd.set(`imagem_${i}`, a.blob, `imagem_${i}.jpg`);
+        fd.set(`imagem_${i}`, a.blob, `imagem_${i}.${a.gif ? "gif" : "jpg"}`);
         fd.set(`alt_${i}`, a.alt);
       });
     }
@@ -238,7 +253,7 @@ export function FormPublicar({ nome }: { nome: string }) {
             ref={seletor}
             id="publicar-imagens"
             type="file"
-            accept="image/jpeg,image/png,image/webp"
+            accept="image/jpeg,image/png,image/webp,image/gif"
             multiple
             hidden
             onChange={(e) => void escolher(e.target.files)}

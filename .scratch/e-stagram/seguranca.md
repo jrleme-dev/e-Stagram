@@ -763,3 +763,12 @@ Sem alteração de código de produção: o correto já estava no commit do tick
 
 ## Conversas animado, 63 (23/12/2026)
 Só apresentação (CSS e Compose); nenhuma tabela, função, entrada ou segredo novo. Checklist n/a. O contador continua vindo do banco (`mensagens_nao_lidas`, que respeita saída e silêncio da conversa); o cliente apenas exibe.
+
+## GIF no post, 64 (23/12/2026)
+Checklist verificado:
+3. Entrada: tipo pela assinatura real; tamanho (3 MB), quadros (120) e pixels totais (60 M) limitados antes de decodificar; sharp com `failOn: error`; nada vindo do cliente é confiado (nome, tipo e dimensões são ignorados; o servidor refaz tudo).
+4. Mídia: o GIF original nunca é armazenado; a saída é WebP novo sem metadados; caminho gerado pelo servidor (`<autor>/<post>/<n>.webp`); bucket privado com URL assinada de curta duração; as regras do Storage não mudaram (mime `image/webp`).
+5. Abuso: mesma cota de envio e limite de posts já existentes; no máximo 2 tentativas de reencode (~2 s cada) por GIF.
+6. Config: nenhum domínio novo na CSP (`img-src` já cobre o Storage e `blob:`); sem serviço externo de GIFs.
+8. LGPD: metadados e comentários do GIF descartados no reencode.
+Riscos residuais: (baixa) custo de CPU por GIF de 120 quadros (limitado pelo limite de posts por hora); (baixa) WebP animado não respeita "movimento reduzido" do navegador.

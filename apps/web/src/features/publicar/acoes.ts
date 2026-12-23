@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { exigirMembro } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
-import { processarImagem } from "./imagem";
+import { ehGif, processarGif, processarImagem } from "./imagem";
 import { duracaoValida, validarOpcoes, OPCOES_MAX } from "@/features/enquetes/tipos";
 import type { EstadoPublicar } from "./estado";
 
@@ -87,11 +87,17 @@ export async function publicar(_: EstadoPublicar, fd: FormData): Promise<EstadoP
   if (existente) redirect("/feed");
 
   // Reencode no servidor. Nomes de arquivo são gerados aqui; o nome enviado pelo cliente nunca é usado.
+  // GIF animado (ticket 64): decidido pelos bytes. Um GIF vai sozinho no post (não mistura com outras imagens) e é regravado como WebP animado.
   const prontas: Array<{ dados: Buffer; largura: number; altura: number; alt: string }> = [];
-  for (const [i, { arquivo, alt }] of arquivos.entries()) {
-    const p = await processarImagem(Buffer.from(await arquivo.arrayBuffer()));
-    if (!p) return { erro: `A imagem ${i + 1} não é válida. Use JPEG, PNG ou WebP de até 2 MB.`, texto };
-    prontas.push({ ...p, alt });
+  const lidas = await Promise.all(arquivos.map(async ({ arquivo }) => Buffer.from(await arquivo.arrayBuffer())));
+  if (lidas.some(ehGif) && lidas.length > 1) return { erro: "Um GIF vai sozinho: remova as outras imagens ou publique o GIF à parte.", texto };
+  for (const [i, { alt }] of arquivos.entries()) {
+    const gif = ehGif(lidas[i]);
+    const p = gif ? await processarGif(lidas[i]) : await processarImagem(lidas[i]);
+    if (!p) {
+      return { erro: gif ? "Não foi possível usar esse GIF. Use um GIF de até 3 MB e 120 quadros." : `A imagem ${i + 1} não é válida. Use JPEG, PNG ou WebP de até 2 MB.`, texto };
+    }
+    prontas.push({ dados: p.dados, largura: p.largura, altura: p.altura, alt });
   }
 
   const enviados: string[] = [];
