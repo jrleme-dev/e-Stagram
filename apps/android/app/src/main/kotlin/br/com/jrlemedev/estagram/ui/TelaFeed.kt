@@ -153,6 +153,7 @@ private fun ListaPosts(
         contentPadding = PaddingValues(horizontal = EstagramSpacing.s3.dp, vertical = EstagramSpacing.s3.dp),
         verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s3.dp),
     ) {
+        item { FaixaFestiva() }
         item { CaixaCompartilhar(nome, aoPublicar) }
         items(posts, key = { it.id }) { CartaoPost(it, agora, imagens, acoes) }
         item {

@@ -22,6 +22,8 @@ class EstagramApp : Application() {
         private set
     lateinit var imagens: CarregadorImagens
         private set
+    lateinit var festivos: br.com.jrlemedev.estagram.festivos.ControleFestivo
+        private set
     lateinit var acesso: PreferenciasAcesso
         private set
     lateinit var cache: CacheLocal
@@ -34,6 +36,7 @@ class EstagramApp : Application() {
         boasVindas = BoasVindasPrefs(this)
         tema = br.com.jrlemedev.estagram.ui.PreferenciaTema(this)
         acesso = PreferenciasAcessoSp(this)
+        festivos = br.com.jrlemedev.estagram.festivos.ControleFestivo(br.com.jrlemedev.estagram.festivos.ArmazemFestivoSp(this))
         cache = CacheSqlite(this, CifraKeystore())
         val http = OkHttpClient.Builder()
             .connectTimeout(10, TimeUnit.SECONDS)

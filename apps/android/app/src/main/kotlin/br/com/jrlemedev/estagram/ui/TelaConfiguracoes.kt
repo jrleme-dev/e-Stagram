@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -162,6 +163,7 @@ fun TelaConfiguracoes(modelo: ConfiguracoesViewModel, aoVoltar: () -> Unit) {
 
                         Grupo("Aparência")
                         SeletorTema()
+                        PreferenciaFestivos()
 
                         Grupo("Segurança")
                         Secao("Segurança e conta")
@@ -239,5 +241,26 @@ private fun SeletorSetor(setor: String, setorAtual: String?, habilitado: Boolean
                 androidx.compose.material3.DropdownMenuItem(text = { Text(o.ifEmpty { "Não informar" }) }, onClick = { aoEscolher(o); aberto = false })
             }
         }
+    }
+}
+
+/** Temas de datas festivas (Natal, Ano Novo, Páscoa...): liga ou desliga só neste aparelho. Padrão: ligado. */
+@Composable
+private fun PreferenciaFestivos() {
+    val controle = LocalControleFestivo.current ?: return
+    val c = LocalCores.current
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = EstagramBrand.targetDp.dp)
+            .toggleable(value = controle.ativo, role = Role.Switch, onValueChange = { controle.alterarAtivo(it) }),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Temas de datas festivas", color = c.textPrimary, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                "Natal, Ano Novo, Páscoa e outras datas mudam as cores, o logotipo e mostram uma saudação no início. Vale só para este aparelho.",
+                color = c.textSecondary, style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        androidx.compose.material3.Switch(checked = controle.ativo, onCheckedChange = null)
     }
 }

@@ -60,7 +60,17 @@ class MainActivity : ComponentActivity() {
         lerConversa(intent)
         setContent {
             var modoTema by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(app.tema.ler()) }
-            EstagramTema(modoTema, { modoTema = it; app.tema.salvar(it) }) { Raiz(api, app.boasVindas, app.acesso, app.cache, app.imagens, app.push, conversaPendente, { conversaPendente = null }, eventoPendente, { eventoPendente = null }) }
+            val festivos = app.festivos
+            // Virada do dia e volta ao app: recalcula o tema (data de Brasília).
+            androidx.compose.runtime.LaunchedEffect(Unit) { while (true) { festivos.recalcular(); kotlinx.coroutines.delay(60_000) } }
+            val ciclo = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+            androidx.compose.runtime.DisposableEffect(ciclo) {
+                val ouvinte = androidx.lifecycle.LifecycleEventObserver { _, ev -> if (ev == androidx.lifecycle.Lifecycle.Event.ON_RESUME) festivos.recalcular() }
+                ciclo.addObserver(ouvinte); onDispose { ciclo.removeObserver(ouvinte) }
+            }
+            androidx.compose.runtime.CompositionLocalProvider(br.com.jrlemedev.estagram.ui.LocalControleFestivo provides festivos) {
+            EstagramTema(modoTema, { modoTema = it; app.tema.salvar(it) }, festivos.festivo) { Raiz(api, app.boasVindas, app.acesso, app.cache, app.imagens, app.push, conversaPendente, { conversaPendente = null }, eventoPendente, { eventoPendente = null }) }
+            }
         }
     }
 
@@ -131,6 +141,10 @@ private fun Raiz(api: SupabaseApi, boasVindas: BoasVindasPrefs, acesso: Preferen
             is EstadoSessao.Logado -> {
                 // Se esta pessoa deixou o aviso ligado, confirma o token do aparelho para a conta que acabou de entrar.
                 androidx.compose.runtime.LaunchedEffect(e.perfil.id) { push.sincronizar() }
+                // Tema festivo: a área logada soma as exceções da Administração (ao abrir e a cada 6 h com o app aberto; offline vale o último valor guardado).
+                val festivos = (LocalContext.current.applicationContext as EstagramApp).festivos
+                androidx.compose.runtime.DisposableEffect(e.perfil.id) { festivos.entrou(e.perfil.id); onDispose { festivos.saiu() } }
+                androidx.compose.runtime.LaunchedEffect(e.perfil.id) { while (true) { if (festivos.precisaAtualizar()) festivos.atualizar(api); kotlinx.coroutines.delay(15 * 60_000L) } }
                 // Chave pelo id: trocar de conta cria um feed novo, sem sobrar post da conta anterior.
                 val feed: FeedViewModel = viewModel(key = "feed-${e.perfil.id}", factory = fabrica {
                     FeedViewModel(api, sessao::sair, usuarioId = e.perfil.id, cache = cache, conectado = conectado, acoes = api)
@@ -167,6 +181,7 @@ private fun Raiz(api: SupabaseApi, boasVindas: BoasVindasPrefs, acesso: Preferen
                     social = api,
                     admin = api,
                     eventos = api,
+                    festivos = api,
                     conversas = viewModel(key = "conversas-${e.perfil.id}", factory = fabrica { ConversasViewModel(api, sessao::sair) }),
                     conversa = { id -> viewModel(key = "conversa-${e.perfil.id}-$id", factory = fabrica { ConversaViewModel(api, id, sessao::sair) }) },
                 )

@@ -33,6 +33,8 @@ class Cores(
     val accentInfo: Color, val statusError: Color, val socialLike: Color, val statusSuccess: Color, val statusWarning: Color,
     /** Fundo do item selecionado, do avatar tonal e das bolhas de destaque (primaryContainer). */
     val selection: Color,
+    /** Aba ativa e selo de contagem: no padrão é o link; num tema festivo vem da paleta. */
+    val accentDestaque: Color,
     /** Degradê da marca (logotipo) e do contorno de destaque; vêm dos tokens. A V2 reserva o degradê à marca. */
     val marca: List<Color>, val bordaDegrade: List<Color>,
 )
@@ -40,17 +42,27 @@ class Cores(
 private val CoresClaras = Cores(
     L.bgCanvas, L.bgSurface, L.bgRaised, L.textPrimary, L.textSecondary, L.textMuted,
     L.borderSubtle, L.borderControl, L.actionPrimary, L.actionHover, L.actionOnPrimary, L.actionLink, L.focusRing,
-    L.accentInfo, L.statusError, L.socialLike, L.statusSuccess, L.statusWarning, L.selection,
+    L.accentInfo, L.statusError, L.socialLike, L.statusSuccess, L.statusWarning, L.selection, L.accentDestaque,
     EstagramBrand.gradient, EstagramBrand.borderGradientLight,
 )
 private val CoresEscuras = Cores(
     D.bgCanvas, D.bgSurface, D.bgRaised, D.textPrimary, D.textSecondary, D.textMuted,
     D.borderSubtle, D.borderControl, D.actionPrimary, D.actionHover, D.actionOnPrimary, D.actionLink, D.focusRing,
-    D.accentInfo, D.statusError, D.socialLike, D.statusSuccess, D.statusWarning, D.selection,
+    D.accentInfo, D.statusError, D.socialLike, D.statusSuccess, D.statusWarning, D.selection, D.accentDestaque,
     EstagramBrand.gradient, EstagramBrand.borderGradientDark,
 )
 
+/** Aplica a paleta de um tema festivo (só o que ela pode trocar: fundo, destaque, link, foco, marca e borda; nunca botão, erro, sucesso ou texto). */
+private fun Cores.comPaleta(p: br.com.jrlemedev.estagram.design.PaletaFestiva) = Cores(
+    p.bgCanvas, bgSurface, p.bgRaised, textPrimary, textSecondary, textMuted, borderSubtle, borderControl,
+    actionPrimary, actionHover, actionOnPrimary, p.actionLink, p.focusRing,
+    accentInfo, statusError, socialLike, statusSuccess, statusWarning, p.selection, p.accentDestaque, p.marca, p.bordaDegrade,
+)
+
 val LocalCores = staticCompositionLocalOf { CoresClaras }
+
+/** Tema festivo em vigor (null = padrão). A faixa e o ornamento do logotipo leem daqui. */
+val LocalFestivo = staticCompositionLocalOf<br.com.jrlemedev.estagram.festivos.FestivoDoDia?> { null }
 
 /** Escolha de tema da pessoa (UI-UX Android v2.0, Aparência). SISTEMA segue o aparelho, como antes. */
 enum class ModoTema(val rotulo: String, val chave: String) {
@@ -93,9 +105,13 @@ private val Formas = Shapes(
 )
 
 @Composable
-fun EstagramTema(modo: ModoTema = ModoTema.SISTEMA, aoAlterarModo: (ModoTema) -> Unit = { }, conteudo: @Composable () -> Unit) {
+fun EstagramTema(
+    modo: ModoTema = ModoTema.SISTEMA, aoAlterarModo: (ModoTema) -> Unit = { },
+    festivo: br.com.jrlemedev.estagram.festivos.FestivoDoDia? = null, conteudo: @Composable () -> Unit,
+) {
     val escuro = when (modo) { ModoTema.SISTEMA -> isSystemInDarkTheme(); ModoTema.ESCURO -> true; ModoTema.CLARO -> false }
-    val c = if (escuro) CoresEscuras else CoresClaras
+    val base = if (escuro) CoresEscuras else CoresClaras
+    val c = if (festivo == null) base else base.comPaleta(if (escuro) festivo.data.escuro else festivo.data.claro)
     // Todos os papéis do Material usados por padrão ficam mapeados para os tokens (sem tons fora da identidade).
     val esquema = if (escuro) {
         darkColorScheme(
@@ -136,7 +152,7 @@ fun EstagramTema(modo: ModoTema = ModoTema.SISTEMA, aoAlterarModo: (ModoTema) ->
             }
         }
     }
-    androidx.compose.runtime.CompositionLocalProvider(LocalCores provides c, LocalControleTema provides ControleTema(modo, aoAlterarModo)) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalCores provides c, LocalFestivo provides festivo, LocalControleTema provides ControleTema(modo, aoAlterarModo)) {
         MaterialTheme(colorScheme = esquema, typography = Tipografia, shapes = Formas, content = conteudo)
     }
 }

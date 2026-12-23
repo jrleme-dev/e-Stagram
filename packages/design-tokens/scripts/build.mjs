@@ -169,13 +169,13 @@ sealed interface RegraFestiva {
 }
 
 class DataFestiva(
-    val id: String, val nome: String, val saudacao: String?, val emoji: String, val banner: Boolean, val regra: RegraFestiva,
+    val id: String, val nome: String, val saudacao: String?, val apoio: String?, val emoji: String, val banner: Boolean, val regra: RegraFestiva,
     val claro: PaletaFestiva, val escuro: PaletaFestiva,
 )
 
 object EstagramFestivos {
     val datas: List<DataFestiva> = listOf(
-${festivos.datas.map((d) => `        DataFestiva(${ktStr(d.id)}, ${ktStr(d.nome)}, ${ktStr(d.saudacao)}, ${ktStr(d.emoji)}, ${d.banner}, ${ktRegra(d.regra)},\n            claro = ${ktPaleta(festivos.paletas[d.id].light)},\n            escuro = ${ktPaleta(festivos.paletas[d.id].dark)}),`).join("\n")}
+${festivos.datas.map((d) => `        DataFestiva(${ktStr(d.id)}, ${ktStr(d.nome)}, ${ktStr(d.saudacao)}, ${ktStr(d.apoio ?? null)}, ${ktStr(d.emoji)}, ${d.banner}, ${ktRegra(d.regra)},\n            claro = ${ktPaleta(festivos.paletas[d.id].light)},\n            escuro = ${ktPaleta(festivos.paletas[d.id].dark)}),`).join("\n")}
     )
 }
 `;

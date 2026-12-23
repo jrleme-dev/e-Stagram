@@ -9,6 +9,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerialName
@@ -36,7 +37,7 @@ class SupabaseApi(
     private val armazem: ArmazemSessao,
     private val agoraS: () -> Long = { System.currentTimeMillis() / 1000 },
     permitirHttpEmTeste: Boolean = false,
-) : FonteFeed, FontePosts, FontePublicar, FontePessoas, FonteNotificacoes, FonteInstants, FonteConfiguracoes, FonteSocial, FonteAdmin, FonteMensagens, FonteEventos {
+) : FonteFeed, FontePosts, FontePublicar, FontePessoas, FonteNotificacoes, FonteInstants, FonteConfiguracoes, FonteSocial, FonteAdmin, FonteMensagens, FonteEventos, br.com.jrlemedev.estagram.festivos.FonteFestivos {
     private val base: HttpUrl = baseUrl.toHttpUrl().also {
         require(it.isHttps || permitirHttpEmTeste) { "A URL do Supabase precisa ser https." }
     }
@@ -970,6 +971,25 @@ class SupabaseApi(
         rpc("agenda_revogar_editor", buildJsonObject { put("p_perfil", idAdmin(perfilId)) })
     }
 
+    // --- Temas festivos: exceções (membro lê) e gestão (administrador com 2FA; o banco confere, limita e audita) ---
+
+    override suspend fun excecoesFestivas(): String = rpc("festivo_excecoes", buildJsonObject { }).take(20_000)
+
+    override suspend fun desligarFesta(festa: String, ano: Int, desligar: Boolean) {
+        require(FESTA.matches(festa) && ano in 2026..2100)
+        rpc("admin_festivo_desligar", buildJsonObject { put("p_festa", festa); put("p_ano", ano); put("p_desligar", desligar) })
+    }
+
+    override suspend fun criarFestaExtra(nome: String, saudacao: String?, paleta: String, inicio: java.time.LocalDate, fim: java.time.LocalDate) {
+        require(FESTA.matches(paleta) && nome.length <= 80 && (saudacao?.length ?: 0) <= 120)
+        rpc("admin_festivo_extra_criar", buildJsonObject {
+            put("p_nome", nome); put("p_saudacao", saudacao?.let { JsonPrimitive(it) } ?: JsonNull); put("p_paleta", paleta)
+            put("p_inicio", inicio.toString()); put("p_fim", fim.toString())
+        })
+    }
+
+    override suspend fun removerFestaExtra(id: String) { rpc("admin_festivo_extra_remover", buildJsonObject { put("p_id", idAdmin(id)) }) }
+
     /** Procura o membro pelo @usuário (formato conferido antes); quem decide se pode receber a permissão é o banco. */
     private suspend fun perfilIdDoUsuario(usuario: String): String {
         val u = usuario.trim().removePrefix("@").lowercase()
@@ -1194,6 +1214,7 @@ class SupabaseApi(
         private val CAMINHO_POST = Regex("^[A-Za-z0-9_-]{1,64}(/[A-Za-z0-9_-]{1,64}){0,3}/[A-Za-z0-9_-]{1,64}\\.(jpg|jpeg|png|webp)$")
         val DURACOES_ENQUETE_MIN = setOf(60, 360, 1440, 4320, 10080)
         private val NOME_RPC = Regex("^[a-z_]{3,40}$")
+        private val FESTA = Regex("^[A-Za-z]{2,20}$")
         private val CAMINHO_PAGINA = Regex("^/(?!/)[A-Za-z0-9/_.@~%-]{0,198}$")
         val CODIGOS_DO_BANCO = setOf(
             "senha_fraca", "senha_invalida", "codigo_invalido", "weak_password", "same_password",

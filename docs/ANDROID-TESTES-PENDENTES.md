@@ -145,3 +145,15 @@ Abra pelo avatar no topo > "Configurações" ou pela aba Perfil > "Configuraçõ
 - [ ] Administração > Organizadores: conceder pelo @usuário com "Criar eventos", "Agenda diária" ou as duas; a lista mostra uma pessoa por linha com cada permissão e "Revogar" separado; o membro com a permissão passa a ver o que lhe cabe (Novo evento / editar Agenda na web).
 - [ ] Sem nenhuma permissão marcada o botão "Conceder" fica desligado.
 
+
+## Ticket 51d: temas de datas festivas (0.6.1, código 18, junto com o ticket 52; as exceções do admin exigem a migration 20261223110000 na produção; sem ela o app usa só o calendário do código)
+- [ ] Num dia festivo (ou com a data do aparelho alterada: Natal 20–25/12, Ano Novo 28/12–01/01, Páscoa, Dia das Mães, Dia dos Pais, Dia das Crianças, Dia do Trabalhador, Festa Junina): fundo, links, anel de foco, aba/selo em destaque e o logotipo mudam de cor, em claro e em escuro; botão primário, erro e sucesso continuam iguais.
+- [ ] Ornamento vetorial ao lado do "e-Stagram" (topo da tela principal e telas de acesso); nenhum no dia comum.
+- [ ] Feed (Seguindo e Geral): faixa escura com "GRUPO CRIAR", saudação, frase de apoio e ilustração que flutua e brilha por poucos segundos (2 ciclos). Trabalhador e Junina: só ornamento, sem faixa.
+- [ ] "✕" dispensa a faixa; aparece "Mostrar saudação de …", que a traz de volta. A dispensa vale por conta, data e ano; outra conta no mesmo aparelho ainda vê a faixa.
+- [ ] Com "Remover animações" do sistema ligado, a faixa aparece parada (quadro final).
+- [ ] Configurações > Aparência > "Temas de datas festivas": desligar tira cores, ornamento e faixa na hora; ligar traz de volta. Vale só neste aparelho.
+- [ ] Virada do dia (meia-noite de Brasília) ou voltar ao app no dia seguinte atualiza o tema sem reabrir.
+- [ ] Administração > Temas: lista das 8 datas padrão com "Ver agora" (prévia local, some ao sair da aba), "Desligar/Religar" neste ano; criar data extra (nome, saudação opcional, paleta, início e fim AAAA-MM-DD, até 14 dias, início não no passado); remover extra. Erros em português.
+- [ ] Data extra criada na web chega ao app ao abri-lo (ou em até 6 h) e vence a data padrão; data padrão desligada pelo admin some no app (a tela de login continua com o calendário do código).
+- [ ] Sem rede, o app usa o último valor guardado; sem nunca ter baixado, usa o calendário do código.

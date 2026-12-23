@@ -73,5 +73,18 @@ fun LogoCompleto(tamanho: Dp = 32.dp) {
             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.2).sp),
             color = c.textPrimary,
         )
+        OrnamentoFestivo()
+    }
+}
+
+/** Ornamento da data festiva ao lado do nome (28 dp; decorativo, fora da árvore de acessibilidade). Nada no tema padrão. */
+@Composable
+fun OrnamentoFestivo(tamanho: Dp = 28.dp) {
+    val festivo = LocalFestivo.current ?: return
+    val nos = remember(festivo.paletaId) { br.com.jrlemedev.estagram.design.EstagramArtes.todas[festivo.paletaId]?.ornamento } ?: return
+    val cache = remember { CacheArte() }
+    Spacer(Modifier.width(8.dp))
+    Canvas(Modifier.size(tamanho).clearAndSetSemantics { }) {
+        scale(size.width / 100f, size.width / 100f, pivot = Offset.Zero) { desenharArte(nos, cache, null) }
     }
 }

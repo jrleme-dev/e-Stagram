@@ -84,6 +84,7 @@ class FabricaModelos(
     val social: br.com.jrlemedev.estagram.rede.FonteSocial,
     val admin: br.com.jrlemedev.estagram.rede.FonteAdmin? = null,
     val eventos: br.com.jrlemedev.estagram.rede.FonteEventos? = null,
+    val festivos: br.com.jrlemedev.estagram.festivos.FonteFestivos? = null,
     val conversas: br.com.jrlemedev.estagram.mensagens.ConversasViewModel? = null,
     val conversa: @Composable (String) -> br.com.jrlemedev.estagram.mensagens.ConversaViewModel = { error("sem mensagens") },
 )
@@ -98,7 +99,7 @@ fun TelaPrincipal(
     // Um batimento e uma consulta a cada 45 s, só com o app visível (o banco só grava se passaram 20 s do último).
     EnquantoVisivel(presenca) { while (true) { presenca.batimento(); presenca.atualizar(); kotlinx.coroutines.delay(45_000) } }
     LaunchedEffect(presenca.registros) { kotlinx.coroutines.delay(300); presenca.atualizar() }
-    androidx.compose.runtime.CompositionLocalProvider(LocalSocial provides modelos.social, LocalAdmin provides modelos.admin, LocalEventos provides modelos.eventos, LocalPresenca provides presenca, LocalImagens provides imagens) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalSocial provides modelos.social, LocalAdmin provides modelos.admin, LocalEventos provides modelos.eventos, LocalFestivos provides modelos.festivos, LocalPresenca provides presenca, LocalImagens provides imagens) {
         ConteudoPrincipal(perfil, feed, imagens, modelos, aoSair, aoVerBoasVindas, conversaInicial, aoAbrirConversa, eventoInicial, aoAbrirEventoInicial)
     }
 }

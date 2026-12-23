@@ -680,3 +680,8 @@ Checklist verificado:
 8. Privacidade: nada pessoal; preferência e dispensa só no aparelho; o `setor` nunca vira regra.
 9. Auditoria: `festivo_desligado`, `festivo_religado`, `festivo_extra_criado`, `festivo_extra_removido` em `log_auditoria`.
 Residual (baixa): o login só segue o calendário do código, então "desligar" do admin não afeta a tela de login (decisão do dono).
+
+### 51d, Android (23/12/2026)
+- Entrada: exceções do banco são lidas com validação estrita (UUID, paleta da lista fechada, datas ISO, nome ≤ 40, saudação ≤ 60; lixo é descartado) e o JSON guardado no aparelho é limitado a 20 mil caracteres; a saudação é desenhada como texto (nada de HTML).
+- Admin: o app só chama `admin_festivo_*` (o banco confere 2FA, limites e audita); nomes de data e paleta passam por regex antes do RPC. Nada pessoal é guardado (preferência e dispensa ficam em SharedPreferences "aparencia", fora do backup).
+- Resíduo (baixo): a tela de acesso do app só segue o calendário do código (decisão do dono).

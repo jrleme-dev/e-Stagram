@@ -80,7 +80,7 @@ import java.time.Instant
 
 val LocalAdmin = compositionLocalOf<FonteAdmin?> { null }
 
-private val ABAS = listOf("Membros", "Denúncias", "Convites", "Tickets", "Auditoria", "Manutenção", "Organizadores")
+private val ABAS = listOf("Membros", "Denúncias", "Convites", "Tickets", "Auditoria", "Manutenção", "Organizadores", "Temas")
 
 /** Administração no app: mesmas seções da web. Toda ação passa pelas funções admin_* do banco (administrador com 2FA). */
 @Composable
@@ -103,7 +103,8 @@ fun TelaAdmin(aoVoltar: () -> Unit, buscaInicial: String = "") {
             3 -> SecaoTickets(fonte)
             4 -> SecaoAuditoria(fonte)
             5 -> SecaoManutencao(fonte)
-            else -> SecaoOrganizadores()
+            6 -> SecaoOrganizadores()
+            else -> SecaoTemas()
         }
     }
 }
