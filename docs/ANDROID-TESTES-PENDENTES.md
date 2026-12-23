@@ -197,3 +197,8 @@ Abra pelo avatar no topo > "Configurações" ou pela aba Perfil > "Configuraçõ
 - [ ] Ao escrever `@` em post ou comentário, as sugestões mostram só quem eu e a pessoa nos seguimos; sendo admin (com 2FA) aparecem todos e a linha "todos".
 - [ ] Marcar alguém que não é mútuo não gera link nem aviso; admin marcando `@todos` avisa todos uma vez; a 4ª vez em 24 h mostra "Você já usou o @todos 3 vezes...".
 - [ ] Só depois de a migration 61 (`mencoes_mutuos_todos`) estar aplicada na produção.
+
+## Ticket 63 (Conversas animado; ainda não instalado em aparelho)
+- [ ] Com mensagem não lida o ícone de Conversas no topo balança de tempos em tempos e mostra o número; sem não lidas fica parado e sem selo.
+- [ ] Com "Remover animações" ligado (Preferências) ou animações do sistema desligadas, o ícone não balança.
+- [ ] O selo de Notificações (barra inferior) não muda ao receber mensagem.

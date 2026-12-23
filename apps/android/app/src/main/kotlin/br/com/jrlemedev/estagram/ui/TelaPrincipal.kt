@@ -318,7 +318,7 @@ private fun TopoApp(
             if (temConversas) BotaoIcone(
                 Icones.Chat,
                 if (conversasNaoLidas > 0) "Conversas, ${if (conversasNaoLidas > 99) "mais de 99" else conversasNaoLidas} ${if (conversasNaoLidas == 1) "não lida" else "não lidas"}" else "Conversas",
-                selo = conversasNaoLidas, aoClicar = aoConversas,
+                selo = conversasNaoLidas, chamar = conversasNaoLidas > 0, aoClicar = aoConversas,
             )
             Box {
                 Box(

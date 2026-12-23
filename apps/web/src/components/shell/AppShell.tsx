@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Avatar, CountBadge, IconCamera, IconChat, IconChevronRight, IconPlus, IconSearch, Logo } from "@/components/ui";
 import { ProvedorNaoLidas } from "@/features/notificacoes/ContadorNaoLidas";
-import { BadgeMensagens, ProvedorMensagens } from "@/features/mensagens/ContadorMensagens";
+import { BadgeMensagens, IconeConversas, ProvedorMensagens } from "@/features/mensagens/ContadorMensagens";
 import { SalvarIdentidade } from "@/features/jogo/SalvarIdentidade";
 import { ProvedorPresenca } from "@/features/presenca/ProvedorPresenca";
 import { BannerOffline } from "@/features/offline/BannerOffline";
@@ -72,7 +72,7 @@ export function AppShell({ children, painel, painelFeed, usuario, naoLidas = 0, 
             <AlternarTema className={s.temaDesktop} />
             <span className={s.soMobile}>
               <Link href="/instants" prefetch={false} className={s.iconeTopo} aria-label="Instants" title="Instants"><IconCamera size={24} /><span className={s.seloTopo}><CountBadge n={instantsRecebidos} rotulo="Instants esperando" /></span></Link>
-              <Link href="/mensagens" className={s.iconeTopo} aria-label="Conversas" title="Conversas"><IconChat size={24} /><span className={s.seloTopo}><BadgeMensagens /></span></Link>
+              <Link href="/mensagens" className={s.iconeTopo} aria-label="Conversas" title="Conversas"><IconeConversas className={s.icone}><IconChat size={24} /></IconeConversas><span className={s.seloTopo}><BadgeMensagens /></span></Link>
               <MenuMais admin={admin} />
             </span>
           </div>

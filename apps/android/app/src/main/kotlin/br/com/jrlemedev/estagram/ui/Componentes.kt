@@ -32,6 +32,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.ImageBitmap
@@ -193,9 +195,33 @@ fun SeloContagem(n: Int, modifier: Modifier = Modifier) {
     ) { Text(if (n > 99) "99+" else n.toString(), color = c.actionLink, fontSize = 10.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1) }
 }
 
+/**
+ * Balança o ícone por ~0,7 s a cada 5 s enquanto `ativo` (ex.: Conversas com mensagem não lida), para chamar a atenção sem prender o olhar.
+ * Parado quando "Remover animações" está ligado ou a escala de animações do sistema é zero.
+ */
+@Composable
+fun Modifier.balancarParaChamar(ativo: Boolean): Modifier {
+    if (!ativo || !movimentoPermitido()) return this
+    val transicao = androidx.compose.animation.core.rememberInfiniteTransition(label = "chamar")
+    val angulo = transicao.animateFloat(
+        0f, 0f,
+        androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.keyframes {
+                durationMillis = 5000
+                0f at 0; -14f at 100; 12f at 250; -9f at 400; 6f at 550; 0f at 700; 0f at 5000
+            },
+        ),
+        label = "angulo",
+    ).value
+    return this.graphicsLayer {
+        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.15f)
+        rotationZ = angulo
+    }
+}
+
 /** Botão de ícone com área de toque de 48 dp (ícone de 24). */
 @Composable
-fun BotaoIcone(icone: ImageVector, descricao: String, modifier: Modifier = Modifier, selo: Int = 0, aoClicar: () -> Unit) {
+fun BotaoIcone(icone: ImageVector, descricao: String, modifier: Modifier = Modifier, selo: Int = 0, chamar: Boolean = false, aoClicar: () -> Unit) {
     val c = LocalCores.current
     Box(
         modifier.size(EstagramBrand.targetDp.dp).clip(CircleShape)
@@ -204,7 +230,7 @@ fun BotaoIcone(icone: ImageVector, descricao: String, modifier: Modifier = Modif
         contentAlignment = Alignment.Center,
     ) {
         Box {
-            Icon(icone, null, tint = c.textSecondary, modifier = Modifier.size(24.dp))
+            Icon(icone, null, tint = c.textSecondary, modifier = Modifier.size(24.dp).balancarParaChamar(chamar))
             if (selo > 0) SeloContagem(selo, Modifier.align(Alignment.TopEnd).offset(x = 8.dp, y = (-6).dp))
         }
     }

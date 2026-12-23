@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   CountBadge, IconBell, IconCalendar, IconCalendarStar, IconCamera, IconChat, IconFlag, IconHome, IconPlus, IconSettings, IconShield, IconUser, IconUsers,
 } from "@/components/ui";
-import { BadgeMensagens } from "@/features/mensagens/ContadorMensagens";
+import { BadgeMensagens, IconeConversas } from "@/features/mensagens/ContadorMensagens";
 import { BadgeNaoLidas } from "@/features/notificacoes/ContadorNaoLidas";
 import { DESTINOS_MOBILE, DESTINOS_PRINCIPAIS, DESTINOS_SECUNDARIOS, DESTINO_ADMIN, type Destino, type IconeNav } from "./nav";
 import s from "./shell.module.css";
@@ -33,7 +33,7 @@ function Item({ d, caminho, instants, mobile }: { d: Destino; caminho: string; i
     <Link href={d.href} className={`${s.navLink} ${d.id === "publicar" ? s.criar : ""}`} aria-current={ativo(caminho, d.href) ? "page" : undefined} title={d.rotulo}
       // Os Instants só são consumidos por ação voluntária (ver CartaoInstants); navegar até a lista nunca consome.
       prefetch={d.id === "instants" ? false : undefined}>
-      <Icone size={24} />
+      {d.id === "conversas" ? <IconeConversas className={s.icone}><Icone size={24} /></IconeConversas> : <Icone size={24} />}
       <span className={s.label}>{rotulo}</span>
       <span className={s.selo}><Selo id={d.id} instants={instants} /></span>
     </Link>

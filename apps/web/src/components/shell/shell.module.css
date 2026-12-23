@@ -21,6 +21,18 @@
 .iconeTopo:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .seloTopo { position: absolute; top: 0; right: 0; }
 
+/* Ícone de Conversas: com mensagem não lida (data-nova) balança por ~0,7 s a cada 5 s para chamar a atenção, sem prender o olhar. */
+.icone { display: inline-flex; transform-origin: 50% 15%; }
+.icone[data-nova] { animation: chamar 5s ease-in-out infinite; }
+@keyframes chamar {
+  0%, 14%, 100% { transform: rotate(0); }
+  2% { transform: rotate(-14deg); }
+  5% { transform: rotate(12deg); }
+  8% { transform: rotate(-9deg); }
+  11% { transform: rotate(6deg); }
+}
+:root[data-quieto] .icone[data-nova] { animation: none; }
+
 /* ---------- Sidebar / rail (escondida no mobile) ---------- */
 .sidebar { display: none; }
 .brand { color: var(--text-primary); text-decoration: none; display: inline-flex; min-height: var(--target-size); align-items: center; }

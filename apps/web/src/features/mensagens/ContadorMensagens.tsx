@@ -37,6 +37,15 @@ export function ProvedorMensagens({ inicial, ativo, children }: { inicial: numbe
 
 export const useMensagensNaoLidas = () => useContext(Contexto);
 
+/**
+ * Envolve o ícone de Conversas: com mensagem não lida, marca `data-nova` e o CSS balança o ícone de tempos em tempos
+ * (respeita "Remover animações" e a preferência de movimento reduzido do sistema). O número fica no selo ao lado.
+ */
+export function IconeConversas({ className, children }: { className: string; children: ReactNode }) {
+  const { n } = useMensagensNaoLidas();
+  return <span className={className} data-nova={n > 0 ? "" : undefined}>{children}</span>;
+}
+
 export function BadgeMensagens() {
   const { n } = useMensagensNaoLidas();
   return <CountBadge n={n} rotulo="mensagens não lidas" />;

@@ -760,3 +760,6 @@ Riscos residuais: (média-baixa) uma conta de admin comprometida (com 2FA) pode 
 
 ## "Ver agora" dos temas, 62 (23/12/2026)
 Sem alteração de código de produção: o correto já estava no commit do ticket 57, ainda não publicado. Teste de regressão adicionado; checklist n/a (nenhuma entrada, tabela ou segredo novo).
+
+## Conversas animado, 63 (23/12/2026)
+Só apresentação (CSS e Compose); nenhuma tabela, função, entrada ou segredo novo. Checklist n/a. O contador continua vindo do banco (`mensagens_nao_lidas`, que respeita saída e silêncio da conversa); o cliente apenas exibe.
