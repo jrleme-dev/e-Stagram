@@ -31,7 +31,7 @@ sealed interface EstadoSessao {
 }
 
 object Mensagens {
-    const val CREDENCIAIS = "E-mail ou senha incorretos."
+    const val CREDENCIAIS = "E-mail, usuário ou senha incorretos."
     const val CODIGO = "Código inválido ou expirado. Confira o relógio do aparelho."
     const val LIMITE = "Muitas tentativas. Aguarde um minuto e tente de novo."
     const val SEM_REDE = "Sem conexão. Verifique a internet e tente de novo."
@@ -40,6 +40,7 @@ object Mensagens {
     const val INDISPONIVEL = "Esta conta não está disponível."
     const val ADMIN_SEM_2FA = "Administradores precisam do 2FA ativo. Configure na versão web e entre de novo."
     const val EMAIL_INVALIDO = "Digite um e-mail válido."
+    const val IDENTIFICADOR_INVALIDO = "Digite seu e-mail ou @usuário."
     const val SENHA_VAZIA = "Digite a senha."
     const val CODIGO_FORMATO = "Digite os 6 dígitos do aplicativo."
     /** Igual para conta existente ou não: não revela quem tem conta. */
@@ -114,6 +115,19 @@ object Validacao {
     fun usuario(v: String) = USUARIO.matches(v)
     fun normalizarEmail(v: String) = v.trim().lowercase()
 
+    /** O que a pessoa digitou na entrada: um e-mail, um @usuário (com ou sem @) ou nada que sirva. */
+    sealed interface Identificador {
+        data class Email(val valor: String) : Identificador
+        data class Usuario(val valor: String) : Identificador
+        data object Invalido : Identificador
+    }
+    fun identificador(bruto: String): Identificador {
+        val t = bruto.trim().lowercase()
+        if (t.contains('@') && !t.startsWith('@')) return if (email(t)) Identificador.Email(t) else Identificador.Invalido
+        val u = t.removePrefix("@")
+        return if (usuario(u) && !u.contains("..")) Identificador.Usuario(u) else Identificador.Invalido
+    }
+
     // Mesma regra do banco: pontos de código (não "chars"), sem caracteres de controle além de quebra de linha e tab.
     private val CONTROLE = Regex("[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F]")
     fun pontos(v: String) = v.codePointCount(0, v.length)
@@ -153,16 +167,23 @@ class SessaoViewModel(
         cache?.gravarPerfil(novo.id, novo, agoraMs())
     }
 
-    fun entrar(emailBruto: String, senha: String, lembrar: Boolean = false) {
-        val email = Validacao.normalizarEmail(emailBruto)
-        if (!Validacao.email(email)) { _estado.value = EstadoSessao.Deslogado(Mensagens.EMAIL_INVALIDO); return }
+    /** Entra pelo e-mail ou pelo @usuário (o banco só entrega o e-mail da conta a quem acerta a senha). */
+    fun entrar(identificadorBruto: String, senha: String, lembrar: Boolean = false) {
+        val id = Validacao.identificador(identificadorBruto)
+        if (id is Validacao.Identificador.Invalido) { _estado.value = EstadoSessao.Deslogado(Mensagens.IDENTIFICADOR_INVALIDO); return }
         if (!Validacao.senha(senha)) { _estado.value = EstadoSessao.Deslogado(Mensagens.SENHA_VAZIA); return }
         _estado.value = EstadoSessao.Deslogado(ocupado = true)
         viewModelScope.launch {
             try {
+                val email = when (id) {
+                    is Validacao.Identificador.Email -> id.valor
+                    is Validacao.Identificador.Usuario -> api.emailDoLogin(id.valor, senha) ?: throw ErroApi(ErroApi.Tipo.CREDENCIAIS)
+                    Validacao.Identificador.Invalido -> return@launch
+                }
                 val r = api.entrar(email, senha)
-                // Senha aceita: só agora vale lembrar (ou esquecer) o e-mail.
-                if (lembrar) acesso.lembrar(email) else acesso.esquecer()
+                // Senha aceita: só agora vale lembrar (ou esquecer) o que a pessoa digitou (e-mail ou @usuário).
+                val digitado = when (id) { is Validacao.Identificador.Usuario -> "@" + id.valor; else -> email }
+                if (lembrar) acesso.lembrar(digitado) else acesso.esquecer()
                 when (r) {
                     is ResultadoEntrada.PrecisaMfa -> _estado.value = EstadoSessao.PedeMfa(r.fatorId, r.parcial)
                     is ResultadoEntrada.Pronto -> { api.guardar(r.sessao); concluirEntrada(aoFalharSemRede = false) }

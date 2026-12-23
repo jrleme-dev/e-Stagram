@@ -1,5 +1,8 @@
 package br.com.jrlemedev.estagram.rede
 
+import br.com.jrlemedev.estagram.sessao.Validacao
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
 import br.com.jrlemedev.estagram.admin.ValidacaoAdmin
 import br.com.jrlemedev.estagram.sessao.ArmazemSessao
 import br.com.jrlemedev.estagram.sessao.Sessao
@@ -66,6 +69,17 @@ class SupabaseApi(
         // Só fator TOTP já verificado conta: fator não confirmado não protege a conta.
         val fator = token.user?.factors?.firstOrNull { it.tipo == "totp" && it.status == "verified" }
         return if (fator != null) ResultadoEntrada.PrecisaMfa(fator.id, sessao) else ResultadoEntrada.Pronto(sessao)
+    }
+
+    /**
+     * Entrada pelo @usuário: o banco confere a senha e só então devolve o e-mail da própria conta (nulo para usuário inexistente,
+     * senha errada ou bloqueio temporário: tudo igual, sem enumeração). A entrada em si segue pelo caminho normal do Auth.
+     */
+    suspend fun emailDoLogin(usuario: String, senha: String): String? {
+        val corpo = buildJsonObject { put("p_usuario", usuario); put("p_senha", senha) }
+        val resp = executar(requisicao("rest/v1/rpc/email_do_login").post(corpo.toString().toRequestBody(tipoJson)).build()) { null }
+        val valor = try { json.parseToJsonElement(resp).jsonPrimitive.contentOrNull } catch (_: Exception) { null }
+        return valor?.takeIf { Validacao.email(it) }
     }
 
     /**

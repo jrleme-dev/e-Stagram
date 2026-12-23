@@ -725,3 +725,16 @@ Checklist verificado:
 8. LGPD: e-mail é coletado pela própria pessoa, só visível ao admin; nada novo em log.
 9. Auditoria: `convite_criado` registra `por_link`; `cadastro_concluido` já existente.
 Riscos residuais: (média) quem tiver o link antes da pessoa convidada pode se cadastrar com qualquer e-mail (o link é de uso único e expira em 7 dias; o admin vê o e-mail de quem usou e pode suspender/desativar); (baixa) erro de digitação do e-mail queima o link (por isso a confirmação do e-mail digitado; o admin reemite).
+
+## Login por e-mail ou @usuário, 58 (23/12/2026)
+Checklist verificado:
+1. Controle de acesso: `email_do_login` é `security definer` com `search_path` vazio, `execute` revogado de `public` e liberado a `anon`/`authenticated` (necessário antes do login); `private.login_tentativa` com RLS e sem grants; anônimo e membro não leem a tabela nem `auth.users` (testado).
+2. Autenticação: o e-mail só sai para quem acerta a senha da própria conta (sem enumeração de e-mails nem de usuários: inexistente, senha errada e bloqueio devolvem nulo; hash fictício iguala o tempo); limite de 10 erros por @usuário em 15 min; 2FA, confirmação de e-mail e revogação de sessão seguem pelo Auth.
+3. Entrada: `p_usuario` validado por regex (3 a 30 caracteres) e `p_senha` até 200; consultas parametrizadas; sem SQL montado por texto.
+6. Segredos: nenhum segredo novo; senha não vai para URL; mensagem de erro única.
+8. LGPD: o e-mail continua sem exposição a terceiros.
+Riscos residuais:
+- (média-baixa) A função é um oráculo de senha que ignora os limites do próprio Auth: mitigado por 10 erros por @usuário em 15 min (por conta, não por origem). Um atacante distribuído pode chutar 10 senhas a cada 15 min por conta; o login por e-mail e o Auth têm limites próprios.
+- (baixa) Bloqueio por usuário permite a um atacante impedir o login por @usuário de uma vítima (15 min por rodada); a vítima ainda entra pelo e-mail.
+- (baixa) A senha trafega para o Postgres como argumento da função (TLS); evitar ligar `log_statement`/`log_min_duration_statement` com parâmetros no projeto.
+- (info) Sem registro na auditoria das tentativas (para não encher o log).

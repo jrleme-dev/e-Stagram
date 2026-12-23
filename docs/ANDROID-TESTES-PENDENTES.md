@@ -180,3 +180,9 @@ Abra pelo avatar no topo > "Configurações" ou pela aba Perfil > "Configuraçõ
 - [ ] Administração > Organizadores: o rótulo é "Mais eventos (até 10 por dia)"; revogar mostra o texto do limite comum.
 - [ ] Administração > Convites: botão "Novo link de convite" (sem e-mail), diálogo com cargo/setor/@usuário reservado; o link gerado abre o compartilhamento; a lista mostra "Link sem e-mail" e, depois do uso, o e-mail de quem se cadastrou.
 - [ ] Só depois de as migrations 55 e 56 estarem aplicadas na produção.
+
+## Tickets 57, 58 e 59 (temas na hora, login por @usuário, botão de tema; ainda não instalado em aparelho)
+- [ ] Administração > Temas: "Desligar" tira o tema do app na hora; "Religar" ou criar data extra para hoje aplica o tema novo sem reabrir o app.
+- [ ] Tela de entrada: campo "E-mail ou @usuário"; entrar com `@usuario` (com e sem @) e com e-mail; senha errada mostra "E-mail, usuário ou senha incorretos."
+- [ ] Tela de entrada: o botão sol/lua no canto responde ao toque (claro/escuro).
+- [ ] Só depois de a migration 58 estar aplicada na produção.

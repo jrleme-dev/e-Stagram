@@ -93,6 +93,47 @@ class OfflineEAcessoTest {
         assertTrue(prefs.lembrarAtivo())
     }
 
+    @Test fun `entrar pelo @usuario resolve o e-mail no banco e entra pelo caminho normal`() {
+        servidor.enqueue(MockResponse().setResponseCode(200).setBody("\"ana@exemplo.com\""))
+        servidor.enqueue(respostaToken()); servidor.enqueue(respostaPerfil())
+        val prefs = PreferenciasAcessoEmMemoria()
+        val vm = SessaoViewModel(api(), prefs)
+        vm.entrar(" @Ana ", "senha-segura", lembrar = true)
+        esperar(vm) { it is EstadoSessao.Logado }
+        val resolver = servidor.takeRequest()
+        assertTrue(resolver.path!!.endsWith("/rest/v1/rpc/email_do_login"))
+        assertTrue(resolver.body.readUtf8().let { it.contains("\"p_usuario\":\"ana\"") && it.contains("\"p_senha\":\"senha-segura\"") })
+        val entrada = servidor.takeRequest()
+        assertTrue(entrada.path!!.contains("auth/v1/token"))
+        assertTrue(entrada.body.readUtf8().contains("\"email\":\"ana@exemplo.com\""))
+        assertEquals("@ana", prefs.emailLembrado())
+    }
+
+    @Test fun `@usuario com senha errada ou inexistente da a mesma mensagem e nao chama o Auth`() {
+        servidor.enqueue(MockResponse().setResponseCode(200).setBody("null"))
+        val vm = SessaoViewModel(api(), PreferenciasAcessoEmMemoria())
+        vm.entrar("ana", "errada")
+        val e = esperar(vm) { it is EstadoSessao.Deslogado && !it.ocupado && it.erro != null } as EstadoSessao.Deslogado
+        assertEquals(Mensagens.CREDENCIAIS, e.erro)
+        assertEquals(1, servidor.requestCount)
+    }
+
+    @Test fun `identificador invalido nem sai do aparelho`() {
+        val vm = SessaoViewModel(api(), PreferenciasAcessoEmMemoria())
+        for (ruim in listOf("", "  ", "a", "ana bia", "ana@", "@@ana", "ana..bia", "x".repeat(31))) {
+            vm.entrar(ruim, "senha")
+            val e = vm.estado.value as EstadoSessao.Deslogado
+            assertEquals("para \"$ruim\"", Mensagens.IDENTIFICADOR_INVALIDO, e.erro)
+        }
+        assertEquals(0, servidor.requestCount)
+    }
+
+    @Test fun `classifica o que foi digitado`() {
+        assertEquals(br.com.jrlemedev.estagram.sessao.Validacao.Identificador.Email("ana@exemplo.com"), br.com.jrlemedev.estagram.sessao.Validacao.identificador(" Ana@Exemplo.com "))
+        assertEquals(br.com.jrlemedev.estagram.sessao.Validacao.Identificador.Usuario("ana.bia_1"), br.com.jrlemedev.estagram.sessao.Validacao.identificador("@Ana.Bia_1"))
+        assertEquals(br.com.jrlemedev.estagram.sessao.Validacao.Identificador.Usuario("ana"), br.com.jrlemedev.estagram.sessao.Validacao.identificador("ana"))
+    }
+
     @Test fun `lembrar desmarcado apaga o e-mail salvo`() {
         servidor.enqueue(respostaToken()); servidor.enqueue(respostaPerfil())
         val prefs = PreferenciasAcessoEmMemoria().also { it.lembrar("antigo@exemplo.com") }

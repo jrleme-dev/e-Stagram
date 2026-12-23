@@ -6,12 +6,11 @@ import { entrar } from "./acoes";
 import { CampoAuth } from "./CampoAuth";
 import { CampoSenha } from "./CampoSenha";
 import { EnfeiteBotao } from "@/features/festivos/EnfeiteBotao";
+import { identificadorDeLogin } from "@/lib/validacao";
 import type { EstadoForm } from "./estado";
 import s from "./acesso.module.css";
 
-const RE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-// Validação de conforto no cliente (campo vazio, formato do e-mail); a decisão de entrar é só do servidor.
+// Validação de conforto no cliente (campo vazio, formato do e-mail ou @usuário); a decisão de entrar é só do servidor.
 // Nenhuma regra de tamanho mínimo de senha aqui: respeita a política das contas existentes.
 export function FormEntrar({ proxima }: { proxima?: string }) {
   const [estado, acao, pendente] = useActionState<EstadoForm, FormData>(entrar, {});
@@ -21,15 +20,15 @@ export function FormEntrar({ proxima }: { proxima?: string }) {
 
   function validar(e: FormEvent<HTMLFormElement>) {
     const dados = new FormData(e.currentTarget);
-    const email = String(dados.get("email") ?? "").trim();
+    const digitado = String(dados.get("identificador") ?? "").trim();
     const senha = String(dados.get("senha") ?? "");
-    const ee = !email ? "Informe seu e-mail." : !RE_EMAIL.test(email) ? "Informe um e-mail válido." : undefined;
+    const ee = !digitado ? "Informe seu e-mail ou @usuário." : !identificadorDeLogin(digitado) ? "Informe um e-mail ou @usuário válido." : undefined;
     const es = !senha ? "Informe sua senha." : undefined;
     setErroEmail(ee);
     setErroSenha(es);
     if (ee || es) {
       e.preventDefault();
-      formulario.current?.querySelector<HTMLInputElement>(ee ? 'input[name="email"]' : 'input[name="senha"]')?.focus();
+      formulario.current?.querySelector<HTMLInputElement>(ee ? 'input[name="identificador"]' : 'input[name="senha"]')?.focus();
     }
   }
 
@@ -38,17 +37,18 @@ export function FormEntrar({ proxima }: { proxima?: string }) {
       <input type="hidden" name="proxima" value={proxima ?? ""} />
       {estado.erro ? <p className={s.mensagemForm} role="alert"><IconAlert size={20} /><span>{estado.erro}</span></p> : null}
       <CampoAuth
-        rotulo="E-mail"
+        rotulo="E-mail ou @usuário"
         icone={<IconMail size={20} />}
-        name="email"
-        type="email"
+        name="identificador"
+        type="text"
         autoComplete="username"
         inputMode="email"
         autoCapitalize="none"
+        autoCorrect="off"
         spellCheck={false}
-        placeholder="voce@exemplo.com"
+        placeholder="voce@exemplo.com ou @usuario"
         maxLength={254}
-        defaultValue={estado.campos?.email}
+        defaultValue={estado.campos?.identificador}
         erro={erroEmail}
         onChange={() => erroEmail && setErroEmail(undefined)}
       />

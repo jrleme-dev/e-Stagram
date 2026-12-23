@@ -30,3 +30,13 @@ test("tokenRecuperacaoValido aceita só token_hash plausível", () => {
     assert.equal(tokenRecuperacaoValido(ruim), false, String(ruim));
   }
 });
+
+test("identificadorDeLogin: e-mail, @usuário com ou sem @, e o resto é recusado", async () => {
+  const { identificadorDeLogin } = await import("./validacao.ts");
+  assert.deepEqual(identificadorDeLogin("  Ana@Exemplo.com "), { tipo: "email", valor: "ana@exemplo.com" });
+  assert.deepEqual(identificadorDeLogin("@Ana.Bia_1"), { tipo: "usuario", valor: "ana.bia_1" });
+  assert.deepEqual(identificadorDeLogin("ana"), { tipo: "usuario", valor: "ana" });
+  for (const ruim of ["", "   ", "a", "ana bia", "ana@", "@@ana", "ana..bia", ".ana", "ana.", "x".repeat(31), "ana@exemplo", null, undefined, 42]) {
+    assert.equal(identificadorDeLogin(ruim), null, String(ruim));
+  }
+});

@@ -20,12 +20,12 @@ export default async function Entrar({ searchParams }: PageProps<"/entrar">) {
     <>
       <LimparOffline />
       <h1 className={s.tituloAuth}>Bem-vindo de volta!</h1>
-      <p className={s.introAuth}>Entre com seu e-mail e senha para continuar.</p>
+      <p className={s.introAuth}>Entre com seu e-mail ou @usuário e a senha para continuar.</p>
       {um(sp.criada) ? (
         <Banner>
           {um(sp.confirmar)
             ? "Conta criada. Aguardando validação do e-mail: confirme o endereço pela mensagem que enviamos e depois entre."
-            : "Conta criada. Entre com seu e-mail e senha."}
+            : "Conta criada. Entre com seu e-mail ou @usuário e a senha."}
         </Banner>
       ) : null}
       {um(sp.senha_alterada) ? <Banner>Senha alterada. Entre com a senha nova.</Banner> : null}

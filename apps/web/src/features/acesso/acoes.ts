@@ -8,7 +8,7 @@ import { exigirMembro } from "@/lib/sessao";
 import { destinoSeguro } from "@/lib/rotas";
 import { ehSetor } from "@/lib/setores";
 import {
-  VERSAO_DOCUMENTOS, codigoTotpValido, emailValido, nomeValido, normalizarEmail, normalizarUsuario,
+  VERSAO_DOCUMENTOS, codigoTotpValido, emailValido, identificadorDeLogin, nomeValido, normalizarEmail, normalizarUsuario,
   senhaValida, textoCampo, tokenRecuperacaoValido, usuarioValido,
 } from "@/lib/validacao";
 import { haSessaoDeRecuperacao } from "@/lib/recuperacao";
@@ -17,20 +17,28 @@ import type { EstadoForm } from "./estado";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function entrar(_: EstadoForm, fd: FormData): Promise<EstadoForm> {
-  const email = normalizarEmail(fd.get("email"));
+  const digitado = textoCampo(fd, "identificador", 254).trim();
   const senha = textoCampo(fd, "senha", 200);
   const proxima = destinoSeguro(textoCampo(fd, "proxima", 200));
-  // Mesma mensagem para qualquer falha: não revela se o e-mail existe.
-  const generico = { erro: "E-mail ou senha incorretos.", campos: { email } };
-  if (!emailValido(email) || !senha) return generico;
+  // Mesma mensagem para qualquer falha: não revela se o e-mail ou o @usuário existe.
+  const generico = { erro: "E-mail, usuário ou senha incorretos.", campos: { identificador: digitado } };
+  const id = identificadorDeLogin(digitado);
+  if (!id || !senha) return generico;
 
   const supabase = await criarClienteServidor();
+  let email = id.valor;
+  if (id.tipo === "usuario") {
+    // O banco só entrega o e-mail da conta a quem acerta a senha (nulo para qualquer outro caso); a entrada segue pelo Auth.
+    const { data } = await supabase.rpc("email_do_login", { p_usuario: id.valor, p_senha: senha });
+    if (typeof data !== "string" || !emailValido(data)) return generico;
+    email = data;
+  }
   const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
   if (error) {
     // O Auth só devolve este código depois de conferir a senha: quem vê a mensagem já provou que a conta é sua,
     // então não revela se um e-mail alheio existe.
     if (error.code === "email_not_confirmed") {
-      return { erro: "Aguardando validação do e-mail. Abra a mensagem que enviamos para você e confirme o endereço antes de entrar.", campos: { email } };
+      return { erro: "Aguardando validação do e-mail. Abra a mensagem que enviamos para você e confirme o endereço antes de entrar.", campos: { identificador: digitado } };
     }
     return generico;
   }

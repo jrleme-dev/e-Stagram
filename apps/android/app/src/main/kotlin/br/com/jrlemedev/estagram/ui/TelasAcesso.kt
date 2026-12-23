@@ -1,5 +1,7 @@
 package br.com.jrlemedev.estagram.ui
 
+import br.com.jrlemedev.estagram.sessao.Validacao
+import androidx.compose.ui.zIndex
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -98,7 +100,6 @@ private fun Erro(texto: String?) {
     )
 }
 
-private val EMAIL_OK = Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
 
 /** Login v3: painel institucional (só em telas largas) + formulário com rótulos persistentes, ícones e validação no aparelho. O servidor decide a entrada. */
 @Composable
@@ -107,7 +108,7 @@ fun TelaEntrar(
     ocupado: Boolean,
     emailInicial: String,
     lembrarInicial: Boolean,
-    aoEntrar: (email: String, senha: String, lembrar: Boolean) -> Unit,
+    aoEntrar: (identificador: String, senha: String, lembrar: Boolean) -> Unit,
     aoEsqueceu: (emailDigitado: String) -> Unit,
     aviso: String? = null,
 ) {
@@ -125,7 +126,7 @@ fun TelaEntrar(
     // Valida no aparelho (campo vazio, formato do e-mail); sem regra de tamanho de senha: vale a política das contas existentes.
     val enviar = {
         val e = email.trim()
-        val ee = if (e.isEmpty()) "Informe seu e-mail." else if (!EMAIL_OK.matches(e)) "Informe um e-mail válido." else null
+        val ee = if (e.isEmpty()) "Informe seu e-mail ou @usuário." else if (Validacao.identificador(e) == Validacao.Identificador.Invalido) "Informe um e-mail ou @usuário válido." else null
         val es = if (senha.text.isEmpty()) "Informe sua senha." else null
         erroEmail = ee; erroSenha = es
         if (ee != null) focoEmail.requestFocus()
@@ -146,7 +147,7 @@ fun TelaEntrar(
                 val controle = LocalControleTema.current
                 val escuroAgora = when (controle.modo) { ModoTema.SISTEMA -> androidx.compose.foundation.isSystemInDarkTheme(); ModoTema.ESCURO -> true; ModoTema.CLARO -> false }
                 Box(
-                    Modifier.align(Alignment.TopEnd).padding(EstagramSpacing.s3.dp).size(EstagramBrand.targetDp.dp)
+                    Modifier.align(Alignment.TopEnd).zIndex(1f).padding(EstagramSpacing.s3.dp).size(EstagramBrand.targetDp.dp)
                         .clickable(role = Role.Button, onClickLabel = if (escuroAgora) "Mudar para o tema claro" else "Mudar para o tema escuro") {
                             controle.alterar(if (escuroAgora) ModoTema.CLARO else ModoTema.ESCURO)
                         },
@@ -160,7 +161,7 @@ fun TelaEntrar(
                         if (!largo) { LogoCompleto(38.dp); Spacer(Modifier.height(EstagramSpacing.s8.dp)) }
                         Text("Bem-vindo de volta!", style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold), color = c.textPrimary, modifier = Modifier.semantics { heading() })
                         Spacer(Modifier.height(EstagramSpacing.s2.dp))
-                        Text("Entre com seu e-mail e senha para continuar.", color = c.textSecondary, style = MaterialTheme.typography.bodyMedium)
+                        Text("Entre com seu e-mail ou @usuário e a senha para continuar.", color = c.textSecondary, style = MaterialTheme.typography.bodyMedium)
                         Spacer(Modifier.height(EstagramSpacing.s6.dp))
                         if (aviso != null) Text(aviso, color = c.textPrimary, modifier = Modifier.padding(bottom = EstagramSpacing.s3.dp).semantics { liveRegion = LiveRegionMode.Polite })
                         if (erro != null) {
@@ -173,15 +174,15 @@ fun TelaEntrar(
                                 Text(erro, color = c.statusError, style = MaterialTheme.typography.bodySmall)
                             }
                         }
-                        Text("E-mail", color = c.textPrimary, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(bottom = EstagramSpacing.s2.dp))
+                        Text("E-mail ou @usuário", color = c.textPrimary, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(bottom = EstagramSpacing.s2.dp))
                         OutlinedTextField(
                             value = email, onValueChange = { email = it; if (erroEmail != null) erroEmail = null }, singleLine = true,
                             enabled = !ocupado, shape = forma12, isError = erroEmail != null, colors = coresCampo(),
-                            placeholder = { Text("voce@exemplo.com") },
+                            placeholder = { Text("voce@exemplo.com ou @usuario") },
                             leadingIcon = { androidx.compose.material3.Icon(Icones.Email, null, modifier = Modifier.size(20.dp)) },
                             supportingText = erroEmail?.let { m -> { Text(m, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) } },
                             modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).fileteFestivo(inset = 12.dp, naBase = true).focusRequester(focoEmail)
-                                .semantics { contentType = ContentType.Username + ContentType.EmailAddress; contentDescription = "E-mail" },
+                                .semantics { contentType = ContentType.Username + ContentType.EmailAddress; contentDescription = "E-mail ou @usuário" },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next, autoCorrectEnabled = false),
                         )
                         Spacer(Modifier.height(EstagramSpacing.s3.dp))

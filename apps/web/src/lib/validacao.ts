@@ -20,6 +20,16 @@ export function usuarioValido(v: string): boolean {
   return USUARIO.test(v) && !v.includes("..");
 }
 
+export type IdentificadorLogin = { tipo: "email" | "usuario"; valor: string };
+
+/** Entrada do login: e-mail ou @usuário (o @ inicial é opcional). Qualquer outra coisa devolve nulo. */
+export function identificadorDeLogin(v: unknown): IdentificadorLogin | null {
+  const t = normalizarEmail(v);
+  if (t.includes("@") && !t.startsWith("@")) return emailValido(t) ? { tipo: "email", valor: t } : null;
+  const u = normalizarUsuario(t);
+  return usuarioValido(u) ? { tipo: "usuario", valor: u } : null;
+}
+
 export function nomeValido(v: unknown): v is string {
   return typeof v === "string" && v.trim().length >= 1 && v.trim().length <= 60;
 }
