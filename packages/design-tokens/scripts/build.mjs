@@ -107,3 +107,92 @@ object EstagramBrand {
 `;
 writeFileSync(join(saida, "Tokens.kt"), kt);
 console.log("tokens: dist/tokens.css e dist/Tokens.kt gerados");
+
+// ---------------------------------------------------------------------------
+// Temas festivos (ticket 51): CSS por data-festivo, Kotlin, TypeScript e tabela de conferência das datas.
+// ---------------------------------------------------------------------------
+import { festivos, casos } from "./calendario.mjs";
+
+const NOMES_CSS = {
+  "bg.canvas": "--bg-canvas", "bg.raised": "--bg-raised", "selection": "--selection",
+  "action.link": "--action-link", "focus.ring": "--focus-ring", "accent.destaque": "--accent-destaque",
+};
+function declaracoes(pal, tema) {
+  const p = pal[tema];
+  const linhas = Object.entries(NOMES_CSS).map(([k, v]) => `    ${v}: ${p[k]};`);
+  linhas.push(`    --brand-gradient: linear-gradient(135deg, ${p["brand.gradient"].join(", ")});`);
+  linhas.push(`    --border-gradient: linear-gradient(135deg, ${p.borderGradient.join(", ")});`);
+  return linhas.join("\n");
+}
+let fcss = "/* GERADO por scripts/build.mjs a partir de festivos.json. Não edite. Carregar DEPOIS de tokens.css. */\n";
+for (const [id, pal] of Object.entries(festivos.paletas)) {
+  const sel = `:root[data-festivo="${id}"]`;
+  fcss += `\n${sel}:not([data-theme="dark"]) {\n${declaracoes(pal, "light")}\n}\n`;
+  fcss += `\n@media (prefers-color-scheme: dark) {\n  ${sel}:not([data-theme="light"]) {\n${declaracoes(pal, "dark").replace(/^/gm, "  ")}\n  }\n}\n`;
+  fcss += `\n${sel}[data-theme="dark"] {\n${declaracoes(pal, "dark")}\n}\n`;
+}
+writeFileSync(join(saida, "festivos.css"), fcss);
+
+const argbF = (hex) => `Color(0xFF${hex.slice(1)})`;
+const ktStr = (s) => (s == null ? "null" : JSON.stringify(s).replace(/\$/g, "\\$"));
+function ktPaleta(p) {
+  return `PaletaFestiva(bgCanvas = ${argbF(p["bg.canvas"])}, bgRaised = ${argbF(p["bg.raised"])}, selection = ${argbF(p.selection)}, ` +
+    `actionLink = ${argbF(p["action.link"])}, focusRing = ${argbF(p["focus.ring"])}, accentDestaque = ${argbF(p["accent.destaque"])}, ` +
+    `marca = listOf(${p["brand.gradient"].map(argbF).join(", ")}), bordaDegrade = listOf(${p.borderGradient.map(argbF).join(", ")}))`;
+}
+function ktRegra(r) {
+  if (r.tipo === "fixa") return `RegraFestiva.Fixa("${r.inicio}", "${r.fim}")`;
+  if (r.tipo === "pascoa") return `RegraFestiva.Pascoa(${r.antes}, ${r.depois})`;
+  return `RegraFestiva.Enesimo(${r.mes}, ${r.diaSemana}, ${r.n}, ${r.antes}, ${r.depois})`;
+}
+const ktFestivos = `// GERADO por scripts/build.mjs a partir de festivos.json. Não edite.
+package br.com.jrlemedev.estagram.design
+
+import androidx.compose.ui.graphics.Color
+
+/** Só o que um tema festivo pode trocar. Botão primário, erro, sucesso e texto nunca mudam. */
+class PaletaFestiva(
+    val bgCanvas: Color, val bgRaised: Color, val selection: Color,
+    val actionLink: Color, val focusRing: Color, val accentDestaque: Color,
+    val marca: List<Color>, val bordaDegrade: List<Color>,
+)
+
+sealed interface RegraFestiva {
+    /** Datas fixas "MM-DD" (fim < início = vira o ano). */
+    data class Fixa(val inicio: String, val fim: String) : RegraFestiva
+    /** Domingo de Páscoa menos [antes] dias até mais [depois] dias. */
+    data class Pascoa(val antes: Int, val depois: Int) : RegraFestiva
+    /** [n]-ésimo [diaSemana] (0 = domingo) do [mes], menos [antes] até mais [depois] dias. */
+    data class Enesimo(val mes: Int, val diaSemana: Int, val n: Int, val antes: Int, val depois: Int) : RegraFestiva
+}
+
+class DataFestiva(
+    val id: String, val nome: String, val saudacao: String?, val emoji: String, val banner: Boolean, val regra: RegraFestiva,
+    val claro: PaletaFestiva, val escuro: PaletaFestiva,
+)
+
+object EstagramFestivos {
+    val datas: List<DataFestiva> = listOf(
+${festivos.datas.map((d) => `        DataFestiva(${ktStr(d.id)}, ${ktStr(d.nome)}, ${ktStr(d.saudacao)}, ${ktStr(d.emoji)}, ${d.banner}, ${ktRegra(d.regra)},\n            claro = ${ktPaleta(festivos.paletas[d.id].light)},\n            escuro = ${ktPaleta(festivos.paletas[d.id].dark)}),`).join("\n")}
+    )
+}
+`;
+writeFileSync(join(saida, "Festivos.kt"), ktFestivos);
+
+const tsFestivos = `// GERADO por scripts/build.mjs a partir de festivos.json. Não edite.
+export type RegraFestiva =
+  | { tipo: "fixa"; inicio: string; fim: string }
+  | { tipo: "pascoa"; antes: number; depois: number }
+  | { tipo: "enesimo"; mes: number; diaSemana: number; n: number; antes: number; depois: number };
+
+export type DataFestiva = {
+  id: string; nome: string; saudacao: string | null; emoji: string; banner: boolean; regra: RegraFestiva;
+};
+
+export const DATAS_FESTIVAS: readonly DataFestiva[] = ${JSON.stringify(festivos.datas, null, 2)};
+
+export const IDS_FESTIVOS: readonly string[] = ${JSON.stringify(festivos.datas.map((d) => d.id))};
+`;
+writeFileSync(join(saida, "festivos.generated.ts"), tsFestivos);
+writeFileSync(join(saida, "festivos-casos.json"), JSON.stringify(casos(2026, 2035), null, 1) + "\n");
+console.log("tokens: festivos.css, Festivos.kt, festivos.generated.ts e festivos-casos.json gerados");
