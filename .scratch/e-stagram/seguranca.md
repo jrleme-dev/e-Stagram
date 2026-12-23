@@ -738,3 +738,12 @@ Riscos residuais:
 - (baixa) Bloqueio por usuário permite a um atacante impedir o login por @usuário de uma vítima (15 min por rodada); a vítima ainda entra pelo e-mail.
 - (baixa) A senha trafega para o Postgres como argumento da função (TLS); evitar ligar `log_statement`/`log_min_duration_statement` com parâmetros no projeto.
 - (info) Sem registro na auditoria das tentativas (para não encher o log).
+
+## Editar comentário, 60 (23/12/2026)
+Checklist verificado:
+1. Controle de acesso: `editar_comentario` é `security definer` com `search_path` vazio, `execute` revogado de `public`/`anon` e liberado a `authenticated`; valida o chamador dentro da função (membro ativo, autor, post visível); testado como anônimo, outro membro, autor do post, suspenso e o próprio autor; sem IDOR (mesmo erro para inexistente, alheio e removido); tabelas de menção/aviso continuam fechadas aos clientes (`permission denied`).
+3. Entrada: texto normalizado e validado no banco (1–500, sem controle); web valida o formato do id e o tamanho; texto exibido sempre como texto (React escapa), sem `dangerouslySetInnerHTML`; RPC parametrizada.
+5. Abuso: 10 edições/minuto, janela de 30 min, teto de 5 menções por comentário e 30 por dia (edição não burla); `select ... for update` evita corrida entre edição e remoção.
+8. LGPD: nada novo coletado; a edição sobrescreve o texto (sem histórico guardado).
+9. Auditoria: sem ação administrativa envolvida (n/a).
+Riscos residuais: (baixa) a edição pode trocar o sentido de um comentário já respondido/curtido, dentro dos 30 minutos (o rótulo "editado" é público); (baixa) o aviso de menção já enviado não é retirado se a marcação for removida na edição.

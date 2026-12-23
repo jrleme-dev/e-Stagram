@@ -549,6 +549,10 @@ class SupabaseApi(
         rpc("remover_comentario", buildJsonObject { put("p_id", idValido(id)) })
     }
 
+    override suspend fun editarComentario(id: String, texto: String) {
+        rpc("editar_comentario", buildJsonObject { put("p_id", idValido(id)); put("p_texto", texto) })
+    }
+
     override suspend fun editarPost(id: String, texto: String) {
         rpc("editar_post", buildJsonObject { put("p_id", idValido(id)); put("p_texto", texto) })
     }

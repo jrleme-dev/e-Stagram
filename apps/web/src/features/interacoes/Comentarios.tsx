@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { TextoComMencoes } from "@/features/mencoes/TextoComMencoes";
 import { useMencoes } from "@/features/mencoes/useMencoes";
@@ -11,12 +12,13 @@ import { BarraReacoes } from "@/components/social/LikeButton";
 import { CurtidaProvider } from "@/components/social/CurtidaContexto";
 import { BotaoDenunciar } from "@/features/governanca/BotaoDenunciar";
 import { useOnline } from "@/lib/conectividade";
-import { carregarMaisComentarios, carregarRespostas, enviarComentario, excluirComentario } from "./acoes";
+import { carregarMaisComentarios, carregarRespostas, editarComentario, enviarComentario, excluirComentario } from "./acoes";
 import { FigurinhaImg } from "@/features/figurinhas/FigurinhaImg";
 import { SeletorFigurinhas } from "@/features/figurinhas/SeletorFigurinhas";
 import type { FigurinhaView } from "@/features/figurinhas/tipos";
 import fs from "@/features/figurinhas/figurinhas.module.css";
-import { LIMITE_COMENTARIO, type ComentarioView } from "./tipos";
+import { mesclar } from "./mesclar";
+import { JANELA_EDICAO_MS, LIMITE_COMENTARIO, type ComentarioView } from "./tipos";
 import s from "./interacoes.module.css";
 
 // Conta por pontos de código Unicode (um emoji conta 1), igual ao banco.
@@ -34,6 +36,17 @@ const MENSAGENS = {
   indisponivel: "Não foi possível enviar agora. Seu texto continua aqui; tente de novo.",
 } as const;
 
+const MENSAGENS_EDICAO = {
+  vazio: "O comentário não pode ficar vazio.",
+  invalido: "Esse texto não pode ser salvo. Confira o tamanho e os caracteres.",
+  limite: "Muitas edições seguidas. Aguarde um minuto e tente de novo.",
+  expirou: "O prazo de 30 minutos para editar já passou.",
+  sumiu: "Esse comentário não está mais disponível para edição.",
+  mencoesExcesso: "Marque no máximo 5 pessoas por comentário.",
+  limiteMencoes: "Você atingiu o limite de 30 marcações por dia. Tente de novo mais tarde.",
+  indisponivel: "Não foi possível salvar agora. Seu texto continua aqui; tente de novo.",
+} as const;
+
 type Respostas = { itens: ComentarioView[]; cursor: string | null; aberto: boolean; carregando: boolean; falhou: boolean };
 const SEM_RESPOSTAS: Respostas = { itens: [], cursor: null, aberto: false, carregando: false, falhou: false };
 
@@ -41,6 +54,7 @@ type Props = { postId: string; iniciais: ComentarioView[]; proximo: string | nul
 
 export function Comentarios({ postId, iniciais, proximo, eu }: Props) {
   const online = useOnline();
+  const router = useRouter();
   const [lista, setLista] = useState(iniciais);
   const [cursor, setCursor] = useState(proximo);
   const [texto, setTexto] = useState("");
@@ -51,6 +65,7 @@ export function Comentarios({ postId, iniciais, proximo, eu }: Props) {
   const [excluir, setExcluir] = useState<ComentarioView | null>(null);
   const [excluindo, setExcluindo] = useState(false);
   const [erroExcluir, setErroExcluir] = useState(false);
+  const [editando, setEditando] = useState<string | null>(null);
   // Respostas por comentário de origem (um nível). `respondendo` guarda o alvo e a raiz onde a resposta vai entrar.
   const [respostas, setRespostas] = useState<Record<string, Respostas>>({});
   const [respondendo, setRespondendo] = useState<{ alvo: ComentarioView; raiz: string } | null>(null);
@@ -77,20 +92,29 @@ export function Comentarios({ postId, iniciais, proximo, eu }: Props) {
     const r = await enviarComentario(id, postId, texto, alvo?.alvo.id, figurinha?.id).catch(() => ({ ok: false as const, motivo: "indisponivel" as const }));
     if (r.ok) {
       const limpo = texto.replace(/\r\n?/g, "\n").trim();
-      const novo: ComentarioView = { id, texto: limpo, autor: eu, quando: "agora", quandoAbsoluto: "", meu: true, respostas: 0, mencionados: r.mencionados, figurinha: figurinha ?? undefined };
+      const novo: ComentarioView = { id, texto: limpo, autor: eu, quando: "agora", quandoAbsoluto: "", criadoEm: new Date().toISOString(), meu: true, respostas: 0, mencionados: r.mencionados, figurinha: figurinha ?? undefined };
       if (alvo) {
-        setLista((l) => l.map((c) => (c.id === alvo.raiz ? { ...c, respostas: c.respostas + 1 } : c)));
+        const raiz = alvo.raiz;
+        const antes = respostas[raiz] ?? SEM_RESPOSTAS;
+        const totalAntes = lista.find((c) => c.id === raiz)?.respostas ?? 0;
+        setLista((l) => l.map((c) => (c.id === raiz ? { ...c, respostas: c.respostas + 1 } : c)));
         setRespostas((m) => {
-          const atual = m[alvo.raiz] ?? SEM_RESPOSTAS;
-          return { ...m, [alvo.raiz]: { ...atual, aberto: true, itens: [...atual.itens, novo] } };
+          const atual = m[raiz] ?? SEM_RESPOSTAS;
+          return { ...m, [raiz]: { ...atual, aberto: true, itens: mesclar(atual.itens, [novo]) } };
         });
         setRespondendo(null);
+        // Respostas que ainda não tinham sido abertas: busca as existentes, senão só a nova apareceria.
+        if (antes.itens.length === 0 && totalAntes > 0) void conferirRespostas(raiz);
       } else {
-        setLista((l) => [...l, novo]);
+        setLista((l) => mesclar(l, [novo]));
+        // Há páginas por carregar: traz o resto para a nova entrar no lugar certo (a mais recente fica no fim).
+        if (cursor) void completarLista(novo);
       }
       setTexto("");
       setFigurinha(null);
       idPendente.current = null;
+      // Atualiza o que vem do servidor na página (contador de comentários do post).
+      router.refresh();
     } else {
       setErro(MENSAGENS[r.motivo]);
       // Erro de validação: o texto muda, então o próximo envio é outro comentário.
@@ -115,6 +139,44 @@ export function Comentarios({ postId, iniciais, proximo, eu }: Props) {
     }
     setCarregando(false);
     ocupado.current = false;
+  }
+
+  // Confere com o servidor as respostas de uma raiz (primeira página), preservando o que já está na tela.
+  async function conferirRespostas(raiz: string) {
+    const r = await carregarRespostas(raiz).catch(() => ({ erro: true as const }));
+    if ("erro" in r) return;
+    setRespostas((m) => {
+      const atual = m[raiz] ?? SEM_RESPOSTAS;
+      return { ...m, [raiz]: { ...atual, itens: mesclar(r.comentarios, atual.itens), cursor: r.proximo } };
+    });
+  }
+
+  // Com mais páginas ainda por carregar, o comentário novo (o mais recente) só fica na posição certa depois do resto.
+  async function completarLista(novo: ComentarioView) {
+    let atual = cursor;
+    let juntos: ComentarioView[] = [];
+    for (let i = 0; i < 10 && atual; i++) {
+      const r = await carregarMaisComentarios(postId, atual).catch(() => ({ erro: true as const }));
+      if ("erro" in r) return;
+      juntos = [...juntos, ...r.comentarios];
+      atual = r.proximo;
+    }
+    setLista((l) => {
+      const ids = new Set(juntos.map((c) => c.id));
+      const base = l.filter((c) => c.id !== novo.id && !ids.has(c.id));
+      return [...base, ...juntos, novo].filter((c, i, v) => v.findIndex((x) => x.id === c.id) === i);
+    });
+    setCursor(atual);
+  }
+
+  async function salvarEdicao(c: ComentarioView, novoTexto: string): Promise<string | null> {
+    const r = await editarComentario(c.id, novoTexto).catch(() => ({ ok: false as const, motivo: "indisponivel" as const }));
+    if (!r.ok) return MENSAGENS_EDICAO[r.motivo];
+    const aplicar = (x: ComentarioView): ComentarioView => (x.id === c.id ? { ...x, texto: r.texto, editado: true, mencionados: r.mencionados } : x);
+    setLista((l) => l.map(aplicar));
+    setRespostas((m) => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, { ...v, itens: v.itens.map(aplicar) }])));
+    setEditando(null);
+    return null;
   }
 
   // Abre ou fecha as respostas; na primeira abertura busca a primeira página.
@@ -168,6 +230,7 @@ export function Comentarios({ postId, iniciais, proximo, eu }: Props) {
       }
       if (respondendo && (respondendo.alvo.id === id || respondendo.raiz === id)) setRespondendo(null);
       setExcluir(null);
+      router.refresh();
     } else setErroExcluir(true);
     setExcluindo(false);
   }
@@ -248,7 +311,7 @@ export function Comentarios({ postId, iniciais, proximo, eu }: Props) {
             const r = respostas[c.id] ?? SEM_RESPOSTAS;
             return (
               <li key={c.id} className={s.itemGrupo}>
-                <ItemComentario c={c} aoResponder={() => responder(c, c.id)} aoExcluir={() => { setErroExcluir(false); setExcluir(c); }} />
+                <ItemComentario c={c} aoResponder={() => responder(c, c.id)} aoExcluir={() => { setErroExcluir(false); setExcluir(c); }} editando={editando === c.id} aoEditar={() => setEditando(c.id)} aoCancelarEdicao={() => setEditando(null)} aoSalvar={(t) => salvarEdicao(c, t)} />
                 {c.respostas > 0 ? (
                   <Button variant="ghost" className={s.verRespostas} aria-expanded={r.aberto} onClick={() => void alternarRespostas(c.id)} loading={r.carregando && !r.aberto}>
                     {r.aberto ? "Ocultar respostas" : c.respostas === 1 ? "Ver 1 resposta" : `Ver ${c.respostas} respostas`}
@@ -259,7 +322,7 @@ export function Comentarios({ postId, iniciais, proximo, eu }: Props) {
                     <ul className={s.lista} aria-label={`Respostas a ${c.autor.nome}`}>
                       {r.itens.map((x) => (
                         <li key={x.id}>
-                          <ItemComentario c={x} aoResponder={() => responder(x, c.id)} aoExcluir={() => { setErroExcluir(false); setExcluir(x); }} />
+                          <ItemComentario c={x} aoResponder={() => responder(x, c.id)} aoExcluir={() => { setErroExcluir(false); setExcluir(x); }} editando={editando === x.id} aoEditar={() => setEditando(x.id)} aoCancelarEdicao={() => setEditando(null)} aoSalvar={(t) => salvarEdicao(x, t)} />
                         </li>
                       ))}
                     </ul>
@@ -302,17 +365,27 @@ export function Comentarios({ postId, iniciais, proximo, eu }: Props) {
   );
 }
 
-function ItemComentario({ c, aoResponder, aoExcluir }: { c: ComentarioView; aoResponder: () => void; aoExcluir: () => void }) {
+type PropsItem = {
+  c: ComentarioView; aoResponder: () => void; aoExcluir: () => void;
+  editando: boolean; aoEditar: () => void; aoCancelarEdicao: () => void; aoSalvar: (texto: string) => Promise<string | null>;
+};
+
+function ItemComentario({ c, aoResponder, aoExcluir, editando, aoEditar, aoCancelarEdicao, aoSalvar }: PropsItem) {
+  // Só esconde o botão depois da janela; quem garante o prazo é o banco.
+  const [montadoEm] = useState(() => Date.now());
+  const podeEditar = c.meu && !!c.criadoEm && montadoEm - Date.parse(c.criadoEm) < JANELA_EDICAO_MS;
   return (
     <div className={s.linha}>
       <Avatar nome={c.autor.nome} size={32} usuario={c.autor.usuario} />
       <div className={s.corpo}>
         <p className={s.quem}>
           <Link href={`/u/${c.autor.usuario}`} className={s.autor}><strong>{c.autor.nome}</strong> <span className={s.muted}>@{c.autor.usuario}</span></Link>
-          <span className={s.muted}> · <time title={c.quandoAbsoluto || undefined}>{c.quando}</time></span>
+          <span className={s.muted}> · <time title={c.quandoAbsoluto || undefined}>{c.quando}</time>{c.editado ? " · editado" : ""}</span>
         </p>
         {/* Texto do usuário sempre como texto (React escapa); nunca como HTML. */}
-        {c.texto ? <p className={s.texto2}><TextoComMencoes texto={c.texto} mencionados={c.mencionados} /></p> : null}
+        {editando ? (
+          <EditorComentario inicial={c.texto} podeFicarVazio={!!c.figurinha} aoCancelar={aoCancelarEdicao} aoSalvar={aoSalvar} />
+        ) : c.texto ? <p className={s.texto2}><TextoComMencoes texto={c.texto} mencionados={c.mencionados} /></p> : null}
         {c.figurinha ? (
           c.figurinha.url
             ? <FigurinhaImg url={c.figurinha.url} alt="Figurinha" somUrl={c.figurinha.somUrl} />
@@ -323,6 +396,7 @@ function ItemComentario({ c, aoResponder, aoExcluir }: { c: ComentarioView; aoRe
             <BarraReacoes temAlvo compacta />
           </CurtidaProvider>
           <Button variant="ghost" className={s.responder} onClick={aoResponder} aria-label={`Responder a ${c.autor.nome}`}>Responder</Button>
+          {podeEditar && !editando ? <Button variant="ghost" className={s.responder} onClick={aoEditar} aria-label="Editar meu comentário">Editar</Button> : null}
         </div>
       </div>
       {c.meu ? (
@@ -331,5 +405,49 @@ function ItemComentario({ c, aoResponder, aoExcluir }: { c: ComentarioView; aoRe
         <BotaoDenunciar tipo="comentario" alvo={c.id} />
       )}
     </div>
+  );
+}
+
+function EditorComentario({ inicial, podeFicarVazio, aoCancelar, aoSalvar }: { inicial: string; podeFicarVazio: boolean; aoCancelar: () => void; aoSalvar: (texto: string) => Promise<string | null> }) {
+  const online = useOnline();
+  const [valor, setValor] = useState(inicial);
+  const [salvando, setSalvando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const n = contar(valor);
+  const passou = n > LIMITE_COMENTARIO;
+  const vazio = valor.trim().length === 0 && !podeFicarVazio;
+
+  async function salvar(e: React.FormEvent) {
+    e.preventDefault();
+    if (salvando || passou || vazio) return;
+    setSalvando(true);
+    setErro(null);
+    const r = await aoSalvar(valor).catch(() => MENSAGENS_EDICAO.indisponivel);
+    // Deu certo: o item some do modo edição e este componente é desmontado; só reabilita se falhou.
+    if (r) { setErro(r); setSalvando(false); }
+  }
+
+  return (
+    <form onSubmit={(e) => void salvar(e)} className={s.form} noValidate>
+      <label htmlFor="editar-comentario" className="sr-only">Editar comentário</label>
+      <textarea
+        id="editar-comentario"
+        className={s.texto}
+        rows={3}
+        value={valor}
+        onChange={(e) => setValor(e.target.value)}
+        aria-describedby="contador-edicao"
+        aria-invalid={passou || undefined}
+        autoFocus
+      />
+      <div className={s.barra}>
+        <span id="contador-edicao" className={s.contador} data-alerta={n >= LIMITE_COMENTARIO - 40 || undefined}>
+          {n}/{LIMITE_COMENTARIO}{passou ? " · acima do limite" : ""}
+        </span>
+        <Button variant="secondary" onClick={aoCancelar} disabled={salvando}>Cancelar</Button>
+        <Button type="submit" loading={salvando} disabled={vazio || passou || !online}>{online ? "Salvar" : "Sem conexão"}</Button>
+      </div>
+      <p role="alert" className={erro ? s.erro : "sr-only"}>{erro}</p>
+    </form>
   );
 }

@@ -156,13 +156,16 @@ class PostViewModel(
                 } else {
                     if (figurinha == null) fonte.responder(id, postId, texto, respondendo.id) else fonte.comentarComFigurinha(id, postId, texto, respondendo.id, figurinha.id)
                     val raiz = raizDe(respondendo.id)
+                    // Respostas que ainda não foram abertas: a lista local só teria a nova; busca as existentes no servidor.
+                    val naoCarregadas = _estado.value.respostas[raiz] == null && (_estado.value.comentarios.firstOrNull { it.id == raiz }?.respostas ?: 0) > 0
                     _estado.update { e ->
                         e.copy(
                             enviando = false, abertos = e.abertos + raiz,
                             comentarios = e.comentarios.map { if (it.id == raiz) it.copy(respostas = it.respostas + 1) else it },
-                            respostas = e.respostas + (raiz to (e.respostas[raiz].orEmpty() + novo)),
+                            respostas = if (naoCarregadas) e.respostas else e.respostas + (raiz to (e.respostas[raiz].orEmpty() + novo)),
                         )
                     }
+                    if (naoCarregadas) carregarRespostas(raiz, null)
                 }
                 aoMudarContagem(+1)
                 aoEnviar()
@@ -338,6 +341,26 @@ class PostViewModel(
                     }
                 }
                 aoMudarContagem(-removidos)
+            } catch (e: ErroApi) {
+                expirou(e)
+                _estado.update { it.copy(aviso = Mensagens.dePost(e)) }
+            }
+        }
+    }
+
+    /** Edita o texto de um comentário meu (até 30 minutos depois de publicar). [aoConcluir] roda só se o servidor aceitou. */
+    fun editar(id: String, bruto: String, aoConcluir: () -> Unit) {
+        val atual = (_estado.value.comentarios + _estado.value.respostas.values.flatten()).firstOrNull { it.id == id } ?: return
+        val texto = bruto.trim()
+        if (!(texto.isEmpty() && atual.figurinhaId != null) && !Validacao.textoComentario(texto)) {
+            _estado.update { it.copy(aviso = "Escreva de 1 a 500 caracteres, sem caracteres de controle.") }
+            return
+        }
+        viewModelScope.launch {
+            try {
+                fonte.editarComentario(id, texto)
+                if (texto != atual.texto) alterarComentario(id) { it.copy(texto = texto, editadoEm = agoraIso()) }
+                aoConcluir()
             } catch (e: ErroApi) {
                 expirou(e)
                 _estado.update { it.copy(aviso = Mensagens.dePost(e)) }

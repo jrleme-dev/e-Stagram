@@ -7,7 +7,7 @@ import { reacoesDe } from "./reacoes-dados";
 import { codificarTempo, decodificarTempo } from "./cursor";
 import { TAMANHO_COMENTARIOS, type ComentarioView, type PaginaComentarios } from "./tipos";
 
-type LinhaComentario = { id: string; texto: string; criado_em: string; autor_id: string; autor_usuario: string; autor_nome: string; eh_meu: boolean; respostas?: number; figurinha_id?: string | null; figurinha_path?: string | null; figurinha_animada?: boolean | null; figurinha_som_path?: string | null };
+type LinhaComentario = { id: string; texto: string; criado_em: string; autor_id: string; autor_usuario: string; autor_nome: string; eh_meu: boolean; respostas?: number; figurinha_id?: string | null; figurinha_path?: string | null; figurinha_animada?: boolean | null; figurinha_som_path?: string | null; editado_em?: string | null };
 
 // Ordem cronológica (mais antigo primeiro); pede uma linha a mais para saber se há próxima página.
 export async function buscarComentarios(postId: string, cursorBruto?: unknown): Promise<PaginaComentarios> {
@@ -38,6 +38,8 @@ async function montarPagina(linhas: LinhaComentario[], supabase: Awaited<ReturnT
     autor: { nome: l.autor_nome, usuario: l.autor_usuario },
     quando: quandoRelativo(l.criado_em, agora),
     quandoAbsoluto: quandoAbsoluto(l.criado_em),
+    criadoEm: l.criado_em,
+    editado: !!l.editado_em,
     meu: l.eh_meu,
     respostas: l.respostas ?? 0,
     reacoes: reacoes.get(l.id),

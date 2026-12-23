@@ -63,6 +63,7 @@ fun TelaPost(post: PostFeed, feed: FeedViewModel, modelo: PostViewModel, imagens
     val (acoes, janelas) = rememberAcoesDoPost(feed, aoAbrir = {}, aoExcluido = aoVoltar, aoAbrirEvento = aoAbrirEvento)
     var comentarioParaExcluir by remember { mutableStateOf<ComentarioApp?>(null) }
     var comentarioParaDenunciar by remember { mutableStateOf<ComentarioApp?>(null) }
+    var comentarioParaEditar by remember { mutableStateOf<ComentarioApp?>(null) }
     var texto by rememberSaveable { mutableStateOf("") }
     var respondendo by remember { mutableStateOf<ComentarioApp?>(null) }
     var figurinha by remember { mutableStateOf<br.com.jrlemedev.estagram.rede.FigurinhaApp?>(null) }
@@ -93,7 +94,7 @@ fun TelaPost(post: PostFeed, feed: FeedViewModel, modelo: PostViewModel, imagens
                 estado.comentarios.forEach { cm ->
                     item(key = cm.id) {
                         LinhaComentario(
-                            cm, agora, aoExcluir = { comentarioParaExcluir = cm }, aoDenunciar = { comentarioParaDenunciar = cm },
+                            cm, agora, aoExcluir = { comentarioParaExcluir = cm }, aoDenunciar = { comentarioParaDenunciar = cm }, aoEditar = { comentarioParaEditar = cm },
                             aoResponder = { respondendo = cm },
                             aoAlternarReacao = { modelo.alternarReacaoComentario(cm.id, cm.resumo.minha) },
                             aoEscolherReacao = { modelo.reagirComentario(cm.id, it, cm.resumo.minha) },
@@ -108,7 +109,7 @@ fun TelaPost(post: PostFeed, feed: FeedViewModel, modelo: PostViewModel, imagens
                         items(estado.respostas[cm.id].orEmpty(), key = { it.id }) { r ->
                             Box(Modifier.padding(start = EstagramSpacing.s5.dp)) {
                                 LinhaComentario(
-                                    r, agora, aoExcluir = { comentarioParaExcluir = r }, aoDenunciar = { comentarioParaDenunciar = r },
+                                    r, agora, aoExcluir = { comentarioParaExcluir = r }, aoDenunciar = { comentarioParaDenunciar = r }, aoEditar = { comentarioParaEditar = r },
                                     aoResponder = { respondendo = r },
                                     aoAlternarReacao = { modelo.alternarReacaoComentario(r.id, r.resumo.minha) },
                                     aoEscolherReacao = { modelo.reagirComentario(r.id, it, r.resumo.minha) },
@@ -159,6 +160,9 @@ fun TelaPost(post: PostFeed, feed: FeedViewModel, modelo: PostViewModel, imagens
             modelo.apagar(cm.id); comentarioParaExcluir = null
         }
     }
+    comentarioParaEditar?.let { cm ->
+        DialogoEditarComentario(cm.texto, { comentarioParaEditar = null }) { novo -> modelo.editar(cm.id, novo) { comentarioParaEditar = null } }
+    }
     comentarioParaDenunciar?.let { cm ->
         DialogoDenunciar("Denunciar este comentário", { comentarioParaDenunciar = null }) { motivo, detalhe ->
             modelo.denunciarComentario(cm.id, motivo, detalhe) { comentarioParaDenunciar = null }
@@ -168,7 +172,7 @@ fun TelaPost(post: PostFeed, feed: FeedViewModel, modelo: PostViewModel, imagens
 
 @Composable
 private fun LinhaComentario(
-    cm: ComentarioApp, agora: Instant, aoExcluir: () -> Unit, aoDenunciar: () -> Unit,
+    cm: ComentarioApp, agora: Instant, aoExcluir: () -> Unit, aoDenunciar: () -> Unit, aoEditar: () -> Unit,
     aoResponder: () -> Unit, aoAlternarReacao: () -> Unit, aoEscolherReacao: (br.com.jrlemedev.estagram.rede.Reacao) -> Unit,
     respostasRotulo: String?, aoAlternarRespostas: () -> Unit, imagens: CarregadorImagens,
 ) {
@@ -180,7 +184,7 @@ private fun LinhaComentario(
         AvatarIniciais(cm.autorNome, 32.dp, cm.autorId)
         Spacer(Modifier.width(EstagramSpacing.s3.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s1.dp)) {
-            Text("@${cm.autorUsuario} · ${Tempo.relativo(cm.criadoEm, agora)}", style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
+            Text("@${cm.autorUsuario} · ${Tempo.relativo(cm.criadoEm, agora)}${if (cm.editadoEm != null) " · editado" else ""}", style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
             // Texto de comentário é sempre texto puro.
             if (cm.texto.isNotEmpty()) TextoComMencoes(cm.texto, c.textPrimary, MaterialTheme.typography.bodyMedium)
             if (cm.figurinhaId != null) {
@@ -191,6 +195,10 @@ private fun LinhaComentario(
                 BotaoReacao(resumo = cm.resumo, aoAlternar = aoAlternarReacao, aoEscolher = aoEscolherReacao, alvo = "comentario" to cm.id)
                 TextButton(onClick = aoResponder, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp)) { Text("Responder") }
                 if (cm.ehMeu) {
+                    // Só esconde o botão depois da janela; quem garante o prazo é o banco.
+                    if (podeEditar(cm.criadoEm, agora)) {
+                        TextButton(onClick = aoEditar, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp)) { Text("Editar") }
+                    }
                     TextButton(onClick = aoExcluir, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp)) { Text("Excluir", color = c.statusError) }
                 } else {
                     TextButton(onClick = aoDenunciar, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp)) { Text("Denunciar", color = c.textSecondary) }
@@ -257,4 +265,26 @@ private fun CaixaComentar(
             ) { aoEnviar() }
         }
     }
+}
+
+/** Editar o texto de um comentário meu (até 500 caracteres, nos primeiros 30 minutos). */
+@Composable
+private fun DialogoEditarComentario(textoAtual: String, aoFechar: () -> Unit, aoSalvar: (String) -> Unit) {
+    var texto by rememberSaveable { mutableStateOf(textoAtual) }
+    val pontos = Validacao.pontos(texto)
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = aoFechar,
+        title = { Text("Editar comentário") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp)) {
+                Text("Você pode editar até 30 minutos depois de comentar.", style = MaterialTheme.typography.bodySmall, color = LocalCores.current.textSecondary)
+                OutlinedTextField(
+                    value = texto, onValueChange = { texto = it.take(600) }, modifier = Modifier.fillMaxWidth(), minLines = 3, maxLines = 8,
+                    isError = pontos > 500, label = { Text("Texto") }, supportingText = { Text("$pontos/500") },
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = { aoSalvar(texto) }, enabled = pontos <= 500, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp)) { Text("Salvar") } },
+        dismissButton = { TextButton(onClick = aoFechar, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp)) { Text("Cancelar") } },
+    )
 }

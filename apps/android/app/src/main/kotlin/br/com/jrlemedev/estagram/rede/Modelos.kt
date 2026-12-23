@@ -163,6 +163,8 @@ data class ComentarioApp(
     @SerialName("figurinha_path") val figurinhaPath: String? = null,
     @SerialName("figurinha_animada") val figurinhaAnimada: Boolean? = null,
     @SerialName("figurinha_som_path") val figurinhaSomPath: String? = null,
+    /** Quando o texto foi alterado depois de publicado (nulo = nunca). */
+    @SerialName("editado_em") val editadoEm: String? = null,
 ) {
     val resumo: ResumoReacoes get() = ResumoReacoes(reacoes, minhaReacao)
 }
@@ -220,6 +222,8 @@ interface FontePosts {
     suspend fun responder(id: String, postId: String, texto: String, respostaA: String) { throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA) }
     suspend fun respostas(comentarioId: String, cursor: CursorFeed?, tamanho: Int = TAMANHO_PAGINA_FEED): PaginaComentarios = PaginaComentarios(emptyList(), null)
     suspend fun removerComentario(id: String)
+    /** Só o autor, nos primeiros 30 minutos (o banco decide). */
+    suspend fun editarComentario(id: String, texto: String) { throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA) }
     suspend fun editarPost(id: String, texto: String)
     suspend fun removerPost(id: String)
     suspend fun denunciar(tipo: String, alvo: String, motivo: MotivoDenuncia, detalhe: String?)

@@ -58,6 +58,33 @@ export async function enviarComentario(id: unknown, postId: unknown, texto: unkn
   return { ok: false, motivo: "indisponivel" };
 }
 
+export type ResultadoEditar =
+  | { ok: true; texto: string; mencionados?: string[] }
+  | { ok: false; motivo: "vazio" | "invalido" | "limite" | "expirou" | "sumiu" | "mencoesExcesso" | "limiteMencoes" | "indisponivel" };
+
+// Só o autor edita, nos primeiros 30 minutos: quem decide é o banco (`editar_comentario`); aqui só validamos o formato.
+export async function editarComentario(id: unknown, texto: unknown): Promise<ResultadoEditar> {
+  if (!ehUuid(id) || typeof texto !== "string" || texto.length > 4000) return { ok: false, motivo: "invalido" };
+  const supabase = await criarClienteServidor();
+  const { error } = await supabase.rpc("editar_comentario", { p_id: id, p_texto: texto });
+  if (error) {
+    const m = error.message;
+    if (m.includes("comentario_vazio")) return { ok: false, motivo: "vazio" };
+    if (m.includes("texto_invalido")) return { ok: false, motivo: "invalido" };
+    if (m.includes("limite_comentarios")) return { ok: false, motivo: "limite" };
+    if (m.includes("janela_expirada")) return { ok: false, motivo: "expirou" };
+    if (m.includes("comentario_nao_encontrado")) return { ok: false, motivo: "sumiu" };
+    if (m.includes("mencoes_excesso")) return { ok: false, motivo: "mencoesExcesso" };
+    if (m.includes("limite_mencoes")) return { ok: false, motivo: "limiteMencoes" };
+    return { ok: false, motivo: "indisponivel" };
+  }
+  // O texto gravado (já normalizado pelo banco) e quem ficou marcado: o cliente desenha o resultado sem recarregar.
+  const { data } = await supabase.from("comentario").select("texto").eq("id", id).maybeSingle();
+  const gravado = typeof data?.texto === "string" ? data.texto : texto.replace(/\r\n?/g, "\n").trim();
+  const mencionados = (await mencoesDosComentarios(supabase, [id])).get(id);
+  return { ok: true, texto: gravado, mencionados };
+}
+
 export async function excluirComentario(id: unknown): Promise<{ ok: boolean }> {
   if (!ehUuid(id)) return { ok: false };
   const supabase = await criarClienteServidor();

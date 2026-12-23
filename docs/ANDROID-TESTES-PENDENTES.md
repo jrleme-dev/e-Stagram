@@ -186,3 +186,9 @@ Abra pelo avatar no topo > "Configurações" ou pela aba Perfil > "Configuraçõ
 - [ ] Tela de entrada: campo "E-mail ou @usuário"; entrar com `@usuario` (com e sem @) e com e-mail; senha errada mostra "E-mail, usuário ou senha incorretos."
 - [ ] Tela de entrada: o botão sol/lua no canto responde ao toque (claro/escuro).
 - [ ] Só depois de a migration 58 estar aplicada na produção.
+
+## Ticket 60 (editar comentário e resposta na hora; ainda não instalado em aparelho)
+- [ ] Em um comentário meu recente aparece "Editar"; salvar mostra o texto novo e "· editado" ao lado do horário; depois de 30 minutos o botão some.
+- [ ] Responder a um comentário que tem respostas ainda fechadas mostra todas as respostas (a nova junto), sem puxar para atualizar.
+- [ ] Texto vazio ou com mais de 500 caracteres no diálogo de edição é recusado.
+- [ ] Só depois de a migration 60 (`comentario_editar`) estar aplicada na produção.
