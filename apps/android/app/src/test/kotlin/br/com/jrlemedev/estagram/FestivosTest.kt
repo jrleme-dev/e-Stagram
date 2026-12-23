@@ -160,6 +160,26 @@ class FestivosTest {
         assertNull(c.festivoDoDia)   // logado e natal desligado pelo admin
     }
 
+    @Test fun `controle - depois de desligar ou criar data o tema muda na hora e a decoracao reabre`() = runBlocking {
+        val c = ControleFestivo(ArmazemFalso(), { d("2026-12-23") }, { 100_000_000L })
+        c.entrou("admin")
+        val fonte = FonteFalsa()
+        c.atualizar(fonte); assertEquals("natal", c.festivo?.paletaId)
+        val abertura = c.abertura
+        // Admin desliga o Natal: some o tema e a decoração reabre.
+        fonte.json = """{"desligadas":["natal:2026"],"extras":[]}"""
+        c.atualizar(fonte); assertNull(c.festivo); assertTrue(c.abertura > abertura)
+        // Admin cria uma data extra para hoje: o tema novo aparece, sem reiniciar.
+        fonte.json = """{"desligadas":["natal:2026"],"extras":[{"id":"$ID","nome":"Festa","saudacao":null,"paleta":"junina","inicio":"2026-12-23","fim":"2026-12-24"}]}"""
+        val aberturaSemTema = c.abertura
+        c.atualizar(fonte); assertEquals("junina", c.festivo?.paletaId); assertTrue(c.abertura > aberturaSemTema)
+        // Releitura sem mudança não reabre a decoração.
+        val estavel = c.abertura
+        c.atualizar(fonte); assertEquals(estavel, c.abertura)
+        // Preferência do aparelho continua mandando: desligada, nada aparece; religada, volta o tema novo.
+        c.alterarAtivo(false); assertNull(c.festivo); c.alterarAtivo(true); assertEquals("junina", c.festivo?.paletaId)
+    }
+
     @Test fun `animacao da arte e limitada e termina no quadro final`() {
         for (t in listOf(0f, 100f, 1000f, 2100f, 4200f, 9000f)) {
             val y = deslocamentoFlutuar(t, 52); assertTrue("y=$y", y in -5f..0f)

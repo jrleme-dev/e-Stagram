@@ -93,7 +93,10 @@ class ControleFestivo(private val armazem: ArmazemFestivo, private val hoje: () 
     suspend fun atualizar(fonte: FonteFestivos) {
         val bruto = try { fonte.excecoesFestivas() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { return }
         val lidas = CalendarioFestivo.lerExcecoes(bruto)
+        val antes = festivoDoDia?.chave
         excecoes = lidas
+        // O tema do dia mudou (data desligada, extra criada ou removida): reabre a decoração, como numa troca de dia.
+        if (festivoDoDia?.chave != antes) novaAbertura()
         armazem.gravar(CHAVE_EXCECOES, bruto.take(20_000))
         armazem.gravar(CHAVE_QUANDO, agoraMs().toString())
     }

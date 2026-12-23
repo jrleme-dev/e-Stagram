@@ -40,9 +40,19 @@ export const salvarEfeitos = (ligado: boolean) => gravar(CHAVE_EFEITOS_FESTIVO, 
 export const lerRemoverAnimacoes = () => lerChave(CHAVE_REMOVER_ANIMACOES, null) === "1";
 export const salvarRemoverAnimacoes = (ligado: boolean) => gravar(CHAVE_REMOVER_ANIMACOES, ligado ? "1" : null);
 
-/** Aplica no <html> o estado visual: data-festivo (tema), data-efeitos (decoração; "2" = etapas 1 e 2) e data-quieto. */
+// "Ver agora" (Administração > Temas): paleta só deste navegador, sem gravar nada. Vive aqui para o provedor do tema (que reaplica
+// a cada minuto, ao voltar à aba e a cada mudança de preferência) respeitar a prévia em vez de apagá-la.
+let previaPaleta: string | null = null;
+export const lerPrevia = () => previaPaleta;
+export function definirPrevia(paleta: string | null) {
+  previaPaleta = paleta;
+  ouvintes.forEach((cb) => cb());
+  window.dispatchEvent(new Event(EVENTO_FESTIVO));
+}
+
+/** Aplica no <html> o estado visual: data-festivo (tema), data-efeitos (decoração; "2" = etapas 1 e 2) e data-quieto. A prévia vale mesmo com o tema desligado no aparelho. */
 export function aplicarAtributosVisuais(paleta: string | null, raiz: HTMLElement = document.documentElement) {
-  const a = atributosVisuais({ paleta, temaLigado: lerAtivo(), efeitosLigados: lerEfeitos(), quieto: lerRemoverAnimacoes() });
+  const a = atributosVisuais({ paleta: previaPaleta ?? paleta, temaLigado: previaPaleta !== null || lerAtivo(), efeitosLigados: lerEfeitos(), quieto: lerRemoverAnimacoes() });
   if (a.festivo) raiz.dataset.festivo = a.festivo; else delete raiz.dataset.festivo;
   if (a.efeitos) raiz.dataset.efeitos = a.efeitos; else delete raiz.dataset.efeitos;
   if (a.quieto) raiz.dataset.quieto = ""; else delete raiz.dataset.quieto;

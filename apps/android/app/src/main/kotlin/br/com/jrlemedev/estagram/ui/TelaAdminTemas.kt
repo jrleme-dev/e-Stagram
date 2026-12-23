@@ -82,7 +82,8 @@ fun SecaoTemas() {
     fun executar(sucesso: String, aoOk: () -> Unit = {}, acao: suspend () -> Unit) {
         ocupado = true; msg = null
         escopo.launch {
-            try { acao(); msg = true to sucesso; aoOk(); versao++ }
+            // Depois de gravar, o próprio app relê as exceções na hora: o tema muda agora, sem esperar a releitura de 6 horas.
+            try { acao(); msg = true to sucesso; aoOk(); versao++; controle?.atualizar(fonte) }
             catch (e: CancellationException) { throw e }
             catch (e: IllegalArgumentException) { msg = false to "Dados inválidos." }
             catch (e: Exception) { msg = false to (if (e is ErroApi) Mensagens.deFestivo(e) else Mensagens.GENERICO) }

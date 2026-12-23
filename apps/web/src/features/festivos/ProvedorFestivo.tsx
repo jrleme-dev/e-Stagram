@@ -19,6 +19,10 @@ const RELER_EXCECOES_MS = 5 * 60_000;
 /** `hojeFixo` só existe para as rotas de prévia (simular uma data); a área real nunca o passa. */
 export function ProvedorFestivo({ uid, excecoes, children, hojeFixo }: { uid: string; excecoes: Excecoes; children: ReactNode; hojeFixo?: string }) {
   const [ex, setEx] = useState<Excecoes>(excecoes);
+  // O servidor reenvia as exceções depois de uma ação da Administração (router.refresh): vale na hora, sem esperar a releitura de 5 minutos.
+  const assinatura = JSON.stringify(excecoes);
+  const [vista, setVista] = useState(assinatura);
+  if (assinatura !== vista) { setVista(assinatura); setEx(excecoes); }
   const [festivo, setFestivo] = useState<FestivoDoDia | null>(() => festivoDoDia(hojeFixo ?? hojeBrasilia(), excecoes));
 
   useEffect(() => {

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Button, Input, Select } from "@/components/ui";
 import type { FestivoExtra } from "@/lib/festivos";
 import { criarDataExtra, desligarDataPadrao, removerDataExtra, type ResultadoTema } from "./admin-acoes";
+import { definirPrevia } from "./preferencia";
 import s from "@/features/organizadores/organizadores.module.css";
 
 export type LinhaPadrao = { id: string; nome: string; emoji: string; inicio: string; fim: string; ano: number; desligada: boolean };
@@ -16,10 +17,8 @@ const fmt = (iso: string) => iso.split("-").reverse().join("/");
 function usePrevia() {
   const [ativa, setAtiva] = useState<string | null>(null);
   useEffect(() => {
-    const raiz = document.documentElement;
-    const antes = raiz.dataset.festivo;
-    if (ativa) raiz.dataset.festivo = ativa;
-    return () => { if (antes === undefined) delete raiz.dataset.festivo; else raiz.dataset.festivo = antes; };
+    definirPrevia(ativa);
+    return () => definirPrevia(null);
   }, [ativa]);
   return [ativa, setAtiva] as const;
 }
