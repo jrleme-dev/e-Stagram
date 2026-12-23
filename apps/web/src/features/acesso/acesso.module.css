@@ -121,7 +121,8 @@
 
 .authLado { position: relative; display: flex; align-items: center; justify-content: center; padding: 60px 47px 43px; min-width: 0; }
 .authConteudo { width: min(100%, 400px); display: grid; gap: 0; animation: authConteudo 0.5s 0.18s both; }
-.authTema { position: absolute; top: 24px; right: 25px; }
+/* z-index: o conteúdo ao lado (animado, logo abaixo na ordem do HTML) formava uma camada por cima do botão e "roubava" o clique, principalmente no celular. */
+.authTema { position: absolute; top: 24px; right: 25px; z-index: 5; }
 .authMarcaMobile { display: none; }
 .tituloAuth { font-size: 34px; line-height: 1.16; letter-spacing: -1.1px; margin: 0 0 11px; font-weight: 740; color: var(--text-primary); }
 .introAuth { font-size: var(--text-body-sm-size); line-height: 1.6; color: var(--text-secondary); margin: 0 0 31px; max-width: 350px; }
