@@ -53,6 +53,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import br.com.jrlemedev.estagram.BuildConfig
 import br.com.jrlemedev.estagram.admin.RotulosAdmin
+import br.com.jrlemedev.estagram.agenda.LogicaPermissoes
+import br.com.jrlemedev.estagram.agenda.Permissao
+import br.com.jrlemedev.estagram.agenda.PessoaComPermissoes
 import br.com.jrlemedev.estagram.admin.ValidacaoAdmin
 import br.com.jrlemedev.estagram.admin.deAdmin
 import br.com.jrlemedev.estagram.configuracoes.ValidacaoPerfil
@@ -646,7 +649,7 @@ private fun SecaoManutencao(fonte: FonteAdmin) {
     }
 }
 
-// --- Organizadores de eventos (quem pode criar eventos; só administrador com 2FA, conferido pelo banco e registrado na auditoria) ---
+// --- Organizadores (quem pode criar eventos e quem pode publicar a Agenda; só administrador com 2FA, conferido pelo banco e registrado na auditoria) ---
 
 @Composable
 private fun SecaoOrganizadores() {
@@ -655,52 +658,101 @@ private fun SecaoOrganizadores() {
     val escopo = rememberCoroutineScope()
     var versao by remember { mutableIntStateOf(0) }
     var usuario by rememberSaveable { mutableStateOf("") }
+    var comEventos by rememberSaveable { mutableStateOf(true) }
+    var comAgenda by rememberSaveable { mutableStateOf(false) }
     var erro by remember { mutableStateOf<String?>(null) }
     var ocupado by remember { mutableStateOf(false) }
-    var revogar by remember { mutableStateOf<br.com.jrlemedev.estagram.rede.OrganizadorApp?>(null) }
+    var revogar by remember { mutableStateOf<Pair<PessoaComPermissoes, Permissao>?>(null) }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s3.dp)) {
-        Text("Quem é organizador pode criar, editar e cancelar eventos. Administradores já podem.", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
-        Row(horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(
-                value = usuario, onValueChange = { usuario = it.trim().removePrefix("@").lowercase().take(30) }, enabled = !ocupado, singleLine = true,
-                label = { Text("@usuário do membro") }, modifier = Modifier.weight(1f),
-            )
-            Button(
-                enabled = !ocupado && ValidacaoAdmin.usuarioReservadoOk(usuario) && usuario.isNotEmpty(),
-                onClick = {
-                    ocupado = true; erro = null
-                    escopo.launch {
-                        try { fonte.concederOrganizador(usuario); usuario = ""; versao++ }
-                        catch (e: CancellationException) { throw e }
-                        catch (e: IllegalArgumentException) { erro = "Digite um @usuário válido." }
-                        catch (e: Exception) { erro = if (e is ErroApi) Mensagens.deEvento(e) else Mensagens.GENERICO }
-                        ocupado = false
-                    }
-                },
-                modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp),
-            ) { Text("Conceder") }
+        Text(
+            "Quem tem permissão pode criar eventos da empresa e/ou publicar a Agenda diária. Administradores já podem as duas coisas.",
+            color = c.textSecondary, style = MaterialTheme.typography.bodySmall,
+        )
+        OutlinedTextField(
+            value = usuario, onValueChange = { usuario = it.trim().removePrefix("@").lowercase().take(30) }, enabled = !ocupado, singleLine = true,
+            label = { Text("@usuário do membro") }, modifier = Modifier.fillMaxWidth(),
+        )
+        Column(Modifier.selectableGroup()) {
+            LinhaPermissao("Criar eventos da empresa", comEventos, !ocupado) { comEventos = it }
+            LinhaPermissao("Publicar a Agenda diária", comAgenda, !ocupado) { comAgenda = it }
         }
+        Button(
+            enabled = !ocupado && usuario.isNotEmpty() && ValidacaoAdmin.usuarioReservadoOk(usuario) && (comEventos || comAgenda),
+            onClick = {
+                ocupado = true; erro = null
+                val u = usuario
+                val pedidas = listOfNotNull(Permissao.EVENTOS.takeIf { comEventos }, Permissao.AGENDA.takeIf { comAgenda })
+                escopo.launch {
+                    var concedeu = 0
+                    var falhou: String? = null
+                    for (p in pedidas) {
+                        try {
+                            if (p == Permissao.EVENTOS) fonte.concederOrganizador(u) else fonte.concederEditorAgenda(u)
+                            concedeu++
+                        }
+                        catch (e: CancellationException) { throw e }
+                        catch (e: IllegalArgumentException) { falhou = "Digite um @usuário válido."; break }
+                        catch (e: Exception) { falhou = if (e is ErroApi) Mensagens.deEvento(e) else Mensagens.GENERICO; break }
+                    }
+                    if (falhou == null) usuario = ""
+                    erro = falhou?.let { if (concedeu > 0) "$it Uma das permissões foi concedida; confira a lista." else it }
+                    if (concedeu > 0) versao++
+                    ocupado = false
+                }
+            },
+            modifier = Modifier.fillMaxWidth().heightIn(min = EstagramBrand.targetDp.dp),
+        ) { Text("Conceder") }
         erro?.let { Text(it, color = c.statusError) }
-        Carregar(versao, { fonte.listarOrganizadores() }) { lista, _ ->
-            if (lista.isEmpty()) Text("Nenhum organizador ainda.", color = c.textSecondary)
+        Carregar(versao, { LogicaPermissoes.juntar(fonte.listarOrganizadores(), fonte.listarEditoresAgenda()) }) { lista, _ ->
+            if (lista.isEmpty()) Text("Ninguém além dos administradores.", color = c.textSecondary)
             LazyColumn(verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp)) {
-                items(lista, key = { it.perfilId }) { o ->
+                items(lista, key = { it.perfilId }) { pessoa ->
                     Cartao {
-                        Text(o.nome, fontWeight = FontWeight.SemiBold, color = c.textPrimary)
-                        Meta("@${o.usuario}" + (o.concedidoEm?.let { " · desde ${quando(it)}" } ?: ""))
-                        OutlinedButton(onClick = { revogar = o }, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp)) { Text("Revogar") }
+                        Text(pessoa.nome, fontWeight = FontWeight.SemiBold, color = c.textPrimary)
+                        Meta("@${pessoa.usuario}")
+                        for (p in Permissao.entries) {
+                            if (!pessoa.desde.containsKey(p)) continue
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp)) {
+                                Text(
+                                    p.rotulo + (pessoa.desde[p]?.let { " · desde ${quando(it)}" } ?: ""),
+                                    color = c.textPrimary, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f),
+                                )
+                                OutlinedButton(
+                                    onClick = { revogar = pessoa to p },
+                                    modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp).semantics { contentDescription = "Revogar ${p.rotulo} de @${pessoa.usuario}" },
+                                ) { Text("Revogar") }
+                            }
+                        }
                     }
                 }
             }
         }
     }
-    revogar?.let { o ->
-        DialogoConfirmar("Revogar o acesso de @${o.usuario}?", "A pessoa deixa de poder criar eventos. Os eventos que ela criou continuam.", "Revogar", { revogar = null }) {
+    revogar?.let { (pessoa, p) ->
+        val efeito = if (p == Permissao.EVENTOS) "A pessoa deixa de poder criar eventos. Os eventos que ela criou continuam."
+        else "A pessoa deixa de poder publicar a Agenda. As edições que ela publicou continuam."
+        DialogoConfirmar("Revogar \"${p.rotulo}\" de @${pessoa.usuario}?", efeito, "Revogar", { revogar = null }) {
             revogar = null
             escopo.launch {
-                try { fonte.revogarOrganizador(o.perfilId); versao++ }
+                try {
+                    if (p == Permissao.EVENTOS) fonte.revogarOrganizador(pessoa.perfilId) else fonte.revogarEditorAgenda(pessoa.perfilId)
+                    versao++
+                }
                 catch (e: CancellationException) { throw e } catch (e: Exception) { erro = if (e is ErroApi) Mensagens.deEvento(e) else Mensagens.GENERICO }
             }
         }
+    }
+}
+
+@Composable
+private fun LinhaPermissao(rotulo: String, marcada: Boolean, habilitada: Boolean, aoMudar: (Boolean) -> Unit) {
+    val c = LocalCores.current
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = EstagramBrand.targetDp.dp)
+            .toggleable(value = marcada, enabled = habilitada, role = Role.Checkbox, onValueChange = aoMudar),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(checked = marcada, onCheckedChange = null, enabled = habilitada)
+        Text(rotulo, color = c.textPrimary, modifier = Modifier.padding(start = EstagramSpacing.s2.dp))
     }
 }

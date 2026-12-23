@@ -3,6 +3,7 @@ import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { mencoesDosPosts } from "@/features/mencoes/dados";
 import { enquetesDosPosts } from "@/features/enquetes/dados";
 import { reacoesDe } from "@/features/interacoes/reacoes-dados";
+import { parseAvisoAgenda } from "@/features/agenda/aviso";
 import { parseEventoNoFeed } from "@/features/eventos/tipos";
 import { codificarCursor, type Cursor } from "./cursor";
 import { quandoAbsoluto, quandoRelativo } from "./tempo";
@@ -32,6 +33,7 @@ type LinhaFeed = {
   comentarios: number;
   eu_curti: boolean;
   evento?: unknown;
+  agenda?: unknown;
 };
 
 // Busca uma página do feed. A RLS e a função do banco decidem o que a pessoa pode ver; aqui só montamos a tela.
@@ -85,6 +87,7 @@ export async function buscarPagina(consulta: Consulta): Promise<PaginaFeed> {
     enquete: enquetesPorPost.get(l.id),
     podeEditar: l.eh_meu && agora.getTime() - new Date(l.criado_em).getTime() < JANELA_EDICAO_MS,
     evento: parseEventoNoFeed(l.evento) ?? undefined,
+    agenda: parseAvisoAgenda(l.agenda) ?? undefined,
   }));
 
   const ultimo = pagina[pagina.length - 1];

@@ -1,0 +1,26 @@
+/* Administração > Organizadores (ticket 52). Só tokens semânticos; nada de cor literal. */
+.pagina { display: grid; gap: var(--space-5); min-width: 0; }
+.painel { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 16px; padding: 18px; min-width: 0; }
+.painel h2 { margin: 0 0 var(--space-3); font-size: 17px; font-weight: 720; letter-spacing: -0.3px; }
+.campos { display: grid; gap: var(--space-4); }
+.marcas { margin: 0; padding: 0; border: 0; display: grid; gap: var(--space-2); }
+.marcas legend { padding: 0; margin-bottom: var(--space-2); font-size: var(--text-body-sm-size); font-weight: 650; color: var(--text-primary); }
+.marca { display: flex; align-items: flex-start; gap: var(--space-2); color: var(--text-secondary); font-size: var(--text-body-sm-size); line-height: var(--text-body-sm-line); min-height: var(--target-size); }
+.marca input { width: 20px; height: 20px; margin-top: 2px; flex: none; accent-color: var(--action-primary); }
+.marca span strong { color: var(--text-primary); }
+.ok { margin: 0; color: var(--status-success); font-size: var(--text-caption-size); }
+.erro { margin: 0; color: var(--status-error); font-size: var(--text-caption-size); }
+.vazio { margin: 0; color: var(--text-secondary); font-size: var(--text-body-sm-size); }
+.lista { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-2); }
+.pessoa { display: grid; gap: var(--space-2); padding: 12px; border: 1px solid var(--border-subtle); border-radius: 12px; }
+.pessoa > span { min-width: 0; overflow-wrap: anywhere; }
+.pessoa small { display: block; color: var(--text-muted); font-size: 12px; }
+.permissoes { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.permissao { display: inline-flex; align-items: center; gap: var(--space-2); padding: 4px 4px 4px var(--space-3); border: 1px solid var(--border-control); border-radius: 999px; font-size: 13px; color: var(--text-primary); }
+.permissao button {
+  min-height: 32px; padding: 0 var(--space-3); border: 0; border-radius: 999px; background: transparent; cursor: pointer;
+  font: inherit; font-size: 13px; font-weight: 650; color: var(--status-error);
+}
+.permissao button:hover { background: color-mix(in srgb, var(--status-error) 10%, var(--bg-surface)); }
+.permissao button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.permissao button:disabled { opacity: 0.55; cursor: default; }

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Avatar, Card, IconComment } from "@/components/ui";
+import { CartaoAvisoAgenda } from "@/features/agenda/CartaoAvisoAgenda";
 import { CartaoEventoFeed } from "@/features/eventos/CartaoEventoFeed";
 import { EnqueteCard } from "@/features/enquetes/EnqueteCard";
 import { TextoComMencoes } from "@/features/mencoes/TextoComMencoes";
@@ -16,13 +17,15 @@ export function PostCard({ post, detalhe = false }: { post: PostView; detalhe?: 
   // Posts reais têm id de autor; os da prévia (dados fictícios) não viram link.
   const real = autor.id !== undefined;
   const comInteracoes = post.curtidas !== undefined && post.comentarios !== undefined;
-  // Evento ativo no feed ganha destaque animado (borda em degradê girando + brilho); cancelado e detalhe ficam sem.
-  const destaque = !detalhe && post.evento?.estado === "ativo";
+  // Evento ativo e aviso da Agenda no feed ganham destaque animado (borda em degradê girando + brilho); cancelado e detalhe ficam sem.
+  // Os dois são posts do sistema: sem avatar, nome nem menu do autor.
+  const doSistema = Boolean(post.evento || post.agenda);
+  const destaque = !detalhe && (post.evento?.estado === "ativo" || post.agenda !== undefined);
   const conteudo = (
     <Card className={destaque ? s.postEvento : undefined}>
-      <article aria-label={post.evento ? `Evento: ${post.evento.titulo}` : `Publicação de @${autor.usuario}`} className={s.post}>
+      <article aria-label={post.evento ? `Evento: ${post.evento.titulo}` : post.agenda ? "Aviso da Agenda" : `Publicação de @${autor.usuario}`} className={s.post}>
         {/* O anúncio de evento é do evento, não de quem o cadastrou: sem avatar, nome nem menu do autor. */}
-        {post.evento ? null : <header className={s.postHead}>
+        {doSistema ? null : <header className={s.postHead}>
           <Avatar nome={autor.nome} size={46} usuario={real ? autor.usuario : undefined} perfilId={real ? autor.id : undefined} />
           <div className={s.postWho}>
             {/* Nome, @usuario e tempo na mesma linha (como na prancha); o menu de três pontos fica à direita. */}
@@ -53,6 +56,8 @@ export function PostCard({ post, detalhe = false }: { post: PostView; detalhe?: 
         {/* Texto do usuário é sempre renderizado como texto (React escapa); nunca como HTML. */}
         {post.evento ? (
           <CartaoEventoFeed evento={post.evento} capa={post.midias[0]} plano />
+        ) : post.agenda ? (
+          <CartaoAvisoAgenda aviso={post.agenda} />
         ) : (
           <>
             {post.texto ? <p className={s.postBody}><TextoComMencoes texto={post.texto} mencionados={post.mencionados} /></p> : null}

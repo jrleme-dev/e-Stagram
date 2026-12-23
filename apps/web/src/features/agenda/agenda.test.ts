@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { dadosDeEstado, estadoDeEdicao, estadoVazio, pendencias, quizVazio, itemVazio, blocoVazio } from "./rascunho.ts";
+import { parseAvisoAgenda } from "./aviso.ts";
 import { edicaoPadrao, hojeEmBrasilia, linkValido, parseEdicao, somarDias, textoLimpo, type ResumoEdicao } from "./tipos.ts";
 
 const ID = "0b7d8f64-3c2a-4a0e-9d55-1f2d3c4b5a69";
@@ -89,4 +90,14 @@ test("ida e volta: estadoDeEdicao reproduz a edição", () => {
   assert.equal(d.itens[0].destaque, true);
   assert.equal(d.quiz?.correta, 1);
   assert.equal(d.blocos[0].tipo, "paragrafo");
+});
+
+test("aviso da Agenda no feed: só forma conhecida, texto simples e id válido", () => {
+  const ok = { id: ID, tipo: "diaria", data: "2026-12-23", titulo: "Agenda Diária" };
+  assert.deepEqual(parseAvisoAgenda(ok), ok);
+  assert.deepEqual(parseAvisoAgenda({ ...ok, tipo: "especial", titulo: "PL 8085/2026", extra: "<script>" }), { id: ID, tipo: "especial", data: "2026-12-23", titulo: "PL 8085/2026" });
+  for (const ruim of [
+    null, undefined, "x", [], {}, { ...ok, id: "nao-uuid" }, { ...ok, tipo: "outra" }, { ...ok, data: "23/12/2026" }, { ...ok, data: "2026-13-45" },
+    { ...ok, titulo: "" }, { ...ok, titulo: "a\nb" }, { ...ok, titulo: "a\u202Eb" }, { ...ok, titulo: "x".repeat(161) },
+  ]) assert.equal(parseAvisoAgenda(ruim), null, JSON.stringify(ruim));
 });

@@ -10,7 +10,7 @@ import s from "./acesso.module.css";
 export function FormVerificarMfa({ proxima }: { proxima?: string }) {
   const [estado, acao, pendente] = useActionState<EstadoForm, FormData>(verificarMfa, {});
   return (
-    <form action={acao} className={s.form}>
+    <form action={acao} className={`${s.form} ${s.formMfa}`}>
       <input type="hidden" name="proxima" value={proxima ?? ""} />
       <CampoCodigo />
       {estado.erro ? <p className={s.erro} role="alert">{estado.erro}</p> : null}
@@ -28,14 +28,14 @@ export function FormConfigurarMfa({ proxima = "/" }: { proxima?: string }) {
 
   if (!estado.fatorId) {
     return (
-      <form action={acao} className={s.form}>
+      <form action={acao} className={`${s.form} ${s.formMfa}`}>
         {estado.erro ? <p className={s.erro} role="alert">{estado.erro}</p> : null}
         <Button type="submit" block loading={pendente}>Começar</Button>
       </form>
     );
   }
   return (
-    <form action={acao} className={s.form}>
+    <form action={acao} className={`${s.form} ${s.formMfa}`}>
       <input type="hidden" name="fatorId" value={estado.fatorId} />
       <input type="hidden" name="proxima" value={proxima} />
       {/* eslint-disable-next-line @next/next/no-img-element */}

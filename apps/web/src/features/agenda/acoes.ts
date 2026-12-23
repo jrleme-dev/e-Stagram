@@ -125,7 +125,7 @@ export async function duplicarEdicao(id: unknown): Promise<ResultadoEditor> {
 
 // --- Administração das permissões (só admin com 2FA) ---
 export async function concederEditor(usuarioBruto: unknown): Promise<{ ok: boolean; motivo?: "invalido" | "nao_encontrado" | "indisponivel" }> {
-  await exigirMembro({ admin: true, proxima: "/admin/agenda" });
+  await exigirMembro({ admin: true, proxima: "/admin/organizadores" });
   const usuario = typeof usuarioBruto === "string" ? normalizarUsuario(usuarioBruto.replace(/^@/, "")) : "";
   if (!usuarioValido(usuario)) return { ok: false, motivo: "invalido" };
   const supabase = await criarClienteServidor();
@@ -133,17 +133,17 @@ export async function concederEditor(usuarioBruto: unknown): Promise<{ ok: boole
   if (!alvo || !ehUuidTexto(alvo.id)) return { ok: false, motivo: "nao_encontrado" };
   const { error } = await supabase.rpc("agenda_conceder_editor", { p_perfil: alvo.id });
   if (error) return { ok: false, motivo: error.message.includes("acao_nao_permitida") ? "nao_encontrado" : "indisponivel" };
-  revalidatePath("/admin/agenda");
+  revalidatePath("/admin/organizadores");
   return { ok: true };
 }
 
 export async function revogarEditor(perfil: unknown): Promise<{ ok: boolean }> {
-  await exigirMembro({ admin: true, proxima: "/admin/agenda" });
+  await exigirMembro({ admin: true, proxima: "/admin/organizadores" });
   if (!ehUuidTexto(perfil)) return { ok: false };
   const supabase = await criarClienteServidor();
   const { error } = await supabase.rpc("agenda_revogar_editor", { p_perfil: perfil });
   if (error) return { ok: false };
-  revalidatePath("/admin/agenda");
+  revalidatePath("/admin/organizadores");
   return { ok: true };
 }
 

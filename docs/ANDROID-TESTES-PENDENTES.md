@@ -137,3 +137,11 @@ Abra pelo avatar no topo > "Configurações" ou pela aba Perfil > "Configuraçõ
 - [ ] Administração > Organizadores: conceder pelo @usuário e revogar.
 - [ ] Lembrete chega como aviso no sino ("Amanhã às 10:00: …") e como push; tocar abre o detalhe do evento.
 - [ ] Membro sem permissão não vê "Novo evento".
+
+## Ticket 52: aviso da Agenda no feed e Organizadores com Agenda (0.6.1, código 18; exige a migration 20261223100000 na produção)
+- [ ] Ao publicar uma Agenda (Diária ou Especial) na web, o feed Geral do app mostra um cartão **sem autor e sem menu**, com a moldura animada, título "Nova Agenda Diária/Especial", a frase com o dia e o botão "Abrir a Agenda".
+- [ ] "Abrir a Agenda" abre o navegador na edição certa (`/agenda/<id>`). Curtir e comentar o aviso funcionam.
+- [ ] No dia seguinte o aviso sai do feed Geral (a edição continua na web).
+- [ ] Administração > Organizadores: conceder pelo @usuário com "Criar eventos", "Agenda diária" ou as duas; a lista mostra uma pessoa por linha com cada permissão e "Revogar" separado; o membro com a permissão passa a ver o que lhe cabe (Novo evento / editar Agenda na web).
+- [ ] Sem nenhuma permissão marcada o botão "Conceder" fica desligado.
+

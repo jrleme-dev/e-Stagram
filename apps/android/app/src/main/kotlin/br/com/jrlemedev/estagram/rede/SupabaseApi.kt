@@ -949,18 +949,36 @@ class SupabaseApi(
             .filter { UUID.matches(it.perfilId) && USUARIO.matches(it.usuario) }
 
     override suspend fun concederOrganizador(usuario: String) {
+        val alvo = perfilIdDoUsuario(usuario)
+        rpc("evento_conceder_organizador", buildJsonObject { put("p_perfil", alvo) })
+    }
+
+    override suspend fun revogarOrganizador(perfilId: String) {
+        rpc("evento_revogar_organizador", buildJsonObject { put("p_perfil", idAdmin(perfilId)) })
+    }
+
+    override suspend fun listarEditoresAgenda(): List<OrganizadorApp> =
+        decodificar(ListSerializer(OrganizadorApp.serializer()), rpc("agenda_listar_editores", buildJsonObject { }))
+            .filter { UUID.matches(it.perfilId) && USUARIO.matches(it.usuario) }
+
+    override suspend fun concederEditorAgenda(usuario: String) {
+        val alvo = perfilIdDoUsuario(usuario)
+        rpc("agenda_conceder_editor", buildJsonObject { put("p_perfil", alvo) })
+    }
+
+    override suspend fun revogarEditorAgenda(perfilId: String) {
+        rpc("agenda_revogar_editor", buildJsonObject { put("p_perfil", idAdmin(perfilId)) })
+    }
+
+    /** Procura o membro pelo @usuário (formato conferido antes); quem decide se pode receber a permissão é o banco. */
+    private suspend fun perfilIdDoUsuario(usuario: String): String {
         val u = usuario.trim().removePrefix("@").lowercase()
         require(USUARIO.matches(u))
         val perfis = autenticado { acesso ->
             requisicao("rest/v1/perfil", "select" to "id,usuario", "usuario" to "eq.$u").bearer(acesso).get().build()
         }
-        val alvo = decodificar(ListSerializer(LinhaPerfilUsuario.serializer()), perfis).firstOrNull { UUID.matches(it.id) }
+        return decodificar(ListSerializer(LinhaPerfilUsuario.serializer()), perfis).firstOrNull { UUID.matches(it.id) }?.id
             ?: throw ErroApi(ErroApi.Tipo.SERVIDOR, "perfil_nao_encontrado")
-        rpc("evento_conceder_organizador", buildJsonObject { put("p_perfil", alvo.id) })
-    }
-
-    override suspend fun revogarOrganizador(perfilId: String) {
-        rpc("evento_revogar_organizador", buildJsonObject { put("p_perfil", idAdmin(perfilId)) })
     }
 
     // --- Publicar ---

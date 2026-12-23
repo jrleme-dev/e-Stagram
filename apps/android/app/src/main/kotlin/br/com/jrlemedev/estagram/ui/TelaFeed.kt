@@ -196,10 +196,12 @@ fun CartaoPost(p: PostFeed, agora: Instant, imagens: CarregadorImagens, acoes: A
     var ampliada by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<Int?>(null) }
     ampliada?.let { ImagemAmpliada(p.imagens, bitmaps, it) { ampliada = null } }
     val ev = p.evento
+    val ag = p.agenda
+    val doSistema = ev != null || ag != null
     Column(
         Modifier.fillMaxWidth()
-            // Evento ativo no feed (não na tela do post): moldura animada. A sombra precisa vir antes do recorte.
-            .destaqueEvento(ativo = ev != null && abrirAoToque && ev.estado == "ativo", forma = forma)
+            // Evento ativo e aviso da Agenda no feed (não na tela do post): moldura animada. A sombra precisa vir antes do recorte.
+            .destaqueEvento(ativo = abrirAoToque && ((ev != null && ev.estado == "ativo") || ag != null), forma = forma)
             .background(c.bgSurface, forma).border(1.dp, c.borderSubtle, forma).clip(forma)
             .then(
                 if (!abrirAoToque) Modifier
@@ -209,8 +211,9 @@ fun CartaoPost(p: PostFeed, agora: Instant, imagens: CarregadorImagens, acoes: A
             .padding(EstagramSpacing.s4.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        // Post de evento: só o evento (sem autor nem menu de post); as reações e os comentários ficam no rodapé abaixo.
+        // Post de evento ou aviso da Agenda: só o conteúdo do sistema (sem autor nem menu de post); as reações e os comentários ficam no rodapé abaixo.
         if (ev != null) CorpoEventoFeed(ev, p.imagens, bitmaps, agora, aoAbrir = { acoes.aoAbrirEvento(ev.id) }, aoLembrar = { acoes.aoLembrarEvento(p) })
+        else if (ag != null) CorpoAvisoAgendaFeed(ag)
         else Row(verticalAlignment = Alignment.Top) {
             AvatarIniciais(p.autorNome, 44.dp, p.autorId)
             Spacer(Modifier.width(EstagramSpacing.s3.dp))
@@ -236,10 +239,10 @@ fun CartaoPost(p: PostFeed, agora: Instant, imagens: CarregadorImagens, acoes: A
             MenuPost(p, agora, acoes)
         }
         // Texto do post é sempre exibido como texto puro (Compose não interpreta HTML nem links).
-        if (ev == null && p.texto.isNotBlank()) TextoComMencoes(p.texto, c.textPrimary, MaterialTheme.typography.bodyLarge)
-        if (ev == null) p.enquete?.let { CartaoEnquete(it, p.ehMeu, agora) { opcao, fim -> acoes.aoVotar(p, opcao, fim) } }
+        if (!doSistema && p.texto.isNotBlank()) TextoComMencoes(p.texto, c.textPrimary, MaterialTheme.typography.bodyLarge)
+        if (!doSistema) p.enquete?.let { CartaoEnquete(it, p.ehMeu, agora) { opcao, fim -> acoes.aoVotar(p, opcao, fim) } }
         var coracao by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
-        if (ev == null) Box {
+        if (!doSistema) Box {
             // Duplo toque na imagem curte (nunca descurte); toque simples amplia.
             GradeImagens(
                 p.imagens, bitmaps, aoAbrirImagem = { ampliada = it },

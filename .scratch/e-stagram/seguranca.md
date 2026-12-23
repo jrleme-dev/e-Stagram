@@ -653,3 +653,19 @@ Verificado (checklist CLAUDE.md):
 8. LGPD: o app não guarda evento nem lembrete no aparelho (só o cartão do feed, que já fica na cópia local do feed); só o total aparece, nunca quem ligou lembrete.
 9. Auditoria: ações administrativas e de organizador já são registradas pelas funções do banco.
 Residuais: (a) trocar a capa deixa o arquivo antigo órfão no Storage até a limpeza de órfãos (igual à web); (b) versões antigas do app mostram o post do evento como texto de reserva e o aviso como texto simples; (c) falta testar push e calendário em aparelho real.
+
+
+## Aviso da Agenda no feed e aba Organizadores, ticket 52 (23/12/2026)
+Escopo: migration `20261223100000_agenda_aviso_feed.sql` (coluna `post.agenda_id`, gatilho, `private.agenda_aviso`, `private.agenda_criar_aviso`, `agenda_publicar`, `feed_posts`, `posts_novos`, `moderar_remover_post`), web (`CartaoAvisoAgenda`, `aviso.ts`, `/admin/organizadores`, 2FA) e Android (`CartaoAvisoAgenda`, `AgendaAvisoTest`, aba Organizadores). **Migration ainda não aplicada na produção.**
+Verificado (checklist CLAUDE.md):
+1. Controle de acesso: o aviso só é visível a membro ativo e só para edição publicada e não expirada; no Geral só enquanto a data não passou. `private.agenda_criar_aviso` sem `execute` para ninguém além do dono (chamada só por `agenda_publicar`); `private.agenda_aviso` só `authenticated`, valida o chamador dentro. Gatilho `post_agenda_protegido` impede mudar texto, autor, remoção e `agenda_id` (inclusive por `editar_post` e `remover_post`). Teste SQL cobre anônimo, membro, suspenso, editor e admin, sem IDOR (id de edição de rascunho ou expirada não vaza). Permissões de organizador e de editor continuam só com admin em aal2; o app e a web não decidem nada.
+2. Sessão: sem mudança.
+3. Entrada/saída: nenhum campo novo digitado pelo usuário no aviso (texto montado no banco a partir de título já validado); web e app mostram só texto puro (`parseAvisoAgenda` valida uuid, tipo, data e título; nada de `dangerouslySetInnerHTML`); o app só monta o endereço com UUID válido e site https (testado contra `../admin`, `?x=1`, `javascript:`, http). Consultas parametrizadas; @usuário do conceder validado antes de ir ao banco.
+4. Mídia: sem mudança.
+5. Abuso: um aviso por edição (índice único em `agenda_id`), criado só na publicação, que já tem limite por editor; `feed_posts` continua paginada e com índice.
+6. Segredos/config: nada novo (sem `NEXT_PUBLIC_*`, sem origem nova na CSP).
+7. Dependências: nenhuma nova.
+8. LGPD: nenhum dado pessoal novo; o aviso não mostra autor; excluir a edição apaga o post, curtidas e comentários (cascata); anonimização não é afetada.
+9. Auditoria: remoção do aviso por admin grava `post_removido_admin` (`via: aviso_agenda`); concessões e revogações seguem `evento_organizador_*` e `agenda_editor_*`.
+Residuais: (a) versões antigas do app mostram o aviso como post comum de texto, com o editor como autor; (b) o aviso não tem "Denunciar" (só o administrador remove, pela moderação); (c) o Android abre a Agenda no navegador até existir a tela do app (49f); (d) o login não é afetado.
+

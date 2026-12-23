@@ -123,4 +123,8 @@ interface FonteEventos {
     suspend fun listarOrganizadores(): List<OrganizadorApp>
     suspend fun concederOrganizador(usuario: String)
     suspend fun revogarOrganizador(perfilId: String)
+    /** Quem pode publicar a Agenda (mesma tela de Organizadores). Só administrador com 2FA; o banco confere e audita. */
+    suspend fun listarEditoresAgenda(): List<OrganizadorApp>
+    suspend fun concederEditorAgenda(usuario: String)
+    suspend fun revogarEditorAgenda(perfilId: String)
 }

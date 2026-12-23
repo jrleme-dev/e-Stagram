@@ -24,6 +24,8 @@ export type PostView = {
   podeEditar?: boolean;
   /** Presente quando o post é o anúncio de um evento da empresa (o cartão de evento substitui o texto). */
   evento?: import("@/features/eventos/tipos").EventoNoFeed;
+  /** Presente quando o post é o aviso de uma Agenda publicada (cartão com o botão para a edição). */
+  agenda?: import("@/features/agenda/aviso").AvisoAgenda;
 };
 
 export const JANELA_EDICAO_MS = 30 * 60 * 1000;

@@ -64,6 +64,8 @@ data class PostFeed(
     val enquete: EnqueteApp? = null,
     /** Presente quando o post é o anúncio de um evento da empresa: o cartão do evento substitui o texto e o autor não aparece. */
     val evento: EventoNoFeed? = null,
+    /** Presente quando o post é o aviso de uma Agenda publicada: cartão simples com o botão para a edição; sem autor nem menu. */
+    val agenda: AvisoAgendaNoFeed? = null,
 ) {
     /** Reações para exibir: enquanto o detalhamento não chegou, as curtidas existentes valem como corações. */
     val resumo: ResumoReacoes
