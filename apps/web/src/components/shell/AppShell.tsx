@@ -6,6 +6,8 @@ import { BadgeMensagens, ProvedorMensagens } from "@/features/mensagens/Contador
 import { SalvarIdentidade } from "@/features/jogo/SalvarIdentidade";
 import { ProvedorPresenca } from "@/features/presenca/ProvedorPresenca";
 import { BannerOffline } from "@/features/offline/BannerOffline";
+import { ProvedorFestivo } from "@/features/festivos/ProvedorFestivo";
+import type { Excecoes } from "@/lib/festivos";
 import { AlternarTema } from "./AlternarTema";
 import { Conteudo } from "./Conteudo";
 import { MenuMais } from "./MenuMais";
@@ -22,12 +24,15 @@ type Props = {
   instantsRecebidos?: number;
   admin?: boolean;
   atualizarNaoLidas?: boolean;
+  /** Quem é a conta e as exceções dos temas festivos (Administração). */
+  festivos?: { uid: string; excecoes: Excecoes };
 };
 
 // UI-UX v2.0 §5: sidebar 248 px (≥1200), rail 80 px (768–1199) e barra inferior com cinco destinos (<768).
 // Instants e Conversas são destinos permanentes (sem botões flutuantes); sugestões e problemas ficam em Preferências/Mais.
-export function AppShell({ children, painel, painelFeed, usuario, naoLidas = 0, mensagensNaoLidas = 0, instantsRecebidos = 0, admin = false, atualizarNaoLidas = false }: Props) {
+export function AppShell({ children, painel, painelFeed, usuario, naoLidas = 0, mensagensNaoLidas = 0, instantsRecebidos = 0, admin = false, atualizarNaoLidas = false, festivos }: Props) {
   return (
+    <ProvedorFestivo uid={festivos?.uid ?? ""} excecoes={festivos?.excecoes ?? { desligadas: [], extras: [] }}>
     <ProvedorNaoLidas inicial={naoLidas} ativo={atualizarNaoLidas}>
     <ProvedorMensagens inicial={mensagensNaoLidas} ativo={atualizarNaoLidas}>
     <ProvedorPresenca ativo={atualizarNaoLidas}>
@@ -80,5 +85,6 @@ export function AppShell({ children, painel, painelFeed, usuario, naoLidas = 0, 
     </ProvedorPresenca>
     </ProvedorMensagens>
     </ProvedorNaoLidas>
+    </ProvedorFestivo>
   );
 }

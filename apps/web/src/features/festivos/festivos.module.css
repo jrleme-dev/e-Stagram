@@ -1,0 +1,38 @@
+/* Faixa de saudação dos temas festivos (protótipo e-Stagram_Festivos). Só tokens; as cores da arte vêm por variáveis locais. */
+.faixa {
+  position: relative; overflow: hidden; isolation: isolate; border-radius: var(--radius-xl);
+  display: flex; flex-direction: column; justify-content: center; min-height: 192px; padding: 26px 30px;
+  background: linear-gradient(108deg, var(--faixa-inicio), var(--faixa-noite)); color: var(--faixa-texto);
+  animation: entrar 380ms both; margin-bottom: var(--space-4);
+}
+.eyebrow { font-size: 11px; letter-spacing: 2px; font-weight: 700; color: var(--faixa-ouro); }
+.titulo { margin: 10px 0; font-size: clamp(26px, 3.1vw, 42px); letter-spacing: -1.5px; line-height: 1.09; max-width: 57%; font-weight: 750; overflow-wrap: anywhere; }
+.apoio { color: var(--faixa-apoio); max-width: 54%; font-size: 14px; }
+.arte { position: absolute; right: 0; bottom: 0; width: 53%; height: 100%; z-index: -1; }
+.fechar {
+  position: absolute; right: 8px; top: 8px; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center;
+  border: 0; border-radius: var(--radius-md); background: var(--faixa-botao); color: var(--faixa-texto); cursor: pointer;
+}
+.fechar:hover { filter: brightness(1.25); }
+.fechar:focus-visible, .restaurar:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.restaurar {
+  display: inline-flex; align-items: center; min-height: var(--target-size); margin-bottom: var(--space-3); padding: 0 var(--space-3);
+  background: none; border: 0; border-radius: var(--radius-md); color: var(--action-link); font: inherit; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+.restaurar:hover { background: var(--selection); }
+
+.float { animation: flutuar 2.1s ease-in-out 2; }
+.spark { animation: brilhar 1.6s ease-in-out 2 alternate; transform-box: fill-box; transform-origin: center; }
+@keyframes entrar { from { opacity: 0; transform: translateY(8px); } }
+@keyframes flutuar { 50% { transform: translateY(-5px); } }
+@keyframes brilhar { from { opacity: 0.35; transform: scale(0.72); } }
+
+@media (max-width: 900px) { .faixa { padding: 20px; } }
+@media (max-width: 740px) {
+  .faixa { min-height: 159px; padding: 17px; }
+  .titulo { font-size: 25px; max-width: 60%; }
+  .apoio { font-size: 12px; }
+  .eyebrow { font-size: 9px; }
+  .arte { width: 48%; }
+}
+@media (prefers-reduced-motion: reduce) { .faixa, .float, .spark { animation: none; } }

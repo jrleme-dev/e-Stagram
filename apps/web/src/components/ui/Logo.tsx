@@ -9,9 +9,9 @@ export function LogoMarca({ size = 32 }: { size?: number }) {
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" focusable="false">
       <defs>
         <linearGradient id={g} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#06B6D4" />
-          <stop offset="0.5" stopColor="#7C3AED" />
-          <stop offset="1" stopColor="#D946EF" />
+          <stop offset="0" style={{ stopColor: "var(--brand-c1, #06B6D4)" }} />
+          <stop offset="0.5" style={{ stopColor: "var(--brand-c2, #7C3AED)" }} />
+          <stop offset="1" style={{ stopColor: "var(--brand-c3, #D946EF)" }} />
         </linearGradient>
       </defs>
       {/* moldura do balão com cauda */}
@@ -33,7 +33,7 @@ export function LogoMarca({ size = 32 }: { size?: number }) {
       </g>
       {/* ponto de notificação com recorte */}
       <circle cx="50" cy="12" r="8" fill="var(--bg-surface)" />
-      <circle cx="50" cy="12" r="5.5" fill="#D946EF" />
+      <circle cx="50" cy="12" r="5.5" style={{ fill: "var(--brand-c3, #D946EF)" }} />
     </svg>
   );
 }
@@ -45,6 +45,8 @@ export function Logo({ size = 32 }: { size?: number }) {
       <span>
         <span style={{ color: "var(--action-link)" }}>e</span>-Stagram
       </span>
+      {/* Ornamento da data festiva (só aparece com <html data-festivo>; decorativo). */}
+      <span className="ornamento-festivo" aria-hidden="true" />
     </span>
   );
 }

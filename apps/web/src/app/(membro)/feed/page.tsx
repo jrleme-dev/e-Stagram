@@ -4,6 +4,7 @@ import { buscarPagina } from "@/features/feed/dados";
 import { FeedLista } from "@/features/feed/FeedLista";
 import { abaValida, COOKIE_ABA, type AbaFeed } from "@/features/feed/tipos";
 import { ErrorState } from "@/components/ui";
+import { FaixaFestiva } from "@/features/festivos/FaixaFestiva";
 import { CartaoAgenda } from "@/features/agenda/CartaoAgenda";
 import { CartaoInstants } from "@/features/instants/CartaoInstants";
 import { ChamadaPublicar } from "@/features/feed/ChamadaPublicar";
@@ -31,6 +32,7 @@ export default async function FeedPage({ searchParams }: PageProps<"/feed">) {
   if (!uid) return <ErrorState titulo="Não foi possível carregar o feed" texto="Atualize a página em instantes." />;
   return (
     <>
+      <FaixaFestiva />
       <CartaoAgenda />
       <ChamadaPublicar nome={eu.nome} usuario={eu.usuario} />
       {/* No desktop (≥1200) o cartão vive no aside; aqui só no mobile e no tablet. */}

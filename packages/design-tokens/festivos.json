@@ -1,47 +1,469 @@
 {
-  "$comment": "Fonte canônica dos temas de datas festivas (ticket 51). Só o que é decoração e identidade muda: fundo, realce, link, anel de foco, degradê da marca e borda em degradê. Botão primário, erro, sucesso e 'Excluir' NUNCA mudam (por isso não aparecem aqui). 'Hoje' é sempre a data de Brasília. Contraste e datas validados em scripts/festivos.test.mjs.",
+  "$comment": "Fonte canônica dos temas de datas festivas (ticket 51). Só o que é decoração e identidade muda: fundo, realce, link, anel de foco, degradê da marca e borda em degradê. Botão primário, erro, sucesso e 'Excluir' NUNCA mudam (por isso não aparecem aqui). 'Hoje' é sempre a data de Brasília. Contraste e datas validados em scripts/festivos.test.mjs. Arte (ornamento e faixa) e textos de apoio vêm do protótipo aprovado em 23/12/2026 (e-Stagram_Festivos.html).",
   "datas": [
-    { "id": "natal", "nome": "Natal", "saudacao": "Feliz Natal!", "emoji": "🎄", "banner": true, "regra": { "tipo": "fixa", "inicio": "12-20", "fim": "12-25" } },
-    { "id": "anoNovo", "nome": "Ano Novo", "saudacao": "Feliz Ano Novo!", "emoji": "🎆", "banner": true, "regra": { "tipo": "fixa", "inicio": "12-28", "fim": "01-01" } },
-    { "id": "pascoa", "nome": "Páscoa", "saudacao": "Feliz Páscoa!", "emoji": "🐣", "banner": true, "regra": { "tipo": "pascoa", "antes": 1, "depois": 1 } },
-    { "id": "maes", "nome": "Dia das Mães", "saudacao": "Feliz Dia das Mães!", "emoji": "🌷", "banner": true, "regra": { "tipo": "enesimo", "mes": 5, "diaSemana": 0, "n": 2, "antes": 2, "depois": 0 } },
-    { "id": "pais", "nome": "Dia dos Pais", "saudacao": "Feliz Dia dos Pais!", "emoji": "👔", "banner": true, "regra": { "tipo": "enesimo", "mes": 8, "diaSemana": 0, "n": 2, "antes": 2, "depois": 0 } },
-    { "id": "criancas", "nome": "Dia das Crianças", "saudacao": "Feliz Dia das Crianças!", "emoji": "🎈", "banner": true, "regra": { "tipo": "fixa", "inicio": "10-12", "fim": "10-12" } },
-    { "id": "trabalhador", "nome": "Dia do Trabalhador", "saudacao": null, "emoji": "🛠️", "banner": false, "regra": { "tipo": "fixa", "inicio": "05-01", "fim": "05-01" } },
-    { "id": "junina", "nome": "Festa Junina", "saudacao": null, "emoji": "🌽", "banner": false, "regra": { "tipo": "fixa", "inicio": "06-24", "fim": "06-24" } }
+    {
+      "id": "natal",
+      "nome": "Natal",
+      "saudacao": "Feliz Natal!",
+      "emoji": "🎄",
+      "banner": true,
+      "regra": {
+        "tipo": "fixa",
+        "inicio": "12-20",
+        "fim": "12-25"
+      },
+      "indiceArte": 1,
+      "arte": {
+        "cor": "#58c494",
+        "noite": "#12423d",
+        "ouro": "#ffda84"
+      },
+      "apoio": "Que a gente encontre tempo para estar junto."
+    },
+    {
+      "id": "anoNovo",
+      "nome": "Ano Novo",
+      "saudacao": "Feliz Ano Novo!",
+      "emoji": "🎆",
+      "banner": true,
+      "regra": {
+        "tipo": "fixa",
+        "inicio": "12-28",
+        "fim": "01-01"
+      },
+      "indiceArte": 2,
+      "arte": {
+        "cor": "#ffca57",
+        "noite": "#343077",
+        "ouro": "#ffffff"
+      },
+      "apoio": "Que venham novas histórias para compartilhar."
+    },
+    {
+      "id": "pascoa",
+      "nome": "Páscoa",
+      "saudacao": "Feliz Páscoa!",
+      "emoji": "🐣",
+      "banner": true,
+      "regra": {
+        "tipo": "pascoa",
+        "antes": 1,
+        "depois": 1
+      },
+      "indiceArte": 3,
+      "arte": {
+        "cor": "#ce9ffa",
+        "noite": "#633f74",
+        "ouro": "#ffffff"
+      },
+      "apoio": "Um momento de carinho e renovação."
+    },
+    {
+      "id": "maes",
+      "nome": "Dia das Mães",
+      "saudacao": "Feliz Dia das Mães!",
+      "emoji": "🌷",
+      "banner": true,
+      "regra": {
+        "tipo": "enesimo",
+        "mes": 5,
+        "diaSemana": 0,
+        "n": 2,
+        "antes": 2,
+        "depois": 0
+      },
+      "indiceArte": 4,
+      "arte": {
+        "cor": "#ff779d",
+        "noite": "#85395d",
+        "ouro": "#ffffff"
+      },
+      "apoio": "Um abraço para todas as mães do nosso time."
+    },
+    {
+      "id": "pais",
+      "nome": "Dia dos Pais",
+      "saudacao": "Feliz Dia dos Pais!",
+      "emoji": "👔",
+      "banner": true,
+      "regra": {
+        "tipo": "enesimo",
+        "mes": 8,
+        "diaSemana": 0,
+        "n": 2,
+        "antes": 2,
+        "depois": 0
+      },
+      "indiceArte": 5,
+      "arte": {
+        "cor": "#70bcff",
+        "noite": "#22587c",
+        "ouro": "#ffffff"
+      },
+      "apoio": "Um abraço para todos os pais do nosso time."
+    },
+    {
+      "id": "criancas",
+      "nome": "Dia das Crianças",
+      "saudacao": "Feliz Dia das Crianças!",
+      "emoji": "🎈",
+      "banner": true,
+      "regra": {
+        "tipo": "fixa",
+        "inicio": "10-12",
+        "fim": "10-12"
+      },
+      "indiceArte": 6,
+      "arte": {
+        "cor": "#fd755f",
+        "noite": "#4b378a",
+        "ouro": "#ffffff"
+      },
+      "apoio": "Hoje é dia de deixar a imaginação correr solta."
+    },
+    {
+      "id": "trabalhador",
+      "nome": "Dia do Trabalhador",
+      "saudacao": null,
+      "emoji": "🛠️",
+      "banner": false,
+      "regra": {
+        "tipo": "fixa",
+        "inicio": "05-01",
+        "fim": "05-01"
+      },
+      "indiceArte": 7,
+      "arte": {
+        "cor": "#6fcce8",
+        "noite": "#23566a",
+        "ouro": "#ffffff"
+      },
+      "apoio": null
+    },
+    {
+      "id": "junina",
+      "nome": "Festa Junina",
+      "saudacao": null,
+      "emoji": "🌽",
+      "banner": false,
+      "regra": {
+        "tipo": "fixa",
+        "inicio": "06-24",
+        "fim": "06-24"
+      },
+      "indiceArte": 8,
+      "arte": {
+        "cor": "#ffc348",
+        "noite": "#94491d",
+        "ouro": "#ffffff"
+      },
+      "apoio": null
+    }
   ],
   "paletas": {
     "natal": {
-      "light": { "bg.canvas": "#FBF5F3", "bg.raised": "#F3EAE6", "selection": "#FBE3E0", "action.link": "#0F6B3E", "focus.ring": "#0F6B3E", "accent.destaque": "#8A5A00", "brand.gradient": ["#C62828", "#2E7D32", "#F2B01E"], "borderGradient": ["#C62828", "#2E7D32", "#A8740A"] },
-      "dark": { "bg.canvas": "#101712", "bg.raised": "#1C2620", "selection": "#3B2222", "action.link": "#7DDBA3", "focus.ring": "#7DDBA3", "accent.destaque": "#F5C451", "brand.gradient": ["#FF6B6B", "#4CAF70", "#F5C451"], "borderGradient": ["#FF8A80", "#69C98A", "#F5C451"] }
+      "light": {
+        "bg.canvas": "#FBF5F3",
+        "bg.raised": "#F3EAE6",
+        "selection": "#FBE3E0",
+        "action.link": "#0F6B3E",
+        "focus.ring": "#0F6B3E",
+        "accent.destaque": "#8A5A00",
+        "brand.gradient": [
+          "#C62828",
+          "#2E7D32",
+          "#F2B01E"
+        ],
+        "borderGradient": [
+          "#C62828",
+          "#2E7D32",
+          "#A8740A"
+        ]
+      },
+      "dark": {
+        "bg.canvas": "#101712",
+        "bg.raised": "#1C2620",
+        "selection": "#3B2222",
+        "action.link": "#7DDBA3",
+        "focus.ring": "#7DDBA3",
+        "accent.destaque": "#F5C451",
+        "brand.gradient": [
+          "#FF6B6B",
+          "#4CAF70",
+          "#F5C451"
+        ],
+        "borderGradient": [
+          "#FF8A80",
+          "#69C98A",
+          "#F5C451"
+        ]
+      }
     },
     "anoNovo": {
-      "light": { "bg.canvas": "#F7F5EE", "bg.raised": "#EFEBDD", "selection": "#F6EBC4", "action.link": "#1F3A93", "focus.ring": "#1F3A93", "accent.destaque": "#7A5800", "brand.gradient": ["#1E3A8A", "#6D5BD0", "#E0A800"], "borderGradient": ["#1E3A8A", "#5B4BC4", "#A07800"] },
-      "dark": { "bg.canvas": "#0D1020", "bg.raised": "#1A1E36", "selection": "#2B2A4A", "action.link": "#F4D06F", "focus.ring": "#F4D06F", "accent.destaque": "#F4D06F", "brand.gradient": ["#7C8CF8", "#B8A4FF", "#F4D06F"], "borderGradient": ["#8FA0FF", "#B8A4FF", "#F4D06F"] }
+      "light": {
+        "bg.canvas": "#F7F5EE",
+        "bg.raised": "#EFEBDD",
+        "selection": "#F6EBC4",
+        "action.link": "#1F3A93",
+        "focus.ring": "#1F3A93",
+        "accent.destaque": "#7A5800",
+        "brand.gradient": [
+          "#1E3A8A",
+          "#6D5BD0",
+          "#E0A800"
+        ],
+        "borderGradient": [
+          "#1E3A8A",
+          "#5B4BC4",
+          "#A07800"
+        ]
+      },
+      "dark": {
+        "bg.canvas": "#0D1020",
+        "bg.raised": "#1A1E36",
+        "selection": "#2B2A4A",
+        "action.link": "#F4D06F",
+        "focus.ring": "#F4D06F",
+        "accent.destaque": "#F4D06F",
+        "brand.gradient": [
+          "#7C8CF8",
+          "#B8A4FF",
+          "#F4D06F"
+        ],
+        "borderGradient": [
+          "#8FA0FF",
+          "#B8A4FF",
+          "#F4D06F"
+        ]
+      }
     },
     "pascoa": {
-      "light": { "bg.canvas": "#F8F4FC", "bg.raised": "#EFE8F7", "selection": "#F3DDF0", "action.link": "#7A2D8F", "focus.ring": "#7A2D8F", "accent.destaque": "#A12A6E", "brand.gradient": ["#B794F4", "#F472B6", "#FACC15"], "borderGradient": ["#8B5CF6", "#DB2777", "#A16207"] },
-      "dark": { "bg.canvas": "#15121C", "bg.raised": "#231E2E", "selection": "#3A2540", "action.link": "#E4B8F5", "focus.ring": "#E4B8F5", "accent.destaque": "#F5A6D0", "brand.gradient": ["#C4B5FD", "#F9A8D4", "#FDE68A"], "borderGradient": ["#C4B5FD", "#F9A8D4", "#FDE68A"] }
+      "light": {
+        "bg.canvas": "#F8F4FC",
+        "bg.raised": "#EFE8F7",
+        "selection": "#F3DDF0",
+        "action.link": "#7A2D8F",
+        "focus.ring": "#7A2D8F",
+        "accent.destaque": "#A12A6E",
+        "brand.gradient": [
+          "#B794F4",
+          "#F472B6",
+          "#FACC15"
+        ],
+        "borderGradient": [
+          "#8B5CF6",
+          "#DB2777",
+          "#A16207"
+        ]
+      },
+      "dark": {
+        "bg.canvas": "#15121C",
+        "bg.raised": "#231E2E",
+        "selection": "#3A2540",
+        "action.link": "#E4B8F5",
+        "focus.ring": "#E4B8F5",
+        "accent.destaque": "#F5A6D0",
+        "brand.gradient": [
+          "#C4B5FD",
+          "#F9A8D4",
+          "#FDE68A"
+        ],
+        "borderGradient": [
+          "#C4B5FD",
+          "#F9A8D4",
+          "#FDE68A"
+        ]
+      }
     },
     "maes": {
-      "light": { "bg.canvas": "#FDF3F6", "bg.raised": "#F8E6EC", "selection": "#FBDDE8", "action.link": "#A21E5B", "focus.ring": "#A21E5B", "accent.destaque": "#B0245F", "brand.gradient": ["#F472B6", "#FB7185", "#FDBA74"], "borderGradient": ["#DB2777", "#E11D48", "#C2410C"] },
-      "dark": { "bg.canvas": "#1A1014", "bg.raised": "#2A1A21", "selection": "#43212F", "action.link": "#FBA8CB", "focus.ring": "#FBA8CB", "accent.destaque": "#FF9EC0", "brand.gradient": ["#F9A8D4", "#FDA4AF", "#FDBA74"], "borderGradient": ["#F9A8D4", "#FDA4AF", "#FDBA74"] }
+      "light": {
+        "bg.canvas": "#FDF3F6",
+        "bg.raised": "#F8E6EC",
+        "selection": "#FBDDE8",
+        "action.link": "#A21E5B",
+        "focus.ring": "#A21E5B",
+        "accent.destaque": "#B0245F",
+        "brand.gradient": [
+          "#F472B6",
+          "#FB7185",
+          "#FDBA74"
+        ],
+        "borderGradient": [
+          "#DB2777",
+          "#E11D48",
+          "#C2410C"
+        ]
+      },
+      "dark": {
+        "bg.canvas": "#1A1014",
+        "bg.raised": "#2A1A21",
+        "selection": "#43212F",
+        "action.link": "#FBA8CB",
+        "focus.ring": "#FBA8CB",
+        "accent.destaque": "#FF9EC0",
+        "brand.gradient": [
+          "#F9A8D4",
+          "#FDA4AF",
+          "#FDBA74"
+        ],
+        "borderGradient": [
+          "#F9A8D4",
+          "#FDA4AF",
+          "#FDBA74"
+        ]
+      }
     },
     "pais": {
-      "light": { "bg.canvas": "#F2F7FB", "bg.raised": "#E5EEF6", "selection": "#D6E8F7", "action.link": "#0B5C8F", "focus.ring": "#0B5C8F", "accent.destaque": "#0B6E6E", "brand.gradient": ["#2563EB", "#0891B2", "#14B8A6"], "borderGradient": ["#2563EB", "#0E7490", "#0F766E"] },
-      "dark": { "bg.canvas": "#0E141B", "bg.raised": "#19232E", "selection": "#1B3345", "action.link": "#7CC4F5", "focus.ring": "#7CC4F5", "accent.destaque": "#5EEAD4", "brand.gradient": ["#60A5FA", "#22D3EE", "#5EEAD4"], "borderGradient": ["#60A5FA", "#22D3EE", "#5EEAD4"] }
+      "light": {
+        "bg.canvas": "#F2F7FB",
+        "bg.raised": "#E5EEF6",
+        "selection": "#D6E8F7",
+        "action.link": "#0B5C8F",
+        "focus.ring": "#0B5C8F",
+        "accent.destaque": "#0B6E6E",
+        "brand.gradient": [
+          "#2563EB",
+          "#0891B2",
+          "#14B8A6"
+        ],
+        "borderGradient": [
+          "#2563EB",
+          "#0E7490",
+          "#0F766E"
+        ]
+      },
+      "dark": {
+        "bg.canvas": "#0E141B",
+        "bg.raised": "#19232E",
+        "selection": "#1B3345",
+        "action.link": "#7CC4F5",
+        "focus.ring": "#7CC4F5",
+        "accent.destaque": "#5EEAD4",
+        "brand.gradient": [
+          "#60A5FA",
+          "#22D3EE",
+          "#5EEAD4"
+        ],
+        "borderGradient": [
+          "#60A5FA",
+          "#22D3EE",
+          "#5EEAD4"
+        ]
+      }
     },
     "criancas": {
-      "light": { "bg.canvas": "#FFFBEA", "bg.raised": "#FFF1C2", "selection": "#FFE9A8", "action.link": "#1D4ED8", "focus.ring": "#1D4ED8", "accent.destaque": "#0B4FCC", "brand.gradient": ["#EF4444", "#FACC15", "#3B82F6"], "borderGradient": ["#DC2626", "#A16207", "#2563EB"] },
-      "dark": { "bg.canvas": "#121320", "bg.raised": "#202238", "selection": "#3B3414", "action.link": "#8AB4FF", "focus.ring": "#8AB4FF", "accent.destaque": "#FFD84D", "brand.gradient": ["#FF7A7A", "#FFD84D", "#6BA8FF"], "borderGradient": ["#FF8A8A", "#FFD84D", "#7CB2FF"] }
+      "light": {
+        "bg.canvas": "#FFFBEA",
+        "bg.raised": "#FFF1C2",
+        "selection": "#FFE9A8",
+        "action.link": "#1D4ED8",
+        "focus.ring": "#1D4ED8",
+        "accent.destaque": "#0B4FCC",
+        "brand.gradient": [
+          "#EF4444",
+          "#FACC15",
+          "#3B82F6"
+        ],
+        "borderGradient": [
+          "#DC2626",
+          "#A16207",
+          "#2563EB"
+        ]
+      },
+      "dark": {
+        "bg.canvas": "#121320",
+        "bg.raised": "#202238",
+        "selection": "#3B3414",
+        "action.link": "#8AB4FF",
+        "focus.ring": "#8AB4FF",
+        "accent.destaque": "#FFD84D",
+        "brand.gradient": [
+          "#FF7A7A",
+          "#FFD84D",
+          "#6BA8FF"
+        ],
+        "borderGradient": [
+          "#FF8A8A",
+          "#FFD84D",
+          "#7CB2FF"
+        ]
+      }
     },
     "trabalhador": {
-      "light": { "bg.canvas": "#F3F6FA", "bg.raised": "#E6EDF5", "selection": "#FDE7D2", "action.link": "#0B5394", "focus.ring": "#0B5394", "accent.destaque": "#A8470A", "brand.gradient": ["#1D4ED8", "#F97316", "#FDBA74"], "borderGradient": ["#1D4ED8", "#C2570C", "#A8470A"] },
-      "dark": { "bg.canvas": "#10151B", "bg.raised": "#1C2530", "selection": "#3A2A1C", "action.link": "#8CC4F5", "focus.ring": "#8CC4F5", "accent.destaque": "#FDBA74", "brand.gradient": ["#60A5FA", "#FB923C", "#FDBA74"], "borderGradient": ["#60A5FA", "#FB923C", "#FDBA74"] }
+      "light": {
+        "bg.canvas": "#F3F6FA",
+        "bg.raised": "#E6EDF5",
+        "selection": "#FDE7D2",
+        "action.link": "#0B5394",
+        "focus.ring": "#0B5394",
+        "accent.destaque": "#A8470A",
+        "brand.gradient": [
+          "#1D4ED8",
+          "#F97316",
+          "#FDBA74"
+        ],
+        "borderGradient": [
+          "#1D4ED8",
+          "#C2570C",
+          "#A8470A"
+        ]
+      },
+      "dark": {
+        "bg.canvas": "#10151B",
+        "bg.raised": "#1C2530",
+        "selection": "#3A2A1C",
+        "action.link": "#8CC4F5",
+        "focus.ring": "#8CC4F5",
+        "accent.destaque": "#FDBA74",
+        "brand.gradient": [
+          "#60A5FA",
+          "#FB923C",
+          "#FDBA74"
+        ],
+        "borderGradient": [
+          "#60A5FA",
+          "#FB923C",
+          "#FDBA74"
+        ]
+      }
     },
     "junina": {
-      "light": { "bg.canvas": "#FFF8EC", "bg.raised": "#FBEBCF", "selection": "#FFE2B8", "action.link": "#8A4B00", "focus.ring": "#8A4B00", "accent.destaque": "#A04A00", "brand.gradient": ["#F97316", "#FACC15", "#DC2626"], "borderGradient": ["#C2410C", "#A16207", "#B91C1C"] },
-      "dark": { "bg.canvas": "#1A120A", "bg.raised": "#2B1D0F", "selection": "#45290F", "action.link": "#FFC266", "focus.ring": "#FFC266", "accent.destaque": "#FFB020", "brand.gradient": ["#FB923C", "#FDE047", "#F87171"], "borderGradient": ["#FB923C", "#FDE047", "#F87171"] }
+      "light": {
+        "bg.canvas": "#FFF8EC",
+        "bg.raised": "#FBEBCF",
+        "selection": "#FFE2B8",
+        "action.link": "#8A4B00",
+        "focus.ring": "#8A4B00",
+        "accent.destaque": "#A04A00",
+        "brand.gradient": [
+          "#F97316",
+          "#FACC15",
+          "#DC2626"
+        ],
+        "borderGradient": [
+          "#C2410C",
+          "#A16207",
+          "#B91C1C"
+        ]
+      },
+      "dark": {
+        "bg.canvas": "#1A120A",
+        "bg.raised": "#2B1D0F",
+        "selection": "#45290F",
+        "action.link": "#FFC266",
+        "focus.ring": "#FFC266",
+        "accent.destaque": "#FFB020",
+        "brand.gradient": [
+          "#FB923C",
+          "#FDE047",
+          "#F87171"
+        ],
+        "borderGradient": [
+          "#FB923C",
+          "#FDE047",
+          "#F87171"
+        ]
+      }
     }
   }
 }

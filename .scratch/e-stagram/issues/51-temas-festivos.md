@@ -1,6 +1,6 @@
 # 51 — Temas de datas festivas (desenho aprovado em 23/12/2026)
 
-**Status (23/12/2026): 51a implementado; PARADO para o dono aprovar as cores** (prévia em claro e escuro: `npm run previa -w @e-stagram/design-tokens` gera `packages/design-tokens/dist/previa-festivos.html`). 51b, 51c e 51d só depois da aprovação. Nada foi aplicado na produção.
+**Status (23/12/2026): cores e layout APROVADOS pelo dono** (anexos `e-Stagram_Festivos.html/.css/_UI-UX.md`, paletas idênticas às de `festivos.json`). 51a, 51b e 51c implementados; 51d (Android) em andamento. **Migration do 51b NÃO aplicada na produção** (só testada em transação revertida); a web trata a função ausente como "sem exceções" e segue o calendário do código.
 
 ## Produto (rodadas Q1 a Q20, todas aceitas)
 - Cores mais decoração leve (banner dispensável e emoji ao lado do logotipo), sem animação de fundo; vale dentro do app e na tela de login (não no ícone do app); cada tema tem versão clara e escura.
@@ -22,3 +22,9 @@
 - **51b**: banco (tabelas de exceções, funções, RLS, testes). Só aplicar na produção quando o dono pedir.
 - **51c**: web (atributo `data-festivo`, banner, preferência, aba Temas do admin, "Ver agora").
 - **51d**: Android (paleta aplicada ao `LocalCores`, banner, preferência, aba Temas).
+
+## Layout aprovado (anexos do dono, 23/12/2026)
+- Ornamento vetorial de 28 px ao lado do logotipo (nenhum no "padrão"); faixa escura `linear-gradient(108deg,#141827,noite)` nos dois modos com eyebrow "GRUPO CRIAR", saudação, texto de apoio (`apoio` em `festivos.json`), ilustração animada (flutua/brilha 2 ciclos; `prefers-reduced-motion` desliga) e botão de dispensar de 44 px; "Mostrar saudação de X" restaura. Trabalhador e Junina: só ornamento, sem faixa.
+- Chave de dispensa: `estagram-festivo-dispensa:<conta>:<festa>:<ano de início>` (vale também em 1º de janeiro). A arte (`arte.mjs`) é gerada para TS, Kotlin e CSS a partir da mesma fonte; o `<html>` recebe `data-festivo` do servidor (calendário do código) e o script do `<head>` o remove se a pessoa desligou os temas no aparelho.
+- Web: `features/festivos/` (ProvedorFestivo recalcula à virada do dia e ao voltar à aba, relê exceções a cada 5 min; FaixaFestiva; PreferenciaFestivos; GerirTemas; admin-acoes), rota de prévia `/temas-previa?data=AAAA-MM-DD` (só dev/PREVIEW_UI), aba `/admin/temas`.
+- Banco (51b): `festivo_desligado`, `festivo_extra` (RLS ligada, sem política, sem privilégio), `festivo_excecoes()` (membro ativo), `admin_festivo_desligar`, `admin_festivo_extra_criar`, `admin_festivo_extra_remover` (admin com 2FA, limite por minuto, auditoria `festivo_*`). Teste: `supabase/tests/temas_festivos.test.sql`.

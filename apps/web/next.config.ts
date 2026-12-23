@@ -17,6 +17,8 @@ const cabecalhosBase = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Os temas festivos importam TypeScript gerado pelo pacote de tokens (workspace).
+  transpilePackages: ["@e-stagram/design-tokens"],
   // Até 4 imagens já reduzidas no navegador (~0,9 MB cada). Fica abaixo do teto de ~4,5 MB do corpo na Vercel.
   experimental: { serverActions: { bodySizeLimit: "4mb" } },
   async headers() {

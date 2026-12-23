@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Card } from "@/components/ui";
 import { ThemeSelect } from "@/components/shell/ThemeSelect";
+import { PreferenciaFestivos } from "@/features/festivos/PreferenciaFestivos";
 import { InstalarApp } from "@/features/pwa/InstalarApp";
 import { ConfigPresenca } from "@/features/presenca/ConfigPresenca";
 import { ExcluirConta } from "@/features/governanca/ExcluirConta";
@@ -62,6 +63,9 @@ export default async function ConfiguracoesPage() {
         <div className={c.lista}>
           <SecaoExpansivel titulo="Aparência">
             <ThemeSelect />
+          </SecaoExpansivel>
+          <SecaoExpansivel titulo="Temas festivos">
+            <PreferenciaFestivos />
           </SecaoExpansivel>
           <SecaoExpansivel titulo="Aplicativo">
             <InstalarApp />

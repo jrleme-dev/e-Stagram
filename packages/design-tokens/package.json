@@ -6,7 +6,12 @@
   "description": "Fonte can\u00f4nica dos tokens visuais (web e Android). Gera CSS e Kotlin.",
   "exports": {
     "./tokens.css": "./dist/tokens.css",
-    "./tokens.json": "./tokens.json"
+    "./tokens.json": "./tokens.json",
+    "./festivos.css": "./dist/festivos.css",
+    "./festivos-ornamentos.css": "./dist/festivos-ornamentos.css",
+    "./festivos.generated": "./dist/festivos.generated.ts",
+    "./festivos-arte.generated": "./dist/festivos-arte.generated.ts",
+    "./festivos.json": "./festivos.json"
   },
   "scripts": {
     "build": "node scripts/build.mjs",

@@ -11,6 +11,7 @@
     "lint": "eslint",
     "pretypecheck": "node ../../packages/design-tokens/scripts/build.mjs",
     "typecheck": "next typegen && tsc --noEmit",
+    "pretest": "node ../../packages/design-tokens/scripts/build.mjs",
     "test": "node --test src/lib/*.test.ts src/features/*/*.test.ts src/features/*/*/*.test.ts",
     "test:e2e": "playwright test"
   },

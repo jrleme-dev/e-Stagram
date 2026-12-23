@@ -669,3 +669,14 @@ Verificado (checklist CLAUDE.md):
 9. Auditoria: remoção do aviso por admin grava `post_removido_admin` (`via: aviso_agenda`); concessões e revogações seguem `evento_organizador_*` e `agenda_editor_*`.
 Residuais: (a) versões antigas do app mostram o aviso como post comum de texto, com o editor como autor; (b) o aviso não tem "Denunciar" (só o administrador remove, pela moderação); (c) o Android abre a Agenda no navegador até existir a tela do app (49f); (d) o login não é afetado.
 
+
+## Temas festivos, 51b + 51c (23/12/2026)
+Checklist verificado:
+1. Controle de acesso: tabelas `festivo_desligado`/`festivo_extra` com RLS e sem política nem privilégio; leitura só por `festivo_excecoes()` (membro ativo; suspenso e anônimo negados) e escrita só por funções `security definer` com `set search_path = ''`, `eh_admin()` (aal2), `execute` revogado de `public`/`anon`. Testado como anônimo, membro, suspenso, admin sem 2FA e admin com 2FA.
+3. Entrada e saída: servidor valida paleta (lista fechada), datas, nome ≤ 40 e saudação ≤ 60 em uma linha, sem `<` `>`, sem controle/inversão de leitura; saudação é renderizada como texto React (sem `dangerouslySetInnerHTML`); `data-festivo` só recebe ids aprovados (exceção malformada é ignorada).
+5. Abuso: no máximo 24 extras vigentes, janela ≤ 14 dias, início ≥ hoje e ≤ 1 ano, 40 ações admin por minuto.
+6. Configuração: nada de segredo; a arte em `data:` URI cabe na CSP existente (`img-src data:`); a prévia `/temas-previa` fica atrás do mesmo portão das outras (404 em produção).
+7. Dependências: nenhuma nova; `npm audit --omit=dev` sem vulnerabilidades.
+8. Privacidade: nada pessoal; preferência e dispensa só no aparelho; o `setor` nunca vira regra.
+9. Auditoria: `festivo_desligado`, `festivo_religado`, `festivo_extra_criado`, `festivo_extra_removido` em `log_auditoria`.
+Residual (baixa): o login só segue o calendário do código, então "desligar" do admin não afeta a tela de login (decisão do dono).

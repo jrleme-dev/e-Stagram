@@ -6,7 +6,7 @@ import { rotaPublica } from "@/lib/rotas";
 
 // Telas de prévia (dados fictícios): não passam pela guarda de sessão e só existem em dev ou com PREVIEW_UI=1.
 const PREVIA_LIGADA = process.env.NODE_ENV === "development" || process.env.PREVIEW_UI === "1";
-const ROTAS_PREVIA = ["/catalogo", "/agenda-previa"];
+const ROTAS_PREVIA = ["/catalogo", "/agenda-previa", "/temas-previa"];
 
 function ehPrevia(caminho: string): boolean {
   return PREVIA_LIGADA && ROTAS_PREVIA.some((r) => caminho === r || caminho.startsWith(r + "/"));

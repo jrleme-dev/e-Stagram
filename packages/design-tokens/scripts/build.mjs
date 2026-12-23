@@ -28,6 +28,7 @@ function bloco(tema) {
 
 const comuns = [];
 comuns.push(`  --brand-gradient: linear-gradient(135deg, ${t.brand.gradient.join(", ")});`);
+t.brand.gradient.forEach((c, i) => comuns.push(`  --brand-c${i + 1}: ${c};`));
 comuns.push(`  --font-family: ${t.font.family};`);
 for (const [nome, v] of Object.entries(t.font.scale)) {
   const n = nome.replace(/\./g, "-");
@@ -121,6 +122,7 @@ function declaracoes(pal, tema) {
   const p = pal[tema];
   const linhas = Object.entries(NOMES_CSS).map(([k, v]) => `    ${v}: ${p[k]};`);
   linhas.push(`    --brand-gradient: linear-gradient(135deg, ${p["brand.gradient"].join(", ")});`);
+  p["brand.gradient"].forEach((c, i) => linhas.push(`    --brand-c${i + 1}: ${c};`));
   linhas.push(`    --border-gradient: linear-gradient(135deg, ${p.borderGradient.join(", ")});`);
   return linhas.join("\n");
 }
@@ -186,7 +188,8 @@ export type RegraFestiva =
   | { tipo: "enesimo"; mes: number; diaSemana: number; n: number; antes: number; depois: number };
 
 export type DataFestiva = {
-  id: string; nome: string; saudacao: string | null; emoji: string; banner: boolean; regra: RegraFestiva;
+  id: string; nome: string; saudacao: string | null; apoio: string | null; emoji: string; banner: boolean; regra: RegraFestiva;
+  indiceArte: number; arte: { cor: string; noite: string; ouro: string };
 };
 
 export const DATAS_FESTIVAS: readonly DataFestiva[] = ${JSON.stringify(festivos.datas, null, 2)};
@@ -196,3 +199,61 @@ export const IDS_FESTIVOS: readonly string[] = ${JSON.stringify(festivos.datas.m
 writeFileSync(join(saida, "festivos.generated.ts"), tsFestivos);
 writeFileSync(join(saida, "festivos-casos.json"), JSON.stringify(casos(2026, 2035), null, 1) + "\n");
 console.log("tokens: festivos.css, Festivos.kt, festivos.generated.ts e festivos-casos.json gerados");
+
+// ---------------------------------------------------------------------------
+// Arte dos temas festivos (ornamento ao lado do logotipo e ilustração da faixa): TS, Kotlin e CSS.
+// ---------------------------------------------------------------------------
+import { arteDeTodas, nosParaSvg } from "./arte.mjs";
+const arte = arteDeTodas();
+
+writeFileSync(join(saida, "festivos-arte.generated.ts"), `// GERADO por scripts/build.mjs (scripts/arte.mjs). Não edite.
+export type NoArte =
+  | { k: "g"; tx?: number; ty?: number; s?: number; r?: [number, number, number]; anim?: "spark" | "float"; delay?: number; c: NoArte[] }
+  | { k: "path"; d: string; fill?: string; stroke?: string; w?: number; cap?: string; o?: number }
+  | { k: "circle"; cx: number; cy: number; r: number; fill?: string; stroke?: string; w?: number; o?: number }
+  | { k: "ellipse"; cx: number; cy: number; rx: number; ry: number; fill?: string }
+  | { k: "rect"; x: number; y: number; w: number; h: number; rx: number; fill?: string };
+
+export type ArteFestiva = { id: string; indice: number; ornamento: NoArte[]; faixa: NoArte[] | null; cor: string; noite: string; ouro: string };
+
+export const ARTES: Readonly<Record<string, ArteFestiva>> = ${JSON.stringify(Object.fromEntries(arte.map((x) => [x.id, x])))};
+`);
+
+// Ornamento como imagem de fundo (SVG em data URI): o logotipo mostra o da data de hoje só com CSS, sem script.
+const uri = (nos) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -10 120 120">${nosParaSvg(nos)}</svg>`)}")`;
+writeFileSync(join(saida, "festivos-ornamentos.css"),
+  "/* GERADO por scripts/build.mjs. Não edite. */\n" +
+  arte.map((x) => `:root[data-festivo="${x.id}"] { --ornamento-festivo: ${uri(x.ornamento)}; }`).join("\n") + "\n");
+
+function ktNo(n) {
+  const f = (v) => (v === undefined ? "null" : JSON.stringify(v));
+  const d = (v) => (v === undefined ? "null" : `${v}f`);
+  if (n.k === "g") {
+    return `NoArte.Grupo(tx = ${d(n.tx)}, ty = ${d(n.ty)}, s = ${d(n.s)}, r = ${n.r ? `Triple(${n.r.map((v) => `${v}f`).join(", ")})` : "null"}, anim = ${f(n.anim)}, delay = ${n.delay ?? 0}, c = listOf(${n.c.map(ktNo).join(", ")}))`;
+  }
+  if (n.k === "path") return `NoArte.Caminho(d = ${f(n.d)}, fill = ${f(n.fill)}, stroke = ${f(n.stroke)}, w = ${d(n.w)}, cap = ${f(n.cap)}, o = ${d(n.o)})`;
+  if (n.k === "circle") return `NoArte.Circulo(cx = ${n.cx}f, cy = ${n.cy}f, r = ${n.r}f, fill = ${f(n.fill)}, stroke = ${f(n.stroke)}, w = ${d(n.w)}, o = ${d(n.o)})`;
+  if (n.k === "ellipse") return `NoArte.Elipse(cx = ${n.cx}f, cy = ${n.cy}f, rx = ${n.rx}f, ry = ${n.ry}f, fill = ${f(n.fill)})`;
+  return `NoArte.Retangulo(x = ${n.x}f, y = ${n.y}f, w = ${n.w}f, h = ${n.h}f, rx = ${n.rx}f, fill = ${f(n.fill)})`;
+}
+writeFileSync(join(saida, "FestivosArte.kt"), `// GERADO por scripts/build.mjs (scripts/arte.mjs). Não edite.
+package br.com.jrlemedev.estagram.design
+
+/** Cores em "#rrggbb"; o desenho (ui/ArteFestiva.kt) converte. Ornamento: viewBox 0 0 100 100; faixa: 0 0 360 200. */
+sealed interface NoArte {
+    data class Grupo(val tx: Float?, val ty: Float?, val s: Float?, val r: Triple<Float, Float, Float>?, val anim: String?, val delay: Int, val c: List<NoArte>) : NoArte
+    data class Caminho(val d: String, val fill: String?, val stroke: String?, val w: Float?, val cap: String?, val o: Float?) : NoArte
+    data class Circulo(val cx: Float, val cy: Float, val r: Float, val fill: String?, val stroke: String?, val w: Float?, val o: Float?) : NoArte
+    data class Elipse(val cx: Float, val cy: Float, val rx: Float, val ry: Float, val fill: String?) : NoArte
+    data class Retangulo(val x: Float, val y: Float, val w: Float, val h: Float, val rx: Float, val fill: String?) : NoArte
+}
+
+class ArteFestiva(val id: String, val ornamento: List<NoArte>, val faixa: List<NoArte>?, val cor: String, val noite: String, val ouro: String)
+
+object EstagramArtes {
+    val todas: Map<String, ArteFestiva> = mapOf(
+${arte.map((x) => `        ${JSON.stringify(x.id)} to ArteFestiva(${JSON.stringify(x.id)}, listOf(${x.ornamento.map(ktNo).join(", ")}), ${x.faixa ? `listOf(${x.faixa.map(ktNo).join(", ")})` : "null"}, ${JSON.stringify(x.cor)}, ${JSON.stringify(x.noite)}, ${JSON.stringify(x.ouro)}),`).join("\n")}
+    )
+}
+`);
+console.log("tokens: arte festiva gerada (TS, Kotlin, CSS)");

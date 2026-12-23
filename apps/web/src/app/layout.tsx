@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import "@fontsource-variable/inter";
 import "./globals.css";
 import { RegistrarSW } from "@/features/pwa/RegistrarSW";
+import { festivoDoDia, hojeBrasilia } from "@/lib/festivos";
 import { SCRIPT_TEMA } from "@/lib/tema";
 
 export const metadata: Metadata = {
@@ -23,8 +24,11 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   // Lê o nonce da CSP definido no proxy; isso também torna todas as páginas dinâmicas (necessário para o nonce).
   const nonce = (await headers()).get("x-nonce") ?? undefined;
+  // Tema festivo pelo calendário do código (data de Brasília). A área logada aplica as exceções da Administração depois;
+  // o login usa só este calendário. O script do <head> remove o atributo se a pessoa desligou os temas neste aparelho.
+  const festivo = festivoDoDia(hojeBrasilia())?.paleta;
   return (
-    <html lang="pt-BR" suppressHydrationWarning>
+    <html lang="pt-BR" data-festivo={festivo} suppressHydrationWarning>
       <head>
         {/* Constante estática, sem dado do usuário; coberta pelo nonce da CSP. */}
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} />
