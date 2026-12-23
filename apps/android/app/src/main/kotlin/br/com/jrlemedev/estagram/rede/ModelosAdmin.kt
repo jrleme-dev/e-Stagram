@@ -54,7 +54,8 @@ data class DenunciaAdminApp(
 @Serializable
 data class ConviteAdminApp(
     val id: String,
-    val email: String,
+    /** Nulo no convite por link ainda não usado; depois do uso traz o e-mail de quem se cadastrou. */
+    val email: String? = null,
     val papel: String = "membro",
     val cargo: String? = null,
     val setor: String? = null,
@@ -133,7 +134,7 @@ interface FonteAdmin {
     suspend fun lerRecorteMensagem(denunciaId: String): RecorteMensagemApp
     suspend fun listarConvites(): List<ConviteAdminApp>
     /** Devolve o token do convite (vira o link /convite/<token>). */
-    suspend fun criarConvite(email: String, cargo: String?, setor: String?, usuarioReservado: String?): String
+    suspend fun criarConvite(email: String?, cargo: String?, setor: String?, usuarioReservado: String?): String
     suspend fun reemitirConvite(id: String): String
     suspend fun revogarConvite(id: String)
     suspend fun listarTickets(status: String?): List<TicketAdminApp>

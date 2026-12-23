@@ -51,7 +51,9 @@ export async function cadastrar(_: EstadoForm, fd: FormData): Promise<EstadoForm
   const senha = textoCampo(fd, "senha", 200);
   const confirmacao = textoCampo(fd, "confirmacao", 200);
   const aceite = fd.get("aceite") === "on";
-  const campos = { nome, usuario };
+  const emailDigitado = normalizarEmail(fd.get("email"));
+  const emailConfirmacao = normalizarEmail(fd.get("email_confirmacao"));
+  const campos = { nome, usuario, email: emailDigitado };
 
   if (!nomeValido(nome)) return { erro: "Informe seu nome (até 60 caracteres).", campos };
   if (!usuarioValido(usuario)) {
@@ -66,9 +68,18 @@ export async function cadastrar(_: EstadoForm, fd: FormData): Promise<EstadoForm
   if (!pre?.valido) return { erro: "Este convite não é válido. Peça um novo ao operador.", campos };
   if (pre.usuario_motivo) return { erro: "Esse @usuario não está disponível. Escolha outro.", campos };
 
-  // O e-mail vem do convite (não do formulário). O gatilho do banco revalida tudo e é a barreira final.
+  // Convite antigo, preso a um e-mail: usa o e-mail do convite. Convite por link: o e-mail é o digitado (duas vezes, para não
+  // queimar o link com erro de digitação). O gatilho do banco revalida tudo e o Auth ainda exige confirmar o e-mail.
+  let email: string;
+  if (typeof pre.email === "string" && pre.email !== "") {
+    email = pre.email;
+  } else {
+    if (!emailValido(emailDigitado)) return { erro: "Informe um e-mail válido.", campos };
+    if (emailDigitado !== emailConfirmacao) return { erro: "A confirmação do e-mail não confere.", campos };
+    email = emailDigitado;
+  }
   const { data, error } = await supabase.auth.signUp({
-    email: pre.email,
+    email,
     password: senha,
     options: {
       data: { convite: token, usuario, nome, termo_uso: VERSAO_DOCUMENTOS, aviso_privacidade: VERSAO_DOCUMENTOS },
@@ -152,23 +163,21 @@ function mensagemConvite(mensagem: string | undefined): string {
 
 export async function criarConvite(_: EstadoForm, fd: FormData): Promise<EstadoForm> {
   await exigirMembro({ admin: true, proxima: "/admin/convites" });
-  const email = normalizarEmail(fd.get("email"));
   const cargo = textoCampo(fd, "cargo", 80).trim();
   const setor = textoCampo(fd, "setor", 80).trim();
   const reservado = normalizarUsuario(fd.get("usuario"));
-  const campos = { email, cargo, setor, usuario: reservado };
-  if (!emailValido(email)) return { erro: "E-mail inválido.", campos };
+  const campos = { cargo, setor, usuario: reservado };
   if (setor && !ehSetor(setor)) return { erro: "Escolha um setor da lista.", campos };
   if (cargo.length > 60 || setor.length > 60) return { erro: "Cargo e setor aceitam até 60 caracteres.", campos };
   if (reservado && !usuarioValido(reservado)) return { erro: "@usuario reservado em formato inválido.", campos };
 
   const supabase = await criarClienteServidor();
   const { data, error } = await supabase.rpc("criar_convite", {
-    p_email: email, p_cargo: cargo || null, p_setor: setor || null, p_usuario_reservado: reservado || null,
+    p_email: null, p_cargo: cargo || null, p_setor: setor || null, p_usuario_reservado: reservado || null,
   });
   if (error) return { erro: mensagemConvite(error.message), campos };
   revalidatePath("/admin/convites");
-  return { caminhoConvite: `/convite/${data.token}`, emailConvite: email };
+  return { caminhoConvite: `/convite/${data.token}` };
 }
 
 export async function reemitirConvite(_: EstadoForm, fd: FormData): Promise<EstadoForm> {

@@ -60,7 +60,7 @@ export function GerirPermissoes({ organizadores, editores }: { organizadores: Or
             <legend>Pode</legend>
             <label className={s.marca}>
               <input type="checkbox" checked={marcadas.eventos} onChange={(e) => setMarcadas((m) => ({ ...m, eventos: e.target.checked }))} />
-              <span><strong>Criar eventos</strong> da empresa (cria, edita e cancela os próprios).</span>
+              <span><strong>Mais eventos</strong>: até 10 por dia e sem teto de eventos em andamento (todo membro já cria 1 por dia e até 2 em andamento).</span>
             </label>
             <label className={s.marca}>
               <input type="checkbox" checked={marcadas.agenda} onChange={(e) => setMarcadas((m) => ({ ...m, agenda: e.target.checked }))} />

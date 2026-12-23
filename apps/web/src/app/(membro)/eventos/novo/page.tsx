@@ -13,8 +13,8 @@ export default async function NovoEventoPage() {
   if (!(await souOrganizador())) {
     return (
       <EmptyState
-        icone={<IconCalendarStar />} titulo="Você não é organizador de eventos"
-        texto="Peça a um administrador a permissão de organizador para criar eventos."
+        icone={<IconCalendarStar />} titulo="Você não pode criar eventos agora"
+        texto="Para criar eventos, sua conta precisa estar ativa."
         acao={<Link href="/eventos" className={s.botao}>Voltar aos eventos</Link>}
       />
     );

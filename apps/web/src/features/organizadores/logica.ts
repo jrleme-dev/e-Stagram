@@ -4,7 +4,7 @@
 
 export type Permissao = "eventos" | "agenda";
 export const PERMISSOES: readonly Permissao[] = ["eventos", "agenda"];
-export const ROTULO_PERMISSAO: Record<Permissao, string> = { eventos: "Criar eventos", agenda: "Agenda diária" };
+export const ROTULO_PERMISSAO: Record<Permissao, string> = { eventos: "Mais eventos", agenda: "Agenda diária" };
 
 export type ConcessaoBruta = { perfilId: string; usuario: string; nome: string; concedidoEm: string };
 export type PessoaComPermissoes = {

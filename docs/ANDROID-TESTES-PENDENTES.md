@@ -174,3 +174,9 @@ Abra pelo avatar no topo > "Configurações" ou pela aba Perfil > "Configuraçõ
 - [ ] O endereço não aparece no cartão do feed nem no evento exportado para o calendário.
 - [ ] Evento sem endereço (ou criado por app antigo): detalhe igual ao de antes, sem botão.
 - [ ] Só depois de a migration estar aplicada na produção (o app novo envia `p_endereco`).
+
+## Tickets 55 e 56 (eventos por qualquer membro e convite por link; ainda não instalado em aparelho)
+- [ ] Qualquer membro vê o botão "Novo evento" em Eventos; ao criar o segundo no mesmo dia aparece "Você atingiu o limite de eventos criados nas últimas 24 horas..."; com 2 em andamento (em dias diferentes) aparece "Você já tem 2 eventos em andamento...".
+- [ ] Administração > Organizadores: o rótulo é "Mais eventos (até 10 por dia)"; revogar mostra o texto do limite comum.
+- [ ] Administração > Convites: botão "Novo link de convite" (sem e-mail), diálogo com cargo/setor/@usuário reservado; o link gerado abre o compartilhamento; a lista mostra "Link sem e-mail" e, depois do uso, o e-mail de quem se cadastrou.
+- [ ] Só depois de as migrations 55 e 56 estarem aplicadas na produção.

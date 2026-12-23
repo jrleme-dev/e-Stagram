@@ -107,6 +107,11 @@ class AdminTest {
         assertEquals("AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_AbCdE", api().criarConvite("Ana@Empresa.com", "Dev", "TI", null))
         val corpo = servidor.takeRequest().body.readUtf8()
         assertTrue(corpo.contains(""""p_email":"ana@empresa.com"""")); assertTrue(corpo.contains(""""p_setor":"TI""""))
+        // Convite por link: sem e-mail, o parâmetro nem é enviado (o banco usa o padrão nulo).
+        ok("""{"id":"$id","token":"AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_AbCdE","expira_em":"2026-12-25T00:00:00Z"}""")
+        assertEquals("AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_AbCdE", api().criarConvite(null, null, null, "ana.reservada"))
+        val corpoLink = servidor.takeRequest().body.readUtf8()
+        assertFalse(corpoLink.contains("p_email")); assertTrue(corpoLink.contains(""""p_usuario_reservado":"ana.reservada""""))
         ok("""{"token":"curto"}""")
         try { api().reemitirConvite(id); throw AssertionError("deveria falhar") }
         catch (e: ErroApi) { assertEquals(ErroApi.Tipo.RESPOSTA_INVALIDA, e.tipo) }

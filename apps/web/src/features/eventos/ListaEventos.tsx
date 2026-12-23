@@ -73,7 +73,7 @@ export async function ListaEventos({ aba }: { aba: AbaEventos }) {
             <EmptyState
               icone={<IconCalendarStar />}
               titulo={aba === "proximos" ? "Nenhum evento por enquanto" : "Nenhum evento passado"}
-              texto={aba === "proximos" ? "Quando um organizador publicar um evento, ele aparece aqui e no feed Geral." : "Eventos encerrados ficam aqui por 30 dias."}
+              texto={aba === "proximos" ? "Quando alguém criar um evento, ele aparece aqui e no feed Geral." : "Eventos encerrados ficam aqui por 30 dias."}
             />
           ) : null}
 

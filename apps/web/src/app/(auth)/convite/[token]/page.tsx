@@ -24,7 +24,7 @@ export default async function Convite({ params }: PageProps<"/convite/[token]">)
     <>
       <h1 className={s.tituloAuth}>Criar conta</h1>
       <p className={s.texto}>Você foi convidado para o e-Stagram, uma rede fechada. Complete seu cadastro.</p>
-      <FormCadastro token={token} email={pre.email} usuarioSugerido={pre.usuario_reservado ?? undefined} />
+      <FormCadastro token={token} email={typeof pre.email === "string" ? pre.email : null} usuarioSugerido={pre.usuario_reservado ?? undefined} />
     </>
   );
 }

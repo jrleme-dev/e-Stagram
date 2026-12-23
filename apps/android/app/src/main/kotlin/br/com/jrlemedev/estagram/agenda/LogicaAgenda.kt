@@ -33,7 +33,7 @@ object LogicaAgenda {
 
 /** As duas permissões que a Administração concede além do papel de membro. */
 enum class Permissao(val rotulo: String) {
-    EVENTOS("Criar eventos"),
+    EVENTOS("Mais eventos"),
     AGENDA("Agenda diária"),
 }
 

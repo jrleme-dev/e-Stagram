@@ -14,7 +14,7 @@ export function LinkConvite({ caminho, rotulo }: { caminho: string; rotulo?: str
   const link = typeof window === "undefined" ? caminho : `${window.location.origin}${caminho}`;
   return (
     <div className={s.linkConvite} role="status">
-      <p className={s.texto}>{rotulo ?? "Convite criado. Copie o link e envie à pessoa — ele não será mostrado de novo."}</p>
+      <p className={s.texto}>{rotulo ?? "Link gerado. Copie e envie à pessoa — ele não será mostrado de novo e vale para um único cadastro."}</p>
       <code>{link}</code>
       <Button
         variant="secondary"
@@ -37,15 +37,14 @@ export function FormConvite() {
   const [estado, acao, pendente] = useActionState<EstadoForm, FormData>(criarConvite, {});
   return (
     <form action={acao} className={s.form}>
-      <Input label="E-mail da pessoa convidada" name="email" type="email" required maxLength={254} defaultValue={estado.campos?.email} autoComplete="off" />
       <Input label="Cargo (opcional)" name="cargo" maxLength={60} defaultValue={estado.campos?.cargo} />
       <Select label="Setor (opcional)" name="setor" defaultValue={estado.campos?.setor ?? ""}>
         <option value="">Não informar</option>
         {SETORES.map((x) => <option key={x} value={x}>{x}</option>)}
       </Select>
-      <Input label="@usuario reservado (opcional)" name="usuario" maxLength={30} autoCapitalize="none" spellCheck={false} defaultValue={estado.campos?.usuario} hint="Guarda esse @usuario para a pessoa convidada." />
+      <Input label="@usuario reservado (opcional)" name="usuario" maxLength={30} autoCapitalize="none" spellCheck={false} defaultValue={estado.campos?.usuario} hint="Guarda esse @usuario para a pessoa que usar este link." />
       {estado.erro ? <p className={s.erro} role="alert">{estado.erro}</p> : null}
-      <Button type="submit" loading={pendente}>Criar convite</Button>
+      <Button type="submit" loading={pendente}>Gerar link de convite</Button>
       {estado.caminhoConvite ? <LinkConvite caminho={estado.caminhoConvite} /> : null}
     </form>
   );

@@ -15,7 +15,7 @@ export default async function AdminOrganizadores() {
     <main id="conteudo" className={s.admin}>
       <h1 className={s.titulo}>Organizadores</h1>
       <p className={s.texto}>
-        Quem pode criar eventos da empresa e publicar a Agenda diária. Administradores com 2FA já podem as duas coisas.
+        Todo membro ativo já cria eventos (1 por dia e até 2 em andamento). Aqui você libera “Mais eventos” (até 10 por dia) e a publicação da Agenda diária. Administradores com 2FA já podem as duas coisas.
         Toda concessão e remoção vai para a auditoria.
       </p>
       {organizadores === null || editores === null

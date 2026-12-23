@@ -427,14 +427,14 @@ private fun SecaoConvites(fonte: FonteAdmin) {
     var link by remember { mutableStateOf<String?>(null) }
     var erro by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s3.dp)) {
-        Button(onClick = { novo = true }) { Text("Novo convite") }
+        Button(onClick = { novo = true }) { Text("Novo link de convite") }
         erro?.let { Text(it, color = c.statusError) }
         Carregar(versao, { fonte.listarConvites() }) { lista, _ ->
             if (lista.isEmpty()) Text("Nenhum convite ainda.", color = c.textSecondary)
             LazyColumn(verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s3.dp)) {
                 items(lista, key = { it.id }) { cv: ConviteAdminApp ->
                     Cartao {
-                        Text(cv.email, fontWeight = FontWeight.SemiBold, color = c.textPrimary)
+                        Text(cv.email ?: "Link sem e-mail", fontWeight = FontWeight.SemiBold, color = c.textPrimary)
                         Meta("${RotulosAdmin.estadoConvite(cv.estado)} · criado ${quando(cv.criadoEm)}" + (cv.usuarioReservado?.let { " · @$it reservado" } ?: ""))
                         if (cv.estado != "usado") Row(horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp)) {
                             OutlinedButton(onClick = {
@@ -467,7 +467,6 @@ private fun montarLink(token: String) = "${BuildConfig.SITE_URL}/convite/$token"
 private fun DialogoNovoConvite(fonte: FonteAdmin, aoCriado: (String) -> Unit, aoFechar: () -> Unit) {
     val c = LocalCores.current
     val escopo = rememberCoroutineScope()
-    var email by remember { mutableStateOf("") }
     var cargo by remember { mutableStateOf("") }
     var setor by remember { mutableStateOf("") }
     var usuario by remember { mutableStateOf("") }
@@ -475,10 +474,10 @@ private fun DialogoNovoConvite(fonte: FonteAdmin, aoCriado: (String) -> Unit, ao
     var erro by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = { if (!ocupado) aoFechar() },
-        title = { Text("Novo convite") },
+        title = { Text("Novo link de convite") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp)) {
-                OutlinedTextField(email, { email = it.take(254) }, label = { Text("E-mail do convidado") }, singleLine = true, enabled = !ocupado, modifier = Modifier.fillMaxWidth())
+                Text("Gere o link e envie à pessoa: ela informa o próprio e-mail ao se cadastrar. Vale para um único cadastro e expira em 7 dias.", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
                 OutlinedTextField(cargo, { cargo = it.take(60) }, label = { Text("Cargo (opcional)") }, singleLine = true, enabled = !ocupado, modifier = Modifier.fillMaxWidth())
                 Text("Setor (opcional)", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp)) {
@@ -491,17 +490,16 @@ private fun DialogoNovoConvite(fonte: FonteAdmin, aoCriado: (String) -> Unit, ao
         confirmButton = {
             Button(enabled = !ocupado, onClick = {
                 when {
-                    !ValidacaoAdmin.emailOk(email) -> erro = "E-mail inválido."
                     !ValidacaoAdmin.usuarioReservadoOk(usuario) -> erro = "@usuário reservado em formato inválido."
                     else -> {
                         ocupado = true; erro = null
                         escopo.launch {
-                            try { aoCriado(fonte.criarConvite(email, cargo.ifBlank { null }, setor.ifBlank { null }, usuario.ifBlank { null })); aoFechar() }
+                            try { aoCriado(fonte.criarConvite(null, cargo.ifBlank { null }, setor.ifBlank { null }, usuario.ifBlank { null })); aoFechar() }
                             catch (e: CancellationException) { throw e } catch (e: Exception) { erro = mensagemDe(e); ocupado = false }
                         }
                     }
                 }
-            }) { Text(if (ocupado) "Criando…" else "Criar convite") }
+            }) { Text(if (ocupado) "Gerando…" else "Gerar link") }
         },
         dismissButton = { TextButton(onClick = aoFechar, enabled = !ocupado) { Text("Cancelar") } },
     )
@@ -666,7 +664,7 @@ private fun SecaoOrganizadores() {
     var revogar by remember { mutableStateOf<Pair<PessoaComPermissoes, Permissao>?>(null) }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s3.dp)) {
         Text(
-            "Quem tem permissão pode criar eventos da empresa e/ou publicar a Agenda diária. Administradores já podem as duas coisas.",
+            "Todo membro ativo já cria eventos (1 por dia e até 2 em andamento). Aqui você libera \"Mais eventos\" (até 10 por dia) e/ou a publicação da Agenda diária. Administradores já podem as duas coisas.",
             color = c.textSecondary, style = MaterialTheme.typography.bodySmall,
         )
         OutlinedTextField(
@@ -674,7 +672,7 @@ private fun SecaoOrganizadores() {
             label = { Text("@usuário do membro") }, modifier = Modifier.fillMaxWidth(),
         )
         Column(Modifier.selectableGroup()) {
-            LinhaPermissao("Criar eventos da empresa", comEventos, !ocupado) { comEventos = it }
+            LinhaPermissao("Mais eventos (até 10 por dia)", comEventos, !ocupado) { comEventos = it }
             LinhaPermissao("Publicar a Agenda diária", comAgenda, !ocupado) { comAgenda = it }
         }
         Button(
@@ -730,7 +728,7 @@ private fun SecaoOrganizadores() {
         }
     }
     revogar?.let { (pessoa, p) ->
-        val efeito = if (p == Permissao.EVENTOS) "A pessoa deixa de poder criar eventos. Os eventos que ela criou continuam."
+        val efeito = if (p == Permissao.EVENTOS) "A pessoa volta ao limite comum (1 evento por dia e até 2 em andamento). Os eventos que ela criou continuam."
         else "A pessoa deixa de poder publicar a Agenda. As edições que ela publicou continuam."
         DialogoConfirmar("Revogar \"${p.rotulo}\" de @${pessoa.usuario}?", efeito, "Revogar", { revogar = null }) {
             revogar = null

@@ -8,12 +8,19 @@ import { CampoSenha } from "./CampoSenha";
 import type { EstadoForm } from "./estado";
 import s from "./acesso.module.css";
 
-export function FormCadastro({ token, email, usuarioSugerido }: { token: string; email: string; usuarioSugerido?: string }) {
+export function FormCadastro({ token, email, usuarioSugerido }: { token: string; email: string | null; usuarioSugerido?: string }) {
   const [estado, acao, pendente] = useActionState<EstadoForm, FormData>(cadastrar, {});
   return (
     <form action={acao} className={s.form}>
       <input type="hidden" name="token" value={token} />
-      <Input label="E-mail do convite" value={email} readOnly autoComplete="username" hint="O convite vale só para este e-mail." />
+      {email ? (
+        <Input label="E-mail do convite" value={email} readOnly autoComplete="username" hint="O convite vale só para este e-mail." />
+      ) : (
+        <>
+          <Input label="Seu e-mail" name="email" type="email" inputMode="email" autoComplete="email" required maxLength={254} defaultValue={estado.campos?.email} hint="Enviaremos uma mensagem para confirmar este endereço. Confira com atenção: o link de convite só vale para um cadastro." />
+          <Input label="Confirmar e-mail" name="email_confirmacao" type="email" inputMode="email" autoComplete="off" required maxLength={254} />
+        </>
+      )}
       <Input label="Nome" name="nome" autoComplete="name" required maxLength={60} defaultValue={estado.campos?.nome} />
       <Input
         label="@usuario"

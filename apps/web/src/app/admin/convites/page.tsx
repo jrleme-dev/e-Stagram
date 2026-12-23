@@ -9,7 +9,7 @@ import { criarClienteServidor } from "@/lib/supabase/servidor";
 
 export const metadata: Metadata = { title: "Convites" };
 
-type Linha = { id: string; email: string; cargo: string | null; setor: string | null; usuario_reservado: string | null; expira_em: string; estado: string };
+type Linha = { id: string; email: string | null; criado_em: string; cargo: string | null; setor: string | null; usuario_reservado: string | null; expira_em: string; estado: string };
 
 const ROTULO: Record<string, string> = { aberto: "Aberto", usado: "Usado", revogado: "Revogado", expirado: "Expirado" };
 const fmt = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" });
@@ -24,7 +24,8 @@ export default async function Convites() {
     <main id="conteudo" className={s.admin}>
       <h1 className={s.titulo}>Convites</h1>
       <Card style={{ padding: "var(--space-5)" }}>
-        <h2 className={s.titulo} style={{ marginBottom: "var(--space-3)" }}>Novo convite</h2>
+        <h2 className={s.titulo} style={{ marginBottom: "var(--space-3)" }}>Novo link de convite</h2>
+        <p className={s.texto}>Gere o link, envie à pessoa e ela informa o próprio e-mail ao se cadastrar. O link vale para um único cadastro e expira em 7 dias.</p>
         <FormConvite />
       </Card>
       {error ? <Banner tom="warning">Não foi possível listar os convites.</Banner> : null}
@@ -32,12 +33,12 @@ export default async function Convites() {
         <table className={s.tabela}>
           <caption className={s.texto} style={{ textAlign: "left", marginBottom: 8 }}>Até os 200 mais recentes. Convites valem por 7 dias.</caption>
           <thead>
-            <tr><th scope="col">E-mail</th><th scope="col">Estado</th><th scope="col">Expira em</th><th scope="col">Ações</th></tr>
+            <tr><th scope="col">E-mail de quem usou</th><th scope="col">Estado</th><th scope="col">Expira em</th><th scope="col">Ações</th></tr>
           </thead>
           <tbody>
             {convites.map((c) => (
               <tr key={c.id}>
-                <td>{c.email}{c.usuario_reservado ? <span className={s.texto}> · @{c.usuario_reservado}</span> : null}</td>
+                <td>{c.email ?? <>Link sem e-mail <span className={s.texto}>(criado em {fmt.format(new Date(c.criado_em))})</span></>}{c.cargo || c.setor ? <span className={s.texto}> · {[c.cargo, c.setor].filter(Boolean).join(", ")}</span> : null}{c.usuario_reservado ? <span className={s.texto}> · @{c.usuario_reservado}</span> : null}</td>
                 <td>{ROTULO[c.estado] ?? c.estado}</td>
                 <td>{fmt.format(new Date(c.expira_em))}</td>
                 <td>

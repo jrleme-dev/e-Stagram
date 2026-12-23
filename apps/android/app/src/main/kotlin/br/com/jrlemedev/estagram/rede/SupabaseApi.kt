@@ -279,11 +279,13 @@ class SupabaseApi(
     override suspend fun listarConvites(): List<ConviteAdminApp> =
         decodificar(ListSerializer(ConviteAdminApp.serializer()), rpc("listar_convites", buildJsonObject { })).filter { UUID.matches(it.id) }
 
-    override suspend fun criarConvite(email: String, cargo: String?, setor: String?, usuarioReservado: String?): String {
-        require(ValidacaoAdmin.emailOk(email))
+    override suspend fun criarConvite(email: String?, cargo: String?, setor: String?, usuarioReservado: String?): String {
+        // Sem e-mail = convite por link (a pessoa informa o próprio e-mail ao se cadastrar).
+        val emailLimpo = email?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
+        require(emailLimpo == null || ValidacaoAdmin.emailOk(emailLimpo))
         require(usuarioReservado == null || USUARIO.matches(usuarioReservado))
         return tokenDoConvite(rpc("criar_convite", buildJsonObject {
-            put("p_email", email.trim().lowercase())
+            emailLimpo?.let { put("p_email", it) }
             cargo?.takeIf { it.isNotBlank() }?.let { put("p_cargo", it.trim().take(60)) }
             setor?.takeIf { it.isNotBlank() }?.let { put("p_setor", it.trim().take(60)) }
             usuarioReservado?.let { put("p_usuario_reservado", it) }

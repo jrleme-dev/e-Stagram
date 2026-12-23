@@ -67,7 +67,7 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 
 /**
- * Criar ou editar um evento (só quem é organizador; o banco confere de novo). Datas e horas no horário de Brasília,
+ * Criar ou editar um evento (todo membro ativo; o banco confere de novo e aplica os limites). Datas e horas no horário de Brasília,
  * digitadas como dd/mm/aaaa e hh:mm. A capa passa pelo mesmo processamento das fotos de post (WebP, até 1600 px, sem EXIF).
  */
 @Composable

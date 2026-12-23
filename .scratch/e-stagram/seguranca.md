@@ -710,3 +710,18 @@ Checklist verificado:
 8. LGPD: endereço de evento é dado do evento, não pessoal; só o organizador o informa. Orientar para não usar endereço residencial (texto de ajuda no formulário é sobre o formato).
 9. Auditoria: `evento_editado` registra `endereco` em `campos`.
 Residual (baixa): o link abre o Google Maps, que recebe o endereço digitado (decisão do dono: sem API própria).
+
+## Eventos por qualquer membro, 55 (23/12/2026)
+Checklist verificado:
+1. Controle de acesso: a permissão e os tetos são conferidos dentro de `evento_criar` (`security definer`, `search_path` vazio, execute só para `authenticated`); testado como anônimo (negado), suspenso (negado), membro, organizador e admin; gerir é só criador ou admin com 2FA (outro membro recebe `sem_permissao`); sem IDOR (ids do post/evento validados no banco).
+5. Abuso/disponibilidade: 1 por dia e 2 ativos para membro comum, 10 por dia para organizador/admin, lock por pessoa (sem furar o teto com requisições simultâneas), limite de ritmo existente (20/h); cancelados contam no limite diário. Risco residual (média-baixa): 300 membros × 1 evento/dia podem encher o feed Geral; mitigação já existente: o admin cancela/remove com auditoria e o evento sai do feed quando termina.
+9. Auditoria: `evento_criado` marca se o autor era organizador.
+
+## Convite por link, 56 (23/12/2026)
+Checklist verificado:
+1. Controle de acesso: só admin com 2FA gera, lista, revoga e reemite (testado como anônimo, membro, admin sem 2FA); tabela `convite` fechada para clientes (membro recebe `permission denied`); e-mail de quem usou fica só no painel do admin.
+2. Autenticação: token aleatório de 256 bits com só o hash guardado, uso único, 7 dias, resposta neutra para inválido/usado/expirado/revogado, limite de 20 convites por dia, confirmação de e-mail pelo Auth; e-mail digitado duas vezes na web; sem enumeração (o Auth devolve resposta igual para e-mail já cadastrado e a mensagem de erro do cadastro é genérica); `proxima` e redirecionamentos inalterados.
+3. Entrada: formato do e-mail conferido no banco, no servidor web e no gatilho; `p_email` normalizado; sem SQL montado por texto.
+8. LGPD: e-mail é coletado pela própria pessoa, só visível ao admin; nada novo em log.
+9. Auditoria: `convite_criado` registra `por_link`; `cadastro_concluido` já existente.
+Riscos residuais: (média) quem tiver o link antes da pessoa convidada pode se cadastrar com qualquer e-mail (o link é de uso único e expira em 7 dias; o admin vê o e-mail de quem usou e pode suspender/desativar); (baixa) erro de digitação do e-mail queima o link (por isso a confirmação do e-mail digitado; o admin reemite).

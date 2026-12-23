@@ -112,10 +112,10 @@ begin
   perform teste.erro('select * from public.feed_posts(''geral'')', 'permission denied');
   perform teste.voltar();
 
-  -- ===== Membro comum: lê, mas não cria; tabelas fechadas para escrita =====
+  -- ===== Membro comum: lê; tabelas fechadas para escrita direta =====
   perform teste.como(v_ana);
-  perform teste.ok(public.evento_sou_organizador() = false, 'membro comum não é organizador');
-  perform teste.erro(format($q$select public.evento_criar(%L, 'Festa da firma', '', %L, null, false, 'Auditório', null)$q$, v_post, v_ini), 'sem_permissao');
+  -- Ticket 55: todo membro ativo pode criar (limites menores); a criação por membro comum é testada em evento_todo_membro.test.sql.
+  perform teste.ok(public.evento_sou_organizador() = true, 'membro ativo pode criar eventos (ticket 55)');
   perform teste.erro(format($q$insert into public.evento (titulo, inicio, termina_em, "local", no_feed_ate, expira_em) values ('Falso', now(), now(), 'x', now(), now())$q$), 'permission denied');
   perform teste.erro('update public.evento set titulo = ''x''', 'permission denied');
   perform teste.erro('delete from public.evento', 'permission denied');
@@ -133,8 +133,7 @@ begin
 
   -- ===== Admin: só concede com 2FA, só a membro ativo comum; não vira organizador sozinho =====
   perform teste.como(v_adm, 'aal2');
-  perform teste.ok(public.evento_sou_organizador() = false, 'admin sem permissão avulsa não é organizador');
-  perform teste.erro(format($q$select public.evento_criar(%L, 'Festa da firma', '', %L, null, false, 'Auditório', null)$q$, v_post, v_ini), 'sem_permissao');
+  perform teste.ok(public.evento_sou_organizador() = true, 'admin ativo também pode criar eventos (ticket 55)');
   perform teste.erro(format($q$select public.evento_conceder_organizador(%L)$q$, v_adm), 'acao_nao_permitida');
   perform teste.erro(format($q$select public.evento_conceder_organizador(%L)$q$, v_sus), 'acao_nao_permitida');
   perform teste.erro(format($q$select public.evento_conceder_organizador(%L)$q$, gen_random_uuid()), 'acao_nao_permitida');
@@ -557,7 +556,7 @@ begin
   perform teste.ok((select count(*) from public.evento_organizador where perfil_id = v_ext) = 0, 'permissão apagada');
   perform teste.ok((select total_lembretes from public.evento where id = v_ev) = 0, 'total volta a zero');
 
-  -- ===== Revogar: quem perdeu a permissão continua gerindo o que criou, mas não cria =====
+  -- ===== Revogar: quem perdeu a permissão continua gerindo o que criou e volta ao limite comum (ticket 55: 1 por dia) =====
   perform teste.como(v_adm, 'aal2');
   perform public.evento_revogar_organizador(v_org2);
   perform public.evento_revogar_organizador(v_org2);
@@ -565,7 +564,7 @@ begin
   perform teste.ok((select count(*) from public.log_auditoria where acao = 'evento_organizador_revogado' and alvo_id = v_org2::text) = 1, 'auditoria da revogação (uma só)');
   v_ev4 := (select id from public.evento where titulo = 'Lote 1' and criado_por = v_org2);
   perform teste.como(v_org2);
-  perform teste.erro(format($q$select public.evento_criar(%L, 'Sem permissão', '', %L, null, false, 'Sede', null)$q$, gen_random_uuid(), v_ini), 'sem_permissao');
+  perform teste.erro(format($q$select public.evento_criar(%L, 'Sem permissão', '', %L, null, false, 'Sede', null)$q$, gen_random_uuid(), v_ini), 'limite_eventos');
   perform public.evento_editar(v_ev4, 'Lote um', '', now() + interval '2 days', null, false, 'Sede', null);
   perform teste.voltar();
 
