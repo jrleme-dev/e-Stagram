@@ -1,6 +1,7 @@
 package br.com.jrlemedev.estagram.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -44,7 +45,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -153,6 +157,55 @@ fun CorpoEventoFeed(
             }
         }
     }
+}
+
+// ---------------------------------------------------------------------------
+// Destaque animado do post de evento no feed
+// ---------------------------------------------------------------------------
+
+/**
+ * Moldura em degradê que gira devagar e brilho que pulsa, só em evento ativo no feed. Com as animações do sistema
+ * desligadas (Acessibilidade) fica parada, com a moldura e um brilho fixo. Só cores do tema.
+ */
+@Composable
+fun Modifier.destaqueEvento(ativo: Boolean, forma: androidx.compose.ui.graphics.Shape): Modifier {
+    if (!ativo) return this
+    val c = LocalCores.current
+    val contexto = androidx.compose.ui.platform.LocalContext.current
+    val parado = remember { android.provider.Settings.Global.getFloat(contexto.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+    val transicao = androidx.compose.animation.core.rememberInfiniteTransition(label = "destaque-evento")
+    val angulo = if (parado) 0f else transicao.animateFloat(
+        0f, 360f,
+        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(7000, easing = androidx.compose.animation.core.LinearEasing)),
+        label = "angulo",
+    ).value
+    val brilho = if (parado) 0.5f else transicao.animateFloat(
+        0f, 1f,
+        androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1800, easing = androidx.compose.animation.core.FastOutSlowInEasing), androidx.compose.animation.core.RepeatMode.Reverse),
+        label = "brilho",
+    ).value
+    val cores = listOf(c.accentInfo, c.actionPrimary, c.actionLink, c.accentInfo)
+    return this
+        .shadow(elevation = (2 + 10 * brilho).dp, shape = forma, ambientColor = c.actionPrimary, spotColor = c.actionPrimary)
+        .drawWithContent {
+            drawContent()
+            val largura = 2.dp.toPx()
+            val raio = 16.dp.toPx() // mesmo arredondamento do cartão (EstagramRadius.lg)
+            // Só o degradê gira (matriz do shader); o retângulo fica parado.
+            val pincel = object : androidx.compose.ui.graphics.ShaderBrush() {
+                override fun createShader(size: androidx.compose.ui.geometry.Size): android.graphics.Shader =
+                    android.graphics.SweepGradient(size.width / 2, size.height / 2, cores.map { it.toArgb() }.toIntArray(), null).also { sh ->
+                        sh.setLocalMatrix(android.graphics.Matrix().apply { setRotate(angulo, size.width / 2, size.height / 2) })
+                    }
+            }
+            drawRoundRect(
+                brush = pincel,
+                topLeft = androidx.compose.ui.geometry.Offset(largura / 2, largura / 2),
+                size = androidx.compose.ui.geometry.Size(size.width - largura, size.height - largura),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(raio, raio),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(largura),
+            )
+        }
 }
 
 // ---------------------------------------------------------------------------

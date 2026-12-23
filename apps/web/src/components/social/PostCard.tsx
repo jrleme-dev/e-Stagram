@@ -16,8 +16,10 @@ export function PostCard({ post, detalhe = false }: { post: PostView; detalhe?: 
   // Posts reais têm id de autor; os da prévia (dados fictícios) não viram link.
   const real = autor.id !== undefined;
   const comInteracoes = post.curtidas !== undefined && post.comentarios !== undefined;
+  // Evento ativo no feed ganha destaque animado (borda em degradê girando + brilho); cancelado e detalhe ficam sem.
+  const destaque = !detalhe && post.evento?.estado === "ativo";
   const conteudo = (
-    <Card>
+    <Card className={destaque ? s.postEvento : undefined}>
       <article aria-label={post.evento ? `Evento: ${post.evento.titulo}` : `Publicação de @${autor.usuario}`} className={s.post}>
         {/* O anúncio de evento é do evento, não de quem o cadastrou: sem avatar, nome nem menu do autor. */}
         {post.evento ? null : <header className={s.postHead}>

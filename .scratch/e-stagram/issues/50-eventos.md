@@ -55,3 +55,6 @@ Um lugar único para os eventos da empresa. Quem tem a permissão de organizador
 - **Jobs**: `eventos-avisos` a cada 5 min (janela de 2 h, idempotente por `evento_aviso`) e `eventos-limpar` diário.
 - **Decisões a confirmar com o dono**: evento "sem fim" termina quando começa (dia inteiro: à meia-noite após o último dia); push de eventos padrão **ligada** (o protótipo mostrava desligada); administrador sem a permissão de organizador não cria evento; cancelados aparecem em "Passados"; "Eventos" entra na barra lateral (desktop) e no menu "Mais" (celular), sem alterar a barra inferior do celular.
 - **Fora**: listagem de eventos no painel admin (admin gerencia pelo detalhe do evento).
+
+## Destaque animado no feed (23/12/2026)
+Post de evento **ativo** no feed Geral ganha moldura em degradê girando (7 s) e brilho pulsando (3,6 s), só com tokens (`--accent-info`, `--action-primary`, `--action-link`). Não anima no detalhe, nem em evento cancelado. Web: `div.postEvento` em `social.module.css` (parado com `prefers-reduced-motion`). Android: `Modifier.destaqueEvento` em `TelaEventos.kt` (parado com as animações do sistema desligadas). Só visual: sem banco, sem migration, sem dado novo. Pendente: ver em tela real (web e aparelho) e, na web, publicar com deploy quando o dono pedir.

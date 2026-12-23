@@ -113,3 +113,35 @@ a.action:focus-visible, button.action:focus-visible { outline: 2px solid var(--f
 .resumoBotao:hover { background: var(--bg-surface); }
 .resumoBotao:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .reacaoOpcao { transition: none; } }
+
+/* ---------- Destaque animado do post de evento no feed (só tokens; parado com "reduzir movimento") ---------- */
+@property --evento-angulo { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+div.postEvento {
+  position: relative;
+  isolation: isolate;
+  border-color: transparent;
+  animation: eventoBrilho 3.6s ease-in-out infinite;
+}
+div.postEvento::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  padding: 2px;
+  border-radius: inherit;
+  background: conic-gradient(from var(--evento-angulo), var(--accent-info), var(--action-primary), var(--action-link), var(--accent-info));
+  /* Só a moldura: recorta o miolo para o fundo do cartão continuar visível. */
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+  animation: eventoGira 7s linear infinite;
+}
+@keyframes eventoGira { to { --evento-angulo: 360deg; } }
+@keyframes eventoBrilho {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--action-primary) 0%, transparent); }
+  50% { box-shadow: 0 0 20px 1px color-mix(in srgb, var(--action-primary) 32%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  div.postEvento { animation: none; box-shadow: 0 0 14px color-mix(in srgb, var(--action-primary) 24%, transparent); }
+  div.postEvento::before { animation: none; }
+}

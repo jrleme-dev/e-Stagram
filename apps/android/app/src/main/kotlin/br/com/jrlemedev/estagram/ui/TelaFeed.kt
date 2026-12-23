@@ -197,7 +197,10 @@ fun CartaoPost(p: PostFeed, agora: Instant, imagens: CarregadorImagens, acoes: A
     ampliada?.let { ImagemAmpliada(p.imagens, bitmaps, it) { ampliada = null } }
     val ev = p.evento
     Column(
-        Modifier.fillMaxWidth().background(c.bgSurface, forma).border(1.dp, c.borderSubtle, forma).clip(forma)
+        Modifier.fillMaxWidth()
+            // Evento ativo no feed (não na tela do post): moldura animada. A sombra precisa vir antes do recorte.
+            .destaqueEvento(ativo = ev != null && abrirAoToque && ev.estado == "ativo", forma = forma)
+            .background(c.bgSurface, forma).border(1.dp, c.borderSubtle, forma).clip(forma)
             .then(
                 if (!abrirAoToque) Modifier
                 else if (ev != null) Modifier.clickable(role = Role.Button, onClickLabel = "Abrir o evento") { acoes.aoAbrirEvento(ev.id) }
