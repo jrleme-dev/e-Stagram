@@ -87,6 +87,15 @@ android {
     sourceSets["main"].kotlin.srcDir("../../../packages/design-tokens/dist")
 }
 
+// Regenera os tokens e as artes festivas (dist/*.kt) antes de compilar: o dist não é versionado e um dist antigo
+// (de antes de um `git pull`) quebra a compilação com "Unresolved reference". Se o Node não existir, segue com o dist atual.
+val gerarTokens by tasks.registering(Exec::class) {
+    workingDir = file("../../../packages/design-tokens")
+    commandLine("node", "scripts/build.mjs")
+    isIgnoreExitValue = true
+}
+tasks.named("preBuild") { dependsOn(gerarTokens) }
+
 dependencies {
     val bom = platform("androidx.compose:compose-bom:2026.12.00")
     implementation(bom)

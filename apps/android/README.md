@@ -6,6 +6,7 @@ Kotlin + Jetpack Compose. Fase 2 do projeto (spec em `docs/ESPECIFICACAO.md`; ti
 
 Pré-requisitos: JDK 17+, Android SDK (plataforma 37.2) e Node (para gerar os tokens).
 
+0. (Automático desde 23/12/2026) o Gradle roda `node scripts/build.mjs` em `packages/design-tokens` antes de compilar; se o Node não estiver no PATH, ele segue com o `dist` que existir (aí rode o passo 1 à mão depois de cada `git pull`).
 1. `npm ci && npm run build -w packages/design-tokens` na raiz (gera `packages/design-tokens/dist/Tokens.kt`, que o Gradle lê direto; o arquivo gerado não é versionado).
 2. `echo "sdk.dir=/caminho/do/android-sdk" > apps/android/local.properties` (arquivo ignorado pelo git).
 3. `cd apps/android && ./gradlew :app:assembleDebug`.
