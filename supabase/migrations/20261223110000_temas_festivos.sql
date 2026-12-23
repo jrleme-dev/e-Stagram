@@ -27,6 +27,8 @@ create table public.festivo_extra (
 alter table public.festivo_extra enable row level security;
 revoke all on public.festivo_extra from public, anon, authenticated;
 create index festivo_extra_fim_idx on public.festivo_extra (fim);
+create index festivo_desligado_perfil_idx on public.festivo_desligado (desligado_por);
+create index festivo_extra_criado_por_idx on public.festivo_extra (criado_por);
 
 -- ---------------------------------------------------------------------------
 -- Leitura (membro ativo): só o que ainda importa (extras que não terminaram há mais de 1 dia; desligadas do ano passado em diante).
