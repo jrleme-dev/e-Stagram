@@ -166,3 +166,11 @@ Abra pelo avatar no topo > "Configurações" ou pela aba Perfil > "Configuraçõ
 - [ ] Configurações > Aparência: "Efeitos decorativos" (some o enfeite, filetes, motivos e faixa; cores continuam) desabilitado quando "Temas de datas festivas" está desligado; "Remover animações" para o brilho do logotipo.
 - [ ] Brilho do ornamento do logotipo: 2 ciclos curtos ao abrir o app, uma vez; sem brilho com "Remover animações" ou com as animações do sistema desligadas. Saudação do feed parada.
 - [ ] Boletim: depois do deploy, popup "Novidades" com "Olá, <primeiro nome>!" e os itens do seu papel (admin vê itens a mais); "Entendi", voltar ou tocar fora fecham e não volta mais; outra conta vê o seu.
+
+## Ticket 54 (endereço do evento; ainda não instalado em aparelho)
+- [ ] Novo evento: campo "Endereço (opcional)" abaixo de Local; vazio é aceito; menos de 5 caracteres ou mais de 200 mostra erro em português.
+- [ ] Detalhe do evento com endereço: mostra o endereço sob o local e o botão "Abrir no mapa" (alvo de toque confortável) que abre o app de mapas com a busca; sem app de mapas, abre o navegador; se nada abrir, aparece aviso.
+- [ ] Editar o evento: o endereço vem preenchido; apagar tudo remove o endereço e o botão some; trocar só o endereço não gera aviso para quem marcou lembrete.
+- [ ] O endereço não aparece no cartão do feed nem no evento exportado para o calendário.
+- [ ] Evento sem endereço (ou criado por app antigo): detalhe igual ao de antes, sem botão.
+- [ ] Só depois de a migration estar aplicada na produção (o app novo envia `p_endereco`).

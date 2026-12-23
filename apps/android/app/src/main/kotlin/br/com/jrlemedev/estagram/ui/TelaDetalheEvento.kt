@@ -128,6 +128,13 @@ fun TelaDetalheEvento(
                     Column(verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp)) {
                         Linha(Icones.Calendario, LogicaEventos.rotuloQuando(e.inicio, e.fim, e.diaInteiro))
                         Linha(Icones.Local, e.local)
+                        LogicaEventos.enderecoSeguro(e.endereco)?.let { endereco ->
+                            Linha(Icones.Local, endereco, secundario = true)
+                            OutlinedButton(
+                                onClick = { aviso = if (abrirMapa(contexto, endereco)) null else "Não foi possível abrir um mapa neste aparelho." },
+                                modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp),
+                            ) { Text("Abrir no mapa") }
+                        }
                         e.criadoPor?.let { Linha(Icones.Pessoa, "Organizado por ${it.nome}") }
                         if (e.totalLembretes > 0) {
                             Linha(Icones.Sino, if (e.totalLembretes == 1) "1 pessoa quer ser lembrada" else "${e.totalLembretes} pessoas querem ser lembradas")
@@ -229,12 +236,12 @@ fun TelaDetalheEvento(
 }
 
 @Composable
-private fun Linha(icone: androidx.compose.ui.graphics.vector.ImageVector, texto: String) {
+private fun Linha(icone: androidx.compose.ui.graphics.vector.ImageVector, texto: String, secundario: Boolean = false) {
     val c = LocalCores.current
     if (texto.isBlank()) return
     Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp)) {
         Icon(icone, null, tint = c.textSecondary, modifier = Modifier.size(20.dp))
-        Text(texto, color = c.textPrimary, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Text(texto, color = if (secundario) c.textSecondary else c.textPrimary, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
     }
 }
 
@@ -285,4 +292,13 @@ private fun abrirNoCalendario(contexto: android.content.Context, e: DetalheEvent
 private fun abrirLink(contexto: android.content.Context, link: String): Boolean {
     if (LogicaEventos.linkSeguro(link) == null) return false
     return try { contexto.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link))); true } catch (_: ActivityNotFoundException) { false }
+}
+
+/** Abre o app de mapas da pessoa com a busca pelo endereço (`geo:`); sem app que aceite, abre a busca no navegador (https). */
+private fun abrirMapa(contexto: android.content.Context, endereco: String): Boolean {
+    val texto = LogicaEventos.enderecoSeguro(endereco) ?: return false
+    for (uri in listOf(LogicaEventos.uriGeo(texto), LogicaEventos.linkMapa(texto))) {
+        try { contexto.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(uri))); return true } catch (_: ActivityNotFoundException) { }
+    }
+    return false
 }

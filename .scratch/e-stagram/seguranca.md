@@ -699,3 +699,14 @@ Checklist verificado:
 6. Configuração: nada de segredo; erro sem detalhe interno (a falha só esconde o popup).
 7. Dependências: nenhuma nova. 8. LGPD: guarda só (perfil, boletim, data); cascata ao excluir a pessoa (testada). 9. Auditoria: publicação registra `boletim_publicado` em `log_auditoria`.
 Residual (baixa): o cadastro é manual pela equipe no deploy (sem tela de admin); quem pular o registro não gera popup.
+
+## Endereço do evento, 54 (23/12/2026)
+Checklist verificado:
+1. Controle de acesso: coluna nova com `grant select` só a `authenticated`; escrita apenas por `evento_criar`/`evento_editar` (`security definer`, `set search_path = ''`, `execute` revogado de `public`/`anon`, validação de organizador/gestor dentro da função). Testado: membro lê, UPDATE direto negado, não gestor recebe `sem_permissao`. `private.evento_campos` sem execute para clientes.
+3. Entrada e saída: validado no banco (5..200, uma linha, sem controle/bidi), no servidor web e no app; renderizado como texto (sem `dangerouslySetInnerHTML`). O link do mapa é montado no cliente com `encodeURIComponent`/`URLEncoder` sobre domínio fixo (sem open redirect nem injeção de parâmetro); `rel="noopener noreferrer nofollow"`; app usa `geo:` com o texto codificado e cai para https.
+5. Abuso: limites existentes de criar/editar eventos valem; tamanho máximo 200.
+6. Configuração: sem segredo, sem chave de mapa, sem recurso de terceiro carregado (CSP inalterada; só link de saída).
+7. Dependências: nenhuma nova; `npm audit --omit=dev` sem vulnerabilidades.
+8. LGPD: endereço de evento é dado do evento, não pessoal; só o organizador o informa. Orientar para não usar endereço residencial (texto de ajuda no formulário é sobre o formato).
+9. Auditoria: `evento_editado` registra `endereco` em `campos`.
+Residual (baixa): o link abre o Google Maps, que recebe o endereço digitado (decisão do dono: sem API própria).

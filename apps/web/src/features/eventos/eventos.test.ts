@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { dobrarLinha, escaparTexto, gerarIcs } from "./ics.ts";
 import {
+  enderecoSeguro, linkMapa,
   agruparPorMes, instanteDe, linkSeguro, opcaoDisponivel, parametrosEvento, parseEvento, parseEventoNoFeed, partesDoInstante, proximoDia, rotuloQuando, situacao, validarForm,
   type CamposForm,
 } from "./tipos.ts";
@@ -10,7 +11,7 @@ const ID = "5f1c1f3a-1b7e-4b0c-9d1e-0123456789ab";
 const AGORA = new Date("2026-12-22T15:00:00Z"); // 12:00 em Brasília
 
 const base: CamposForm = {
-  titulo: "Confraternização", descricao: "", diaInteiro: false, dataInicio: "2026-12-24", horaInicio: "14:00", dataFim: "", horaFim: "17:00", local: "Auditório", link: "",
+  titulo: "Confraternização", descricao: "", diaInteiro: false, dataInicio: "2026-12-24", horaInicio: "14:00", dataFim: "", horaFim: "17:00", local: "Auditório", endereco: "", link: "",
 };
 
 test("instanteDe usa o horário de Brasília e recusa datas impossíveis", () => {
@@ -39,6 +40,13 @@ test("validarForm recusa campos inválidos", () => {
   assert.ok(erros({ titulo: "linha1\nlinha2" }).titulo);
   assert.ok(erros({ titulo: "ok\u202ecuidado" }).titulo); // controle bidirecional
   assert.ok(erros({ local: "a" }).local);
+  // Endereço é opcional: vazio vale; curto, longo, com quebra de linha ou marca de inversão não.
+  assert.equal(erros({ endereco: "" }).endereco, undefined);
+  assert.equal(erros({ endereco: "  Av. Paulista, 1000, São Paulo  " }).endereco, undefined);
+  assert.ok(erros({ endereco: "Rua" }).endereco);
+  assert.ok(erros({ endereco: "a".repeat(201) }).endereco);
+  assert.ok(erros({ endereco: "Rua A, 1\nRua B, 2" }).endereco);
+  assert.ok(erros({ endereco: "Rua A, 1\u202E" }).endereco);
   assert.ok(erros({ descricao: "x".repeat(2001) }).descricao);
   assert.ok(erros({ link: "http://inseguro.example" }).link);
   assert.ok(erros({ link: "https://user@exemplo.com" }).link);
@@ -146,7 +154,7 @@ test("ICS: linhas longas são dobradas em 75 bytes sem partir caracteres", () =>
 
 test("parametrosEvento sempre envia todas as chaves, com null no que está vazio (o PostgREST não acha a função sem elas)", () => {
   const minimo = parametrosEvento({ titulo: "Reunião", descricao: "", inicio: "2026-12-24T17:00:00.000Z", fim: null, diaInteiro: false, local: "Sala 2", link: null }, null);
-  assert.deepEqual(Object.keys(minimo).sort(), ["p_capa", "p_descricao", "p_dia_inteiro", "p_fim", "p_inicio", "p_link", "p_local", "p_titulo"]);
+  assert.deepEqual(Object.keys(minimo).sort(), ["p_capa", "p_descricao", "p_dia_inteiro", "p_endereco", "p_fim", "p_inicio", "p_link", "p_local", "p_titulo"]);
   assert.equal(minimo.p_fim, null);
   assert.equal(minimo.p_link, null);
   assert.equal(minimo.p_capa, null);
@@ -155,4 +163,28 @@ test("parametrosEvento sempre envia todas as chaves, com null no que está vazio
   assert.equal(cheio.p_fim, "2026-12-24T18:00:00.000Z");
   assert.equal(cheio.p_link, "https://exemplo.com.br");
   assert.equal(cheio.p_capa?.path, "a/b/0.webp");
+});
+
+test("endereço: parametrosEvento manda texto aparado ('' = sem endereço), nunca null", () => {
+  const sem = parametrosEvento({ titulo: "Reunião", descricao: "", inicio: "2026-12-24T17:00:00.000Z", fim: null, diaInteiro: false, local: "Sala 2", link: null }, null);
+  assert.equal(sem.p_endereco, "");
+  const com = parametrosEvento({ titulo: "Reunião", descricao: "", inicio: "2026-12-24T17:00:00.000Z", fim: null, diaInteiro: false, local: "Sala 2", endereco: "  Rua A, 10  ", link: null }, null);
+  assert.equal(com.p_endereco, "Rua A, 10");
+});
+
+test("endereço vindo do banco: só texto de uma linha com 5 a 200 caracteres; o resto vira 'sem endereço'", () => {
+  assert.equal(enderecoSeguro("Av. Paulista, 1000 - São Paulo"), "Av. Paulista, 1000 - São Paulo");
+  for (const ruim of [null, undefined, 5, "", "Rua", "a".repeat(201), "Rua A, 1\nRua B", "Rua A, 1\u202E"]) assert.equal(enderecoSeguro(ruim), null);
+});
+
+test("linkMapa: só o endereço, codificado; domínio e esquema fixos (sem injeção de parâmetro ou de URL)", () => {
+  const u = new URL(linkMapa("Rua A, 10 & b=1#x?y=z"));
+  assert.equal(u.origin, "https://www.google.com");
+  assert.equal(u.pathname, "/maps/search/");
+  assert.equal(u.searchParams.get("api"), "1");
+  assert.equal(u.searchParams.get("query"), "Rua A, 10 & b=1#x?y=z");
+  assert.equal([...u.searchParams.keys()].join(","), "api,query");
+  assert.equal(u.hash, "");
+  const mal = new URL(linkMapa("https://evil.example/x"));
+  assert.equal(mal.origin, "https://www.google.com");
 });

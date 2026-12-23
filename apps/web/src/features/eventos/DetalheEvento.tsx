@@ -7,7 +7,7 @@ import { urlsDeCapas } from "./dados";
 import { GerirEvento } from "./GerirEvento";
 import { LembrarMe } from "./LembrarMe";
 import { SeloSituacao, TileData } from "./Pecas";
-import { diaSemanaSP, rotuloQuando, situacao, type Evento } from "./tipos";
+import { diaSemanaSP, linkMapa, rotuloQuando, situacao, type Evento } from "./tipos";
 import type { ResumoReacoes } from "@/features/interacoes/reacoes-tipos";
 import s from "./eventos.module.css";
 
@@ -63,7 +63,23 @@ export async function DetalheEvento({ evento: e, eu, interacoes, comentarios }: 
             <h2 id="info-titulo">Informações</h2>
             <dl className={s.info}>
               <div><IconClock size={20} /><span><dt>Quando</dt><dd>{rotuloQuando(e)}</dd></span></div>
-              <div><IconPin size={20} /><span><dt>Onde</dt><dd>{e.local}</dd></span></div>
+              <div>
+                <IconPin size={20} />
+                <span>
+                  <dt>Onde</dt>
+                  <dd>{e.local}</dd>
+                  {e.endereco ? (
+                    <>
+                      <dd className={s.endereco}>{e.endereco}</dd>
+                      <dd>
+                        <a className={s.abrirMapa} href={linkMapa(e.endereco)} target="_blank" rel="noopener noreferrer nofollow">
+                          Abrir no mapa <IconExternal size={20} />
+                        </a>
+                      </dd>
+                    </>
+                  ) : null}
+                </span>
+              </div>
               {e.link ? (
                 <div>
                   <IconExternal size={20} />

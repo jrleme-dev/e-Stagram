@@ -7,7 +7,8 @@ export type EstadoEvento = "ativo" | "cancelado";
 export type Lembrete = { vespera: boolean; noDia: boolean };
 export type AbaEventos = "proximos" | "passados";
 
-export const LIMITES = { titulo: 120, descricao: 2000, local: 120, link: 300 } as const;
+export const LIMITES = { titulo: 120, descricao: 2000, local: 120, link: 300, endereco: 200 } as const;
+export const ENDERECO_MIN = 5;
 
 export type CapaEvento = { path: string; largura: number; altura: number; alt: string | null };
 
@@ -38,6 +39,8 @@ export type Evento = {
   terminaEm: string;
   diaInteiro: boolean;
   local: string;
+  /** Endereço opcional (5 a 200 caracteres, uma linha); o botão "Abrir no mapa" monta a busca a partir dele. */
+  endereco: string | null;
   link: string | null;
   estado: EstadoEvento;
   canceladoEm: string | null;
@@ -73,6 +76,17 @@ export function linkSeguro(v: unknown): string | null {
   } catch {
     return null;
   }
+}
+
+/** Endereço do banco: só texto de uma linha, 5 a 200 caracteres; qualquer outra coisa vira "sem endereço". */
+export function enderecoSeguro(v: unknown): string | null {
+  const t = textoLimpo(v, LIMITES.endereco, { linha: true });
+  return t !== null && Array.from(t).length >= ENDERECO_MIN ? t : null;
+}
+
+/** Link de busca no mapa para o endereço. Só o endereço vai na URL (codificado); nada de coordenadas nem chave de API. */
+export function linkMapa(endereco: string): string {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(endereco)}`;
 }
 
 function lembreteDe(v: unknown): Lembrete | null {
@@ -129,7 +143,7 @@ export function parseEvento(v: unknown): Evento | null {
       ? { id: org.id, usuario: org.usuario.slice(0, 40), nome: org.nome.slice(0, 80) }
       : null;
   return {
-    ...b, descricao, link: linkSeguro(v.link), capa, organizador,
+    ...b, descricao, endereco: enderecoSeguro(v.endereco), link: linkSeguro(v.link), capa, organizador,
     canceladoEm: ehInstante(v.cancelado_em) ? v.cancelado_em : null,
     totalLembretes: typeof v.total_lembretes === "number" && Number.isInteger(v.total_lembretes) && v.total_lembretes >= 0 ? v.total_lembretes : 0,
     postId: ehUuidTexto(v.post_id) ? v.post_id : null,
@@ -226,9 +240,9 @@ export function partesDoInstante(iso: string): { data: string; hora: string } {
 }
 
 export type CamposForm = {
-  titulo: string; descricao: string; diaInteiro: boolean; dataInicio: string; horaInicio: string; dataFim: string; horaFim: string; local: string; link: string;
+  titulo: string; descricao: string; diaInteiro: boolean; dataInicio: string; horaInicio: string; dataFim: string; horaFim: string; local: string; endereco: string; link: string;
 };
-export type ErrosForm = Partial<Record<"titulo" | "descricao" | "inicio" | "fim" | "local" | "link", string>>;
+export type ErrosForm = Partial<Record<"titulo" | "descricao" | "inicio" | "fim" | "local" | "endereco" | "link", string>>;
 
 const CONTROLE = /[\u0000-\u0008\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]/;
 const contar = (t: string) => Array.from(t).length;
@@ -243,6 +257,10 @@ export function validarForm(c: CamposForm, agora: Date): { ok: true; inicio: str
   const local = c.local.trim();
   if (contar(local) < 2) erros.local = "Informe o local.";
   else if (contar(local) > LIMITES.local || /[\n\t]/.test(local) || CONTROLE.test(local)) erros.local = `Use até ${LIMITES.local} caracteres, em uma linha.`;
+  const endereco = c.endereco.trim();
+  if (endereco !== "" && (contar(endereco) < ENDERECO_MIN || contar(endereco) > LIMITES.endereco || /[\n\t]/.test(endereco) || CONTROLE.test(endereco))) {
+    erros.endereco = `Informe o endereço completo (de ${ENDERECO_MIN} a ${LIMITES.endereco} caracteres, em uma linha) ou deixe em branco.`;
+  }
   const link = c.link.trim();
   if (link !== "" && linkSeguro(link) === null) erros.link = "Use um endereço https:// completo, sem espaços nem usuário@.";
 
@@ -293,10 +311,12 @@ export function agruparPorMes<T extends { inicio: string }>(itens: T[]): Array<{
  * está vazio vai sempre como `null` explícito: nunca omitir chave.
  */
 export function parametrosEvento(l: {
-  titulo: string; descricao: string; inicio: string; fim: string | null; diaInteiro: boolean; local: string; link: string | null;
+  titulo: string; descricao: string; inicio: string; fim: string | null; diaInteiro: boolean; local: string; endereco?: string | null; link: string | null;
 }, capa: CapaEvento | null) {
   return {
     p_titulo: l.titulo, p_descricao: l.descricao, p_inicio: l.inicio, p_fim: l.fim ?? null,
     p_dia_inteiro: l.diaInteiro, p_local: l.local, p_link: l.link ?? null, p_capa: capa ?? null,
+    // Texto vazio = sem endereço (na edição, remove); nunca omitir a chave nem mandar null (null = "manter", só para apps antigos).
+    p_endereco: (l.endereco ?? "").trim(),
   };
 }

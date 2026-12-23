@@ -91,6 +91,7 @@ fun TelaFormEvento(idEditar: String?, aoVoltar: () -> Unit, aoSalvo: (String) ->
     var horaFim by rememberSaveable { mutableStateOf("") }
     var local by rememberSaveable { mutableStateOf("") }
     var link by rememberSaveable { mutableStateOf("") }
+    var endereco by rememberSaveable { mutableStateOf("") }
     var capaAlt by rememberSaveable { mutableStateOf("") }
     var removerCapa by rememberSaveable { mutableStateOf(false) }
     var capaNova by remember { mutableStateOf<ImagemPreparada?>(null) }
@@ -104,7 +105,7 @@ fun TelaFormEvento(idEditar: String?, aoVoltar: () -> Unit, aoSalvo: (String) ->
         try {
             val e = fonte.obterEvento(idEditar)
             original = e
-            titulo = e.titulo; descricao = e.descricao; diaInteiro = e.diaInteiro; local = e.local; link = e.link.orEmpty()
+            titulo = e.titulo; descricao = e.descricao; diaInteiro = e.diaInteiro; local = e.local; link = e.link.orEmpty(); endereco = e.endereco.orEmpty()
             capaAlt = e.capa?.alt.orEmpty()
             val (di, hi) = LogicaEventos.partesDe(e.inicio)
             dataInicio = LogicaEventos.textoData(di)
@@ -136,7 +137,7 @@ fun TelaFormEvento(idEditar: String?, aoVoltar: () -> Unit, aoSalvo: (String) ->
     val temCapa = capaNova != null || (caminhoAtual != null && !removerCapa)
 
     fun salvar() {
-        val t = TextosEvento(titulo, descricao, diaInteiro, dataInicio, horaInicio, dataFim, horaFim, local, link)
+        val t = TextosEvento(titulo, descricao, diaInteiro, dataInicio, horaInicio, dataFim, horaFim, local, link, endereco)
         when (val r = LogicaEventos.validarTextos(t, Instant.now())) {
             is ResultadoFormEvento.Invalido -> { erros = r.erros; aviso = "Confira os campos destacados." }
             is ResultadoFormEvento.Pronto -> {
@@ -191,6 +192,8 @@ fun TelaFormEvento(idEditar: String?, aoVoltar: () -> Unit, aoSalvo: (String) ->
                 Text("Horário de Brasília. Sem data de término, vale o mesmo dia do início.", style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
 
                 Campo("Local", local, { local = it.replace("\n", " ").take(160) }, erros.local, !ocupado)
+                Campo("Endereço (opcional)", endereco, { endereco = it.replace("\n", " ").take(220) }, erros.endereco, !ocupado)
+                Text("Rua, número, bairro e cidade. Quem abrir o evento verá o botão \"Abrir no mapa\".", style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
                 Campo("Link (opcional, https://)", link, { link = it.replace(" ", "").take(320) }, erros.link, !ocupado, tecladoUrl = true)
 
                 Text("Capa (opcional)", style = MaterialTheme.typography.titleSmall, color = c.textPrimary, modifier = Modifier.semantics { heading() })

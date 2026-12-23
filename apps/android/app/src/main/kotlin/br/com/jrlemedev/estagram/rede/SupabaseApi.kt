@@ -868,7 +868,7 @@ class SupabaseApi(
     private fun parametrosEvento(d: DadosEvento): kotlinx.serialization.json.JsonObject = buildJsonObject {
         put("p_titulo", d.titulo); put("p_descricao", d.descricao); put("p_inicio", d.inicio)
         put("p_fim", d.fim?.let { JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull)
-        put("p_dia_inteiro", d.diaInteiro); put("p_local", d.local)
+        put("p_dia_inteiro", d.diaInteiro); put("p_local", d.local); put("p_endereco", d.endereco)
         put("p_link", d.link?.let { JsonPrimitive(it) } ?: kotlinx.serialization.json.JsonNull)
     }
 

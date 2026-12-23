@@ -26,13 +26,14 @@ data class CamposEvento(
     val horaFim: LocalTime? = null,
     val local: String = "",
     val link: String = "",
+    val endereco: String = "",
 )
 
 data class ErrosEvento(
     val titulo: String? = null, val descricao: String? = null, val inicio: String? = null,
-    val fim: String? = null, val local: String? = null, val link: String? = null,
+    val fim: String? = null, val local: String? = null, val link: String? = null, val endereco: String? = null,
 ) {
-    val vazio: Boolean get() = titulo == null && descricao == null && inicio == null && fim == null && local == null && link == null
+    val vazio: Boolean get() = titulo == null && descricao == null && inicio == null && fim == null && local == null && link == null && endereco == null
 }
 
 sealed interface ResultadoFormEvento {
@@ -51,6 +52,7 @@ data class TextosEvento(
     val horaFim: String = "",
     val local: String = "",
     val link: String = "",
+    val endereco: String = "",
 )
 
 enum class SituacaoEvento { PROXIMO, ANDAMENTO, ENCERRADO, CANCELADO }
@@ -66,6 +68,8 @@ object LogicaEventos {
     const val LOCAL_MIN = 2
     const val LOCAL_MAX = 120
     const val LINK_MAX = 300
+    const val ENDERECO_MIN = 5
+    const val ENDERECO_MAX = 200
     const val ALT_MAX = 200
 
     /** Brasília (sem horário de verão desde 2019): é nele que o banco calcula véspera e "no dia". */
@@ -85,6 +89,20 @@ object LogicaEventos {
     /** Link de evento: só https, sem usuário@ nem espaço. Qualquer outra coisa não vira botão. */
     fun linkSeguro(v: String?): String? = v?.takeIf { it.isNotEmpty() && it.length <= LINK_MAX && LINK.matches(it) }
 
+    /** Endereço vindo do banco: uma linha, 5 a 200 caracteres, sem controle nem inversão de leitura; senão, "sem endereço". */
+    fun enderecoSeguro(v: String?): String? {
+        val t = v?.trim() ?: return null
+        val n = pontos(t)
+        return t.takeIf { n in ENDERECO_MIN..ENDERECO_MAX && '\n' !in t && !CONTROLE_LINHA.containsMatchIn(t) }
+    }
+
+    /** Busca no mapa (https), usada quando nenhum app de mapas aceita o `geo:`. Só o endereço, codificado; domínio fixo. */
+    fun linkMapa(endereco: String): String =
+        "https://www.google.com/maps/search/?api=1&query=" + java.net.URLEncoder.encode(endereco, "UTF-8").replace("+", "%20")
+
+    /** `geo:0,0?q=` abre o app de mapas preferido da pessoa com a busca pelo endereço. */
+    fun uriGeo(endereco: String): String = "geo:0,0?q=" + java.net.URLEncoder.encode(endereco, "UTF-8").replace("+", "%20")
+
     fun instante(iso: String): Instant = OffsetDateTime.parse(iso).toInstant()
 
     private fun noFuso(data: LocalDate, hora: LocalTime): Instant = LocalDateTime.of(data, hora).atZone(FUSO).toInstant()
@@ -96,6 +114,7 @@ object LogicaEventos {
         var fimErro: String? = null
         var local: String? = null
         var link: String? = null
+        var enderecoErro: String? = null
 
         val t = c.titulo.trim()
         if (pontos(t) < TITULO_MIN) titulo = "Dê um título de pelo menos 3 caracteres."
@@ -105,6 +124,10 @@ object LogicaEventos {
         val l = c.local.trim()
         if (pontos(l) < LOCAL_MIN) local = "Informe o local."
         else if (pontos(l) > LOCAL_MAX || CONTROLE_LINHA.containsMatchIn(l) || '\n' in l) local = "Use até $LOCAL_MAX caracteres, em uma linha."
+        val en = c.endereco.trim()
+        if (en.isNotEmpty() && enderecoSeguro(en) == null) {
+            enderecoErro = "Informe o endereço completo (de $ENDERECO_MIN a $ENDERECO_MAX caracteres, em uma linha) ou deixe em branco."
+        }
         val lk = c.link.trim()
         if (lk.isNotEmpty() && linkSeguro(lk) == null) link = "Use um endereço https:// completo, sem espaços nem usuário@."
 
@@ -134,12 +157,12 @@ object LogicaEventos {
             if (inicio.epochSecond > agora.epochSecond + DOIS_ANOS_S) inicioErro = "Escolha uma data nos próximos 2 anos."
             if (fim != null && fim.epochSecond - inicio.epochSecond > TRINTA_E_UM_DIAS_S) fimErro = "A duração máxima é de 30 dias."
         }
-        val erros = ErrosEvento(titulo, descricao, inicioErro, fimErro, local, link)
+        val erros = ErrosEvento(titulo, descricao, inicioErro, fimErro, local, link, enderecoErro)
         if (!erros.vazio || inicio == null) return ResultadoFormEvento.Invalido(erros)
         return ResultadoFormEvento.Pronto(
             DadosEvento(
                 titulo = t, descricao = d, inicio = inicio.toString(), fim = fim?.toString(), diaInteiro = c.diaInteiro,
-                local = l, link = lk.ifEmpty { null },
+                local = l, link = lk.ifEmpty { null }, endereco = en,
             ),
         )
     }
@@ -192,7 +215,7 @@ object LogicaEventos {
         val resultado = validar(
             CamposEvento(
                 t.titulo, t.descricao, t.diaInteiro, dI, if (t.diaInteiro) null else hI,
-                dF, if (t.diaInteiro) null else hF, t.local, t.link,
+                dF, if (t.diaInteiro) null else hF, t.local, t.link, t.endereco,
             ),
             agora,
         )

@@ -7,7 +7,7 @@ Um lugar único para os eventos da empresa. Quem tem a permissão de organizador
 
 ## Decisões do dono (rodadas Q1 a Q26)
 - **Quem cria**: permissão avulsa **"organizador de eventos"**, concedida e revogada pelo admin (auditada), no molde do "editor da Agenda". Não é papel de moderador.
-- **Campos**: título, descrição, início, fim opcional, dia inteiro (sim/não), local em texto, link opcional, capa opcional. **Sem** categoria, vagas nem recorrência (cada ocorrência é um evento novo).
+- **Campos**: título, descrição, início, fim opcional, dia inteiro (sim/não), local em texto, endereço opcional com botão "Abrir no mapa" (ticket 54), link opcional, capa opcional. **Sem** categoria, vagas nem recorrência (cada ocorrência é um evento novo).
 - **Público**: todos os membros ativos, em todos os eventos. **Fica fora da v1**: grupos, "por setor" e pessoas selecionadas (o dono pediu para deixar sem definição por enquanto). Observação de segurança para o dia em que voltar: o `setor` do perfil é texto livre editável pelo próprio membro, então **não pode** servir de regra de acesso.
 - **Sem RSVP**: não existe "Vou / Talvez / Não vou" nem lista de confirmados. Só **"Lembrar-me"**.
 - **Lembrar-me**: o toque abre uma folha com "Na véspera (17h)" e "No dia (1 hora antes)"; evento de dia inteiro usa 8h do dia. Vêm marcadas as opções ainda disponíveis; opção cujo horário já passou fica desabilitada. A pessoa pode mudar ou desligar. Fuso `America/Sao_Paulo`.

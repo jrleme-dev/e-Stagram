@@ -8,14 +8,14 @@ import { criarEvento, editarEvento } from "./acoes";
 import { dataSP, LIMITES, partesDoInstante, rotuloQuando, validarForm, type CamposForm, type ErrosForm, type Evento } from "./tipos";
 import s from "./eventos.module.css";
 
-const VAZIO: CamposForm = { titulo: "", descricao: "", diaInteiro: false, dataInicio: "", horaInicio: "", dataFim: "", horaFim: "", local: "", link: "" };
+const VAZIO: CamposForm = { titulo: "", descricao: "", diaInteiro: false, dataInicio: "", horaInicio: "", dataFim: "", horaFim: "", local: "", endereco: "", link: "" };
 
 function camposDe(e: Evento): CamposForm {
   const i = partesDoInstante(e.inicio);
   const f = e.fim ? partesDoInstante(e.fim) : { data: "", hora: "" };
   return {
     titulo: e.titulo, descricao: e.descricao, diaInteiro: e.diaInteiro, dataInicio: i.data, horaInicio: e.diaInteiro ? "" : i.hora,
-    dataFim: f.data, horaFim: e.diaInteiro ? "" : f.hora, local: e.local, link: e.link ?? "",
+    dataFim: f.data, horaFim: e.diaInteiro ? "" : f.hora, local: e.local, endereco: e.endereco ?? "", link: e.link ?? "",
   };
 }
 
@@ -84,6 +84,7 @@ export function FormEvento({ evento, capaAtualUrl }: Props) {
     fd.set("titulo", c.titulo.trim());
     fd.set("descricao", c.descricao.trim());
     fd.set("local", c.local.trim());
+    fd.set("endereco", c.endereco.trim());
     fd.set("link", c.link.trim());
     fd.set("inicio", inicio);
     fd.set("fim", fim ?? "");
@@ -115,6 +116,10 @@ export function FormEvento({ evento, capaAtualUrl }: Props) {
           error={erros.descricao} counter={<span className={s.mudo}>{Array.from(c.descricao).length}/{LIMITES.descricao}</span>}
         />
         <Input label="Local" value={c.local} maxLength={LIMITES.local} onChange={(e) => set("local", e.target.value)} error={erros.local} required />
+        <Input
+          label="Endereço (opcional)" autoComplete="street-address" value={c.endereco} maxLength={LIMITES.endereco} onChange={(e) => set("endereco", e.target.value)}
+          error={erros.endereco} hint="Rua, número, bairro e cidade. Quem abrir o evento verá o botão “Abrir no mapa”."
+        />
         <Input
           label="Link (opcional)" type="url" inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={c.link} maxLength={LIMITES.link}
           onChange={(e) => set("link", e.target.value)} error={erros.link} hint="Só endereços https://, por exemplo uma sala de reunião online."

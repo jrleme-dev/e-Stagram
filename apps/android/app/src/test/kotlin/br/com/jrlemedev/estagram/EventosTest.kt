@@ -21,6 +21,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -276,7 +277,7 @@ class EventosTest {
         servidor.enqueue(json("""{"id":"$ev","post_id":"$post"}"""))
         assertEquals(ev, api().criarEvento(dadosOk, null))
         val c = corpo()
-        for (k in listOf("p_post", "p_titulo", "p_descricao", "p_inicio", "p_fim", "p_dia_inteiro", "p_local", "p_link")) assertTrue("falta $k", c.containsKey(k))
+        for (k in listOf("p_post", "p_titulo", "p_descricao", "p_inicio", "p_fim", "p_dia_inteiro", "p_local", "p_link", "p_endereco")) assertTrue("falta $k", c.containsKey(k))
         assertEquals(JsonNull, c.getValue("p_fim"))
         assertEquals(JsonNull, c.getValue("p_link"))
         assertFalse(c.containsKey("p_capa") && c.getValue("p_capa") !is JsonNull)
@@ -341,5 +342,36 @@ class EventosTest {
     @Test fun `erro do banco de evento cancelado passa com o codigo`() = runBlocking {
         servidor.enqueue(MockResponse().setResponseCode(400).setBody("""{"code":"P0001","message":"evento_cancelado"}"""))
         try { api().lembrarEvento(ev, true, false); fail("deveria falhar") } catch (e: ErroApi) { assertEquals("evento_cancelado", e.codigo) }
+    }
+
+    // --- Endereço e mapa (ticket 54) ---
+    @Test fun `endereco opcional e validado como uma linha de 5 a 200 caracteres`() {
+        assertEquals("", pronto(campos()).endereco)
+        assertEquals("Av. Paulista, 1000, São Paulo", pronto(campos().copy(endereco = "  Av. Paulista, 1000, São Paulo  ")).endereco)
+        for (ruim in listOf("Rua", "a".repeat(201), "Rua A, 1\nRua B, 2", "Rua A, 1\u202E")) {
+            assertNotNull("deveria recusar: $ruim", erros(campos().copy(endereco = ruim)).endereco)
+        }
+    }
+
+    @Test fun `endereco vindo do banco so vale limpo`() {
+        assertEquals("Rua A, 10", LogicaEventos.enderecoSeguro(" Rua A, 10 "))
+        for (ruim in listOf(null, "", "Rua", "a".repeat(201), "Rua A\nB 12", "Rua A, 1\u202E")) assertNull(LogicaEventos.enderecoSeguro(ruim))
+    }
+
+    @Test fun `links de mapa levam so o endereco codificado em dominio fixo`() {
+        val https = LogicaEventos.linkMapa("Rua A, 10 & b=1#x?y=z")
+        assertTrue(https.startsWith("https://www.google.com/maps/search/?api=1&query="))
+        assertFalse(https.substringAfter("query=").let { '&' in it || '#' in it || '?' in it })
+        assertEquals("geo:0,0?q=Rua%20A%2C%2010", LogicaEventos.uriGeo("Rua A, 10"))
+        assertTrue(LogicaEventos.linkMapa("https://evil.example/x").startsWith("https://www.google.com/"))
+    }
+
+    @Test fun `criar manda p_endereco como texto e vazio quando nao ha endereco`() = runBlocking {
+        servidor.enqueue(json("""{"id":"$ev","post_id":"$post"}"""))
+        api().criarEvento(dadosOk.copy(endereco = "Rua A, 10"), null)
+        assertEquals("Rua A, 10", corpo().getValue("p_endereco").jsonPrimitive.content)
+        servidor.enqueue(json("""{"id":"$ev","post_id":"$post"}"""))
+        api().criarEvento(dadosOk, null)
+        assertEquals("", corpo().getValue("p_endereco").jsonPrimitive.content)
     }
 }

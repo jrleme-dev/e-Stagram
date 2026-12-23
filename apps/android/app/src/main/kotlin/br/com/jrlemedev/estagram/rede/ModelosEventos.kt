@@ -65,6 +65,7 @@ data class DetalheEventoApp(
     @SerialName("dia_inteiro") val diaInteiro: Boolean = false,
     @SerialName("termina_em") val terminaEm: String,
     val local: String,
+    val endereco: String? = null,
     val link: String? = null,
     val estado: String = "ativo",
     @SerialName("total_lembretes") val totalLembretes: Int = 0,
@@ -106,6 +107,8 @@ data class DadosEvento(
     val diaInteiro: Boolean,
     val local: String,
     val link: String?,
+    /** Texto vazio = sem endereço (na edição, remove); o banco entende `null` como "manter" (apps antigos). */
+    val endereco: String = "",
 )
 
 /** Eventos da empresa. Permissão, limite, contador e horário dos lembretes são do banco; o app só pede e mostra. */

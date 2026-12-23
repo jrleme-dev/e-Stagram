@@ -14,6 +14,7 @@ import { LIMITES, parametrosEvento } from "./tipos";
 
 const MENSAGENS: Record<string, string> = {
   titulo_invalido: "Confira o título (de 3 a 120 caracteres, em uma linha).",
+  endereco_invalido: "Confira o endereço (de 5 a 200 caracteres, em uma linha) ou deixe em branco.",
   local_invalido: "Confira o local (de 2 a 120 caracteres, em uma linha).",
   descricao_invalida: "A descrição passa de 2000 caracteres ou tem caracteres não permitidos.",
   link_invalido: "O link precisa começar com https:// e não pode ter espaços nem usuário@.",
@@ -66,20 +67,21 @@ const texto = (fd: FormData, k: string, max: number): string | null => {
 const instante = (v: FormDataEntryValue | null): string | null =>
   typeof v === "string" && v.length >= 20 && v.length <= 40 && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : null;
 
-type Lido = { titulo: string; descricao: string; inicio: string; fim: string | null; diaInteiro: boolean; local: string; link: string | null; capa: File | null; alt: string };
+type Lido = { titulo: string; descricao: string; inicio: string; fim: string | null; diaInteiro: boolean; local: string; endereco: string; link: string | null; capa: File | null; alt: string };
 function lerForm(fd: FormData): Lido | null {
   const titulo = texto(fd, "titulo", LIMITES.titulo);
   const descricao = texto(fd, "descricao", LIMITES.descricao);
   const local = texto(fd, "local", LIMITES.local);
+  const endereco = texto(fd, "endereco", LIMITES.endereco);
   const link = texto(fd, "link", LIMITES.link);
   const alt = texto(fd, "alt", 200) ?? "";
   const inicio = instante(fd.get("inicio"));
   const fimBruto = fd.get("fim");
   const fim = fimBruto === null || fimBruto === "" ? null : instante(fimBruto);
-  if (titulo === null || descricao === null || local === null || link === null || !inicio || (fimBruto !== null && fimBruto !== "" && !fim)) return null;
+  if (titulo === null || descricao === null || local === null || endereco === null || link === null || !inicio || (fimBruto !== null && fimBruto !== "" && !fim)) return null;
   const capa = fd.get("capa");
   return {
-    titulo, descricao, local, inicio, fim, diaInteiro: fd.get("diaInteiro") === "1", link: link.trim() === "" ? null : link.trim(),
+    titulo, descricao, local, endereco: endereco.trim(), inicio, fim, diaInteiro: fd.get("diaInteiro") === "1", link: link.trim() === "" ? null : link.trim(),
     capa: capa instanceof File && capa.size > 0 ? capa : null, alt: alt.trim(),
   };
 }
