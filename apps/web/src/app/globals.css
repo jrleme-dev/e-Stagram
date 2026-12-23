@@ -81,5 +81,5 @@ button, a, input, textarea, select, summary { -webkit-tap-highlight-color: trans
 }
 
 /* Ornamento da data festiva ao lado do logotipo (imagem em --ornamento-festivo, gerada em festivos-ornamentos.css). */
-.ornamento-festivo { display: none; flex: none; width: 0.9em; height: 0.9em; min-width: 24px; min-height: 24px; background: var(--ornamento-festivo) center / contain no-repeat; }
+.ornamento-festivo { display: none; flex: none; margin-left: -4px; width: 24px; height: 24px; background: var(--ornamento-festivo) center / contain no-repeat; }
 :root[data-festivo] .ornamento-festivo { display: inline-block; }

@@ -42,7 +42,7 @@ export function Logo({ size = 32 }: { size?: number }) {
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 10, fontWeight: 800, fontSize: size * 0.7, letterSpacing: "-0.01em" }}>
       <LogoMarca size={size} />
-      <span>
+      <span data-logo-texto style={{ whiteSpace: "nowrap" }}>
         <span style={{ color: "var(--action-link)" }}>e</span>-Stagram
       </span>
       {/* Ornamento da data festiva (só aparece com <html data-festivo>; decorativo). */}

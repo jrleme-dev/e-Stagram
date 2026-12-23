@@ -88,7 +88,7 @@
     background: var(--bg-surface); border-right: 1px solid var(--border-subtle); overflow-y: auto;
   }
   .sidebar .brand { justify-content: center; }
-  .sidebar .brand span > span { display: none; }
+  .sidebar .brand [data-logo-texto], :root[data-festivo] .sidebar .brand :global(.ornamento-festivo) { display: none; }
   .sidebar .navLink { justify-content: center; padding: 0; }
   .sidebar .label, .sidebar .contaTexto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .sidebar .selo { position: absolute; top: 2px; right: 6px; }
@@ -117,8 +117,10 @@
 @media (min-width: 1200px) {
   .shell { grid-template-columns: 248px minmax(0, 1fr); }
   .sidebar { padding: var(--space-5) var(--space-4); }
-  .sidebar .brand { justify-content: flex-start; padding: 0 var(--space-2); }
-  .sidebar .brand span > span { display: inline; }
+  /* Sem folga lateral: logotipo + nome + ornamento (24 px) precisam caber nos 216 px úteis, sem quebrar o nome em duas linhas. */
+  .sidebar .brand { justify-content: flex-start; padding: 0; }
+  .sidebar .brand [data-logo-texto] { display: inline; }
+  :root[data-festivo] .sidebar .brand :global(.ornamento-festivo) { display: inline-block; }
   .sidebar .navLink { justify-content: flex-start; padding: 0 var(--space-3); }
   .sidebar .label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
   .sidebar .contaTexto { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
