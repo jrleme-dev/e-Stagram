@@ -83,8 +83,11 @@ fun OrnamentoFestivo(tamanho: Dp = 28.dp) {
     val festivo = LocalFestivo.current ?: return
     val nos = remember(festivo.paletaId) { br.com.jrlemedev.estagram.design.EstagramArtes.todas[festivo.paletaId]?.ornamento } ?: return
     val cache = remember { CacheArte() }
+    val brilho = intensidadeDoBrilho()
+    val destaque = LocalCores.current.accentDestaque
     Spacer(Modifier.width(8.dp))
     Canvas(Modifier.size(tamanho).clearAndSetSemantics { }) {
+        desenharHalo(destaque, brilho)
         scale(size.width / 100f, size.width / 100f, pivot = Offset.Zero) { desenharArte(nos, cache, null) }
     }
 }

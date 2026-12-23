@@ -12,7 +12,7 @@ export function CartaoAvisoAgenda({ aviso }: { aviso: AvisoAgenda }) {
   return (
     <section className={s.aviso} aria-label={titulo}>
       <span className={s.avisoIcone} aria-hidden="true">{especial ? <IconStar size={24} /> : <IconCalendar size={24} />}</span>
-      <div className={s.avisoTexto}>
+      <div className={s.avisoTexto} data-reserva-motivo="">
         <strong>{titulo}</strong>
         {/* Texto do banco: o React escapa; nunca vira HTML. */}
         <p>{especial ? `${aviso.titulo} · ${quando}` : `Foi publicada a Agenda de ${quando}.`}</p>

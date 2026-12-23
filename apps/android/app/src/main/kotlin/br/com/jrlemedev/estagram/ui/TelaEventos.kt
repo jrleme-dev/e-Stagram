@@ -133,7 +133,7 @@ fun CorpoEventoFeed(
     val situacao = LogicaEventos.situacao(ev.estado, ev.inicio, ev.terminaEm, agora)
     Column(Modifier.semantics(mergeDescendants = false) { contentDescription = "Evento: ${ev.titulo}" }, verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s3.dp)) {
         if (imagens.isNotEmpty()) GradeImagens(imagens.take(1), bitmaps.take(1))
-        Row(horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s3.dp)) {
+        Row(Modifier.padding(end = reservaMotivo()), horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s3.dp)) {
             BlocoData(ev.inicio)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(ev.titulo, style = MaterialTheme.typography.titleMedium, color = c.textPrimary, modifier = Modifier.semantics { heading() })
@@ -172,7 +172,8 @@ fun Modifier.destaqueEvento(ativo: Boolean, forma: androidx.compose.ui.graphics.
     if (!ativo) return this
     val c = LocalCores.current
     val contexto = androidx.compose.ui.platform.LocalContext.current
-    val parado = remember { android.provider.Settings.Global.getFloat(contexto.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+    val removerAnimacoes = atributosVisuais().quieto
+    val parado = remember(removerAnimacoes) { removerAnimacoes || android.provider.Settings.Global.getFloat(contexto.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
     val transicao = androidx.compose.animation.core.rememberInfiniteTransition(label = "destaque-evento")
     val angulo = if (parado) 0f else transicao.animateFloat(
         0f, 360f,

@@ -3,6 +3,7 @@ package br.com.jrlemedev.estagram.festivos
 import android.content.Context
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -54,13 +55,33 @@ class ControleFestivo(private val armazem: ArmazemFestivo, private val hoje: () 
     /** O tema a aplicar agora: a prévia do admin, ou nada se a pessoa desligou os temas. */
     val festivo: FestivoDoDia? get() = previa ?: if (ativo) festivoDoDia else null
 
-    fun alterarAtivo(v: Boolean) { ativo = v; armazem.gravar(CHAVE_ATIVO, if (v) null else "0") }
+    fun alterarAtivo(v: Boolean) { ativo = v; armazem.gravar(CHAVE_ATIVO, if (v) null else "0"); novaAbertura() }
+
+    /** "Efeitos decorativos" (51e): padrão ligado; a escolha é preservada com o tema desligado. */
+    var efeitos by mutableStateOf(armazem.texto(CHAVE_EFEITOS) != "0"); private set
+    fun alterarEfeitos(v: Boolean) { efeitos = v; armazem.gravar(CHAVE_EFEITOS, if (v) null else "0"); novaAbertura() }
+
+    /** "Remover animações" do app (51e): padrão desligado; vale para o app todo. */
+    var removerAnimacoes by mutableStateOf(armazem.texto(CHAVE_QUIETO) == "1"); private set
+    fun alterarRemoverAnimacoes(v: Boolean) { removerAnimacoes = v; armazem.gravar(CHAVE_QUIETO, if (v) "1" else null) }
+
+    /** Atributos visuais derivados (tema efetivo, decoração e movimento), pela mesma regra da web. */
+    val visual: AtributosVisuais get() = EstadoVisual.atributos(festivo?.paletaId, true, efeitos, Etapa.DOIS, removerAnimacoes)
+
+    /**
+     * O brilho do ornamento roda UMA vez por abertura elegível (2 ciclos de 1.050 ms). [abertura] muda quando a decoração liga,
+     * o tema troca ou a prévia pede; recomposição, rolagem e atualizações comuns não mexem nele.
+     */
+    var abertura by mutableIntStateOf(0); private set
+    var aberturaExecutada by mutableIntStateOf(-1)
+    fun novaAbertura() { abertura++ }
+    fun brilhoPendente(): Boolean = aberturaExecutada != abertura
 
     fun entrou(perfilId: String) { logado = true; uid = perfilId }
     fun saiu() { logado = false; uid = "" }
 
     /** Recalcula o dia (chamar à virada e ao voltar ao app). */
-    fun recalcular() { val h = hoje(); if (h != dia) dia = h }
+    fun recalcular() { val h = hoje(); if (h != dia) { dia = h; novaAbertura() } }
 
     fun dispensada(f: FestivoDoDia): Boolean { dispensas; return armazem.texto(CalendarioFestivo.chaveDispensa(uid, f)) == "1" }
     fun dispensar(f: FestivoDoDia, valor: Boolean) { armazem.gravar(CalendarioFestivo.chaveDispensa(uid, f), if (valor) "1" else null); dispensas++ }
@@ -81,6 +102,8 @@ class ControleFestivo(private val armazem: ArmazemFestivo, private val hoje: () 
         const val CHAVE_ATIVO = "festivo_ativo"
         const val CHAVE_EXCECOES = "festivo_excecoes"
         const val CHAVE_QUANDO = "festivo_excecoes_em"
+        const val CHAVE_EFEITOS = "festivo_efeitos"
+        const val CHAVE_QUIETO = "animacoes_removidas"
         const val SEIS_HORAS_MS = 6L * 60 * 60 * 1000
     }
 }

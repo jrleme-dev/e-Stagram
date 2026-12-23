@@ -9,6 +9,7 @@
     "./tokens.json": "./tokens.json",
     "./festivos.css": "./dist/festivos.css",
     "./festivos-ornamentos.css": "./dist/festivos-ornamentos.css",
+    "./festivos-efeitos.css": "./dist/festivos-efeitos.css",
     "./festivos.generated": "./dist/festivos.generated.ts",
     "./festivos-arte.generated": "./dist/festivos-arte.generated.ts",
     "./festivos.json": "./festivos.json"

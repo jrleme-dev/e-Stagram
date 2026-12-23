@@ -19,7 +19,7 @@
 .chamadaAcoes { display: flex; align-items: center; gap: var(--space-1); flex-wrap: wrap; }
 .chamadaLink { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--target-size); padding: 0 var(--space-3); border-radius: var(--radius-md); color: var(--text-secondary); text-decoration: none; font-size: var(--text-button-size); font-weight: 650; }
 .chamadaLink:hover { background: var(--selection); color: var(--action-link); }
-.chamadaPublicar { margin-left: auto; background: var(--action-primary); color: var(--action-onPrimary); }
+.chamadaPublicar { position: relative; margin-left: auto; background: var(--action-primary); color: var(--action-onPrimary); }
 .chamadaPublicar:hover { background: var(--action-hover); color: var(--action-onPrimary); }
 @media (max-width: 767px) { .chamada { padding: var(--space-4); } }
 @media (min-width: 1200px) { .soAteDesktop.soAteDesktop { display: none; } }

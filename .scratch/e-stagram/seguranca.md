@@ -685,3 +685,17 @@ Residual (baixa): o login só segue o calendário do código, então "desligar" 
 - Entrada: exceções do banco são lidas com validação estrita (UUID, paleta da lista fechada, datas ISO, nome ≤ 40, saudação ≤ 60; lixo é descartado) e o JSON guardado no aparelho é limitado a 20 mil caracteres; a saudação é desenhada como texto (nada de HTML).
 - Admin: o app só chama `admin_festivo_*` (o banco confere 2FA, limites e audita); nomes de data e paleta passam por regex antes do RPC. Nada pessoal é guardado (preferência e dispensa ficam em SharedPreferences "aparencia", fora do backup).
 - Resíduo (baixo): a tela de acesso do app só segue o calendário do código (decisão do dono).
+
+## Efeitos decorativos dos temas, 51e (23/12/2026)
+Checklist verificado: sem entrada de usuário nova, sem tabela nem função nova, sem segredo.
+1. Controle de acesso: nada novo (sem banco). 3. Entrada/saída: a arte vem de constantes geradas (`packages/design-tokens`), nunca de dado do usuário; as máscaras CSS são `data:` URI de SVG de caminhos fixos; sem `dangerouslySetInnerHTML`. 5. Disponibilidade: só uma animação finita (2 × 1.050 ms) e nenhuma em loop novo; "Remover animações" desliga tudo. 6. Configuração: a rota de prévia com iframes só existe em dev ou `PREVIEW_UI=1`; em produção continuam `X-Frame-Options: DENY` e `frame-ancestors 'none'` (a exceção `SAMEORIGIN`/`'self'` vale só para `/temas-previa/painel` e só quando a prévia está ligada). 7. Dependências: nenhuma nova; `npm audit --omit=dev` sem vulnerabilidades. 8. LGPD: preferências só no aparelho, sem dado pessoal.
+
+## Boletim de novidades, 53 (23/12/2026)
+Checklist verificado:
+1. Controle de acesso: duas tabelas fechadas (RLS, sem política, sem privilégio) testadas como anônimo, membro, suspenso e admin; `boletim_pendente`/`boletim_marcar_lido` `security definer set search_path = ''`, validam `membro_ativo()` dentro da função, `execute` revogado de `public`/`anon`; itens de `publico = 'admin'` nunca saem para membro (teste confere o texto na resposta); sem IDOR: o id só marca leitura da própria pessoa e a função ignora perfil informado pelo cliente.
+2. Sessão: usa a sessão existente; sem rota pública.
+3. Entrada/saída: formato conferido no banco (checks e `private.boletim_itens_ok`: sem `<`, `>` nem controle, tamanhos fixos) e de novo no servidor web e no app (validação estrita); texto renderizado como texto puro.
+5. Abuso: marcar lido tem limite de 30/min; `boletim_pendente` olha no máximo 5 boletins; índices nas FKs.
+6. Configuração: nada de segredo; erro sem detalhe interno (a falha só esconde o popup).
+7. Dependências: nenhuma nova. 8. LGPD: guarda só (perfil, boletim, data); cascata ao excluir a pessoa (testada). 9. Auditoria: publicação registra `boletim_publicado` em `log_auditoria`.
+Residual (baixa): o cadastro é manual pela equipe no deploy (sem tela de admin); quem pular o registro não gera popup.

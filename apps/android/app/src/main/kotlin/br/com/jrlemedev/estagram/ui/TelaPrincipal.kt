@@ -303,7 +303,8 @@ private fun TopoApp(
 ) {
     val c = LocalCores.current
     var aberto by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().background(c.bgSurface)) {
+    val decor = atributosVisuais().efeitos != null
+    Column(Modifier.fillMaxWidth().background(if (decor) c.bgRaised else c.bgSurface).faixaSuperiorFestiva()) {
         Row(
             Modifier.fillMaxWidth().height(64.dp).padding(horizontal = EstagramSpacing.s3.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -338,7 +339,7 @@ private fun TopoApp(
                 }
             }
         }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(c.borderSubtle))
+        Box(Modifier.fillMaxWidth().height(if (decor) 2.dp else 1.dp).background(c.borderSubtle).fileteFestivo(naBase = true))
     }
 }
 

@@ -15,6 +15,10 @@ const cabecalhosBase = [
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
 ];
 
+// O painel da prévia dos temas festivos (51e) roda dentro de iframes da própria página; só existe com a prévia ligada.
+const PREVIA_LIGADA = process.env.NODE_ENV === "development" || process.env.PREVIEW_UI === "1";
+const PAINEL_PREVIA = "temas-previa/painel$";
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Os temas festivos importam TypeScript gerado pelo pacote de tokens (workspace).
@@ -24,7 +28,8 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       // Duas regras que não se sobrepõem (a primeira exclui /instants/novo), para nunca haver dois valores do mesmo cabeçalho.
-      { source: "/((?!instants/novo$|post/[^/]+$).*)", headers: [...cabecalhosBase, { key: "Permissions-Policy", value: POLITICA_PADRAO }] },
+      { source: `/((?!instants/novo$|post/[^/]+$${PREVIA_LIGADA ? `|${PAINEL_PREVIA}` : ""}).*)`, headers: [...cabecalhosBase, { key: "Permissions-Policy", value: POLITICA_PADRAO }] },
+      ...(PREVIA_LIGADA ? [{ source: "/temas-previa/painel", headers: [...cabecalhosBase.map((h) => (h.key === "X-Frame-Options" ? { key: h.key, value: "SAMEORIGIN" } : h)), { key: "Permissions-Policy", value: POLITICA_PADRAO }] }] : []),
       { source: "/instants/novo", headers: [...cabecalhosBase, { key: "Permissions-Policy", value: POLITICA_CAMERA }] },
       { source: "/post/:id", headers: [...cabecalhosBase, { key: "Permissions-Policy", value: POLITICA_MICROFONE }] },
       // O token do convite vai na URL: nada de Referer para terceiros nessa rota.

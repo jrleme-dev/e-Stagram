@@ -164,6 +164,7 @@ fun TelaConfiguracoes(modelo: ConfiguracoesViewModel, aoVoltar: () -> Unit) {
                         Grupo("Aparência")
                         SeletorTema()
                         PreferenciaFestivos()
+                        PreferenciaAnimacoes()
 
                         Grupo("Segurança")
                         Secao("Segurança e conta")
@@ -262,5 +263,38 @@ private fun PreferenciaFestivos() {
             )
         }
         androidx.compose.material3.Switch(checked = controle.ativo, onCheckedChange = null)
+    }
+    // "Efeitos decorativos" (51e): aninhada ao tema; desligar o tema desabilita (e preserva) esta escolha.
+    Row(
+        Modifier.fillMaxWidth().padding(start = EstagramSpacing.s4.dp).heightIn(min = EstagramBrand.targetDp.dp)
+            .toggleable(value = controle.efeitos, enabled = controle.ativo, role = Role.Switch, onValueChange = { controle.alterarEfeitos(it) }),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Efeitos decorativos", color = if (controle.ativo) c.textPrimary else c.textMuted, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                "Enfeites nos botões, filetes, motivos nos cartões de destaque e faixa no topo. As cores do tema continuam.",
+                color = c.textSecondary, style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        androidx.compose.material3.Switch(checked = controle.efeitos, onCheckedChange = null, enabled = controle.ativo)
+    }
+}
+
+/** "Remover animações" (51e): vale para o app todo, além da escala de animações do sistema. Padrão: desligado. */
+@Composable
+fun PreferenciaAnimacoes() {
+    val controle = LocalControleFestivo.current ?: return
+    val c = LocalCores.current
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = EstagramBrand.targetDp.dp)
+            .toggleable(value = controle.removerAnimacoes, role = Role.Switch, onValueChange = { controle.alterarRemoverAnimacoes(it) }),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("Remover animações", color = c.textPrimary, style = MaterialTheme.typography.bodyMedium)
+            Text("Desliga o brilho do tema e o destaque animado de eventos. Vale só para este aparelho.", color = c.textSecondary, style = MaterialTheme.typography.bodySmall)
+        }
+        androidx.compose.material3.Switch(checked = controle.removerAnimacoes, onCheckedChange = null)
     }
 }

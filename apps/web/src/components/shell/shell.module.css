@@ -5,7 +5,7 @@
 /* ---------- Topo ---------- */
 .topbar {
   position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: var(--space-3);
-  height: var(--topo); padding: 0 var(--space-4); background: var(--bg-surface); border-bottom: 1px solid var(--border-subtle);
+  height: var(--topo); padding: 6px var(--space-4) 0; background: var(--bg-surface); border-bottom: 1px solid var(--border-subtle);
 }
 .brandTopo { color: var(--text-primary); text-decoration: none; display: inline-flex; min-height: var(--target-size); align-items: center; }
 .search { display: none; }

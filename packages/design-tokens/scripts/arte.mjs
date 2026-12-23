@@ -93,11 +93,63 @@ export function faixa(i, cor) {
   return nos;
 }
 
+
+// ---------------------------------------------------------------------------
+// Efeitos do ticket 51e: enfeite do botão principal (viewBox 0 0 32 32), motivo do cartão de destaque (traço, 0 0 32 32)
+// e faixa superior (ladrilho 0 0 100 10, repetido). Portado do protótipo e-Stagram_51e.html aprovado.
+// ---------------------------------------------------------------------------
+const E = (cx, cy, rx, ry, fill, extra = {}) => ({ k: "ellipse", cx, cy, rx, ry, fill, ...extra });
+const P = (d, o = {}) => ({ k: "path", d, ...o });
+
+/** Enfeite do botão principal por índice (1 = Natal ... 8 = Junina). */
+export function botao(i) {
+  switch (i) {
+    case 1: return [P("M4 23Q4 3 16 6L29 15 21 15 20 23Z", { fill: "#ec4157" }), P("M2 20 22 18 23 25 2 27Z", { fill: "#ffffff" }), C(28, 15, 4, "#ffffff")];
+    case 2: return [P("M2 26 12 5 28 25Z", { fill: "#ffd266" }), P("M7 18 19 15M6 24 23 20", { fill: "none", stroke: "#9255cf", w: 4 }), C(12, 5, 4, "#ff7884")];
+    case 3: return [
+      { k: "g", r: [-15, 8, 14], c: [E(8, 14, 5, 13, "#ffffff", { stroke: "#a257a8", w: 1 })] },
+      { k: "g", r: [18, 22, 14], c: [E(22, 14, 5, 13, "#ffffff", { stroke: "#a257a8", w: 1 })] },
+      P("M6 6 10 21M25 6 20 21", { fill: "none", stroke: "#fa9cbc", w: 3 }),
+    ];
+    case 4: return [
+      ...Array.from({ length: 6 }, (_, j) => ({ k: "g", r: [j * 60, 16, 16], c: [C(16, 7, 6, "#f977a9")] })),
+      C(16, 16, 6, "#ffdf77"),
+    ];
+    case 5: return [P("M2 4 16 12 30 4V27L16 20 2 27Z", { fill: "#48aae9" }), { k: "rect", x: 12, y: 10, w: 8, h: 12, rx: 3, fill: "#ffce78" }];
+    case 6: return [P("M14 20Q23 24 13 31", { fill: "none", stroke: "#d89e49", w: 1 }), E(14, 11, 10, 11, "#ff6256"), P("M8 10Q8 5 13 5", { fill: "none", stroke: "#ffffff", w: 2 })];
+    case 7: return [P("M3 22Q4 5 16 5T29 22Z", { fill: "#ffbd3f" }), P("M1 23H31M16 4V17", { fill: "none", stroke: "#f88c18", w: 5 })];
+    case 8: return [P("M6 20 10 6H22L26 20Z", { fill: "#edb450" }), { k: "rect", x: 7, y: 15, w: 18, h: 5, rx: 0, fill: "#e35b3c" }, E(16, 22, 16, 4, "#ffd275")];
+    default: throw new Error(`botao ${i}`);
+  }
+}
+
+/** Motivo do cartão de destaque (só traço; cor = destaque do tema, 18% de opacidade). Trabalhador e Junina: sem motivo (Q8). */
+export function cartao(i) {
+  return {
+    1: "M16 1V31M3 8 29 24M3 24 29 8M11 4 16 9 21 4M11 28 16 23 21 28",
+    2: "M2 30 9 12 20 23ZM16 2Q23 7 15 12M22 16Q25 10 31 15M24 7 29 2M22 24 30 26",
+    3: "M16 2C7 2-4 30 16 30S25 2 16 2ZM6 18 11 14 16 18 21 14 26 18",
+    4: "M3 30Q5 6 29 3 27 26 3 30ZM3 30 20 13",
+    5: "M3 2H25L18 10 24 24 15 30 7 24 12 10ZM12 10H18",
+    6: "M16 23C2 23 2 2 16 2S30 23 16 23ZM16 23Q10 26 18 31",
+  }[i] ?? null;
+}
+
+/** Faixa superior de 10 px: só Natal (guirlanda), Crianças e Junina (bandeirinhas). Ladrilho de 100 x 10. */
+export function tira(i) {
+  if (i === 1) return [P("M0 0Q25 13 50 0Q75 13 100 0", { fill: "none", stroke: "#4eaa77", w: 4 }), C(25, 6, 3, "#e54d50"), C(75, 6, 3, "#e9b040")];
+  if (i !== 6 && i !== 8) return null;
+  return ["#fe8a65", "#efbd3f", "#45bfb2", "#9477e4", "#ea5c8c"].map((cor, j) => ({
+    k: "g", tx: j * 20, ty: 0, c: [P(i === 8 ? "M0 0H16L16 10 8 6 0 10Z" : "M0 0H16L8 10Z", { fill: cor })],
+  }));
+}
+
 /** Tudo por data: { id, indice, ornamento, faixa|null, cor, noite, ouro }. */
 export function arteDeTodas() {
   return festivos.datas.map((d) => ({
     id: d.id, indice: d.indiceArte, ornamento: ornamento(d.indiceArte),
     faixa: d.banner ? faixa(d.indiceArte, d.arte.cor) : null,
+    botao: botao(d.indiceArte), cartao: cartao(d.indiceArte), tira: tira(d.indiceArte),
     cor: d.arte.cor, noite: d.arte.noite, ouro: d.arte.ouro,
   }));
 }

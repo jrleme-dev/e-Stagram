@@ -1,0 +1,21 @@
+/* Painel isolado da prévia dos temas (51e). Só tokens; os efeitos vêm do CSS global por atributos do <html> deste iframe. */
+.tela { min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg-canvas); color: var(--text-primary); }
+.topo { position: relative; display: flex; align-items: center; gap: var(--space-2); padding: 16px var(--space-3) 8px; background: var(--bg-surface); border-bottom: 1px solid var(--border-subtle); }
+.busca { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-2); min-height: var(--target-size); padding: 0 var(--space-3); border: 1px solid var(--border-control); border-radius: var(--radius-md); background: var(--bg-raised); color: var(--text-secondary); }
+.busca input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; color: var(--text-primary); min-height: 40px; font-size: var(--text-body-size); }
+.busca input::placeholder { color: var(--text-muted); }
+.corpo { flex: 1; padding: var(--space-4) var(--space-3); display: grid; gap: var(--space-3); align-content: start; }
+.linha { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.saudacao { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: 6px 8px 6px var(--space-4); background: var(--selection); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
+.saudacao b { font-size: 17px; color: var(--text-primary); }
+.par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.destaque { display: grid; gap: var(--space-2); padding: var(--space-4); background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); }
+.rotulo { font-size: 12px; letter-spacing: 1px; font-weight: 750; color: var(--text-secondary); }
+.destaque p { margin: 0; font-weight: 650; }
+.destaque small { color: var(--text-secondary); }
+.link { color: var(--action-link); font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+.barra { position: sticky; bottom: 0; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--bg-surface); border-top: 1px solid var(--border-subtle); }
+.barra a { display: grid; justify-items: center; gap: 2px; min-height: 55px; padding: 6px 2px; color: var(--text-secondary); font-size: var(--text-caption-size); font-weight: 650; text-decoration: none; }
+.acesso { max-width: 398px; width: 100%; margin: var(--space-6) auto; display: grid; gap: var(--space-4); }
+@media (max-width: 465px) { .par { gap: var(--space-2); } }
+@media (max-width: 355px) { .par { grid-template-columns: 1fr; } }

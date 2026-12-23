@@ -22,7 +22,8 @@ export function gerarNonce(): string {
   return btoa(crypto.randomUUID());
 }
 
-export function montarCsp(nonce: string, ehDev: boolean): string {
+/** `emMoldura` só vale para o painel da prévia dos temas (dev ou PREVIEW_UI=1): permite a própria origem como moldura. */
+export function montarCsp(nonce: string, ehDev: boolean, emMoldura = false): string {
   const supabase = origemSupabase();
   const diretivas = [
     "default-src 'self'",
@@ -40,7 +41,7 @@ export function montarCsp(nonce: string, ehDev: boolean): string {
     "manifest-src 'self'",
     "base-uri 'self'",
     "form-action 'self'",
-    "frame-ancestors 'none'",
+    emMoldura ? "frame-ancestors 'self'" : "frame-ancestors 'none'",
   ];
   if (!ehDev) diretivas.push("upgrade-insecure-requests");
   return diretivas.join("; ");

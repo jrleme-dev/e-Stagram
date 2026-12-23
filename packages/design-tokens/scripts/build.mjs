@@ -211,10 +211,10 @@ export type NoArte =
   | { k: "g"; tx?: number; ty?: number; s?: number; r?: [number, number, number]; anim?: "spark" | "float"; delay?: number; c: NoArte[] }
   | { k: "path"; d: string; fill?: string; stroke?: string; w?: number; cap?: string; o?: number }
   | { k: "circle"; cx: number; cy: number; r: number; fill?: string; stroke?: string; w?: number; o?: number }
-  | { k: "ellipse"; cx: number; cy: number; rx: number; ry: number; fill?: string }
+  | { k: "ellipse"; cx: number; cy: number; rx: number; ry: number; fill?: string; stroke?: string; w?: number }
   | { k: "rect"; x: number; y: number; w: number; h: number; rx: number; fill?: string };
 
-export type ArteFestiva = { id: string; indice: number; ornamento: NoArte[]; faixa: NoArte[] | null; cor: string; noite: string; ouro: string };
+export type ArteFestiva = { id: string; indice: number; ornamento: NoArte[]; faixa: NoArte[] | null; botao: NoArte[]; cartao: string | null; tira: NoArte[] | null; cor: string; noite: string; ouro: string };
 
 export const ARTES: Readonly<Record<string, ArteFestiva>> = ${JSON.stringify(Object.fromEntries(arte.map((x) => [x.id, x])))};
 `);
@@ -233,7 +233,7 @@ function ktNo(n) {
   }
   if (n.k === "path") return `NoArte.Caminho(d = ${f(n.d)}, fill = ${f(n.fill)}, stroke = ${f(n.stroke)}, w = ${d(n.w)}, cap = ${f(n.cap)}, o = ${d(n.o)})`;
   if (n.k === "circle") return `NoArte.Circulo(cx = ${n.cx}f, cy = ${n.cy}f, r = ${n.r}f, fill = ${f(n.fill)}, stroke = ${f(n.stroke)}, w = ${d(n.w)}, o = ${d(n.o)})`;
-  if (n.k === "ellipse") return `NoArte.Elipse(cx = ${n.cx}f, cy = ${n.cy}f, rx = ${n.rx}f, ry = ${n.ry}f, fill = ${f(n.fill)})`;
+  if (n.k === "ellipse") return `NoArte.Elipse(cx = ${n.cx}f, cy = ${n.cy}f, rx = ${n.rx}f, ry = ${n.ry}f, fill = ${f(n.fill)}, stroke = ${f(n.stroke)}, w = ${d(n.w)})`;
   return `NoArte.Retangulo(x = ${n.x}f, y = ${n.y}f, w = ${n.w}f, h = ${n.h}f, rx = ${n.rx}f, fill = ${f(n.fill)})`;
 }
 writeFileSync(join(saida, "FestivosArte.kt"), `// GERADO por scripts/build.mjs (scripts/arte.mjs). Não edite.
@@ -244,16 +244,30 @@ sealed interface NoArte {
     data class Grupo(val tx: Float?, val ty: Float?, val s: Float?, val r: Triple<Float, Float, Float>?, val anim: String?, val delay: Int, val c: List<NoArte>) : NoArte
     data class Caminho(val d: String, val fill: String?, val stroke: String?, val w: Float?, val cap: String?, val o: Float?) : NoArte
     data class Circulo(val cx: Float, val cy: Float, val r: Float, val fill: String?, val stroke: String?, val w: Float?, val o: Float?) : NoArte
-    data class Elipse(val cx: Float, val cy: Float, val rx: Float, val ry: Float, val fill: String?) : NoArte
+    data class Elipse(val cx: Float, val cy: Float, val rx: Float, val ry: Float, val fill: String?, val stroke: String? = null, val w: Float? = null) : NoArte
     data class Retangulo(val x: Float, val y: Float, val w: Float, val h: Float, val rx: Float, val fill: String?) : NoArte
 }
 
-class ArteFestiva(val id: String, val ornamento: List<NoArte>, val faixa: List<NoArte>?, val cor: String, val noite: String, val ouro: String)
+/** botao: viewBox 0 0 32 32; cartao: traço (0 0 32 32) ou null; tira: ladrilho 0 0 100 10 (só Natal, Crianças, Junina). */
+class ArteFestiva(val id: String, val ornamento: List<NoArte>, val faixa: List<NoArte>?, val botao: List<NoArte>, val cartao: String?, val tira: List<NoArte>?, val cor: String, val noite: String, val ouro: String)
 
 object EstagramArtes {
     val todas: Map<String, ArteFestiva> = mapOf(
-${arte.map((x) => `        ${JSON.stringify(x.id)} to ArteFestiva(${JSON.stringify(x.id)}, listOf(${x.ornamento.map(ktNo).join(", ")}), ${x.faixa ? `listOf(${x.faixa.map(ktNo).join(", ")})` : "null"}, ${JSON.stringify(x.cor)}, ${JSON.stringify(x.noite)}, ${JSON.stringify(x.ouro)}),`).join("\n")}
+${arte.map((x) => `        ${JSON.stringify(x.id)} to ArteFestiva(${JSON.stringify(x.id)}, listOf(${x.ornamento.map(ktNo).join(", ")}), ${x.faixa ? `listOf(${x.faixa.map(ktNo).join(", ")})` : "null"}, listOf(${x.botao.map(ktNo).join(", ")}), ${x.cartao ? JSON.stringify(x.cartao) : "null"}, ${x.tira ? `listOf(${x.tira.map(ktNo).join(", ")})` : "null"}, ${JSON.stringify(x.cor)}, ${JSON.stringify(x.noite)}, ${JSON.stringify(x.ouro)}),`).join("\n")}
     )
 }
 `);
 console.log("tokens: arte festiva gerada (TS, Kotlin, CSS)");
+
+// Efeitos do 51e em CSS: enfeite do botão, motivo do cartão (máscara; a cor vem do destaque do tema) e faixa superior.
+const svgUri = (corpo, vb, extra = "") => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}"${extra}>${corpo}</svg>`)}")`;
+writeFileSync(join(saida, "festivos-efeitos.css"),
+  "/* GERADO por scripts/build.mjs (scripts/arte.mjs). Não edite. */\n" +
+  arte.map((x) => {
+    const linhas = [`  --enfeite-botao: ${svgUri(nosParaSvg(x.botao), "0 0 32 32")};`];
+    if (!x.cartao) linhas.push("  --motivo-ligado: 0;");
+    if (x.cartao) linhas.push(`  --motivo-cartao: ${svgUri(`<path d="${x.cartao}"/>`, "0 0 32 32", ' fill="none" stroke="#000" stroke-width="2.5" stroke-linejoin="round"')};`);
+    if (x.tira) linhas.push(`  --faixa-superior: ${svgUri(nosParaSvg(x.tira), "0 0 100 10", ' width="100" height="10"')};`);
+    return `:root[data-festivo="${x.id}"] {\n${linhas.join("\n")}\n}`;
+  }).join("\n") + "\n");
+console.log("tokens: efeitos festivos gerados (CSS)");

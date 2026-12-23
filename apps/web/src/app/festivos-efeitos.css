@@ -1,0 +1,106 @@
+/* Efeitos decorativos dos temas festivos (ticket 51e). Só tokens semânticos e variáveis geradas (festivos-efeitos.css).
+   html[data-festivo] = tema efetivo; html[data-efeitos] = decoração efetiva ("2" = etapas 1 e 2); html[data-quieto] = remover animações.
+   Regra fixa: nenhum efeito reduz o contraste, cobre texto ou botão, muda a área de toque ou desloca o conteúdo.
+   Erro, sucesso e ações destrutivas nunca recebem estes efeitos. */
+
+:root[data-efeitos] {
+  --fe-linha: color-mix(in srgb, var(--accent-destaque) 42%, var(--bg-surface));
+}
+
+/* ---------- Texto: só títulos e rótulos de destaque na cor do tema (contraste ≥ 4,5:1 testado); parágrafos intactos ---------- */
+:root[data-efeitos] main h1,
+:root[data-efeitos] [data-destaque] :is(h2, h3) { color: var(--accent-destaque); }
+
+/* ---------- Cartões: borda de 1 px (mesma espessura) e filete de 2 px nos posts e destaques ---------- */
+:root[data-efeitos] [data-ui="cartao"]:not([data-destaque]) { border-color: var(--fe-linha); }
+:root[data-efeitos] section[data-destaque] { border-color: var(--fe-linha); }
+:root[data-efeitos] [data-filete],
+:root[data-efeitos] [data-destaque] {
+  background-image: var(--border-gradient);
+  background-repeat: no-repeat;
+  background-position: 16px 0;
+  background-size: calc(100% - 32px) 2px;
+}
+
+/* ---------- Campos e busca: fundo de seleção, borda na cor do link, foco externo de 3 px e filete de 2 px ---------- */
+:root[data-efeitos] [data-ui="campo"],
+:root[data-efeitos] [data-ui="busca"] {
+  border-color: var(--action-link);
+  background-color: var(--selection);
+  background-image: var(--border-gradient);
+  background-repeat: no-repeat;
+  background-position: left bottom;
+  background-size: 100% 2px;
+}
+:root[data-efeitos] [data-ui="campo"]:focus-visible,
+:root[data-efeitos] [data-ui="busca"]:focus-within { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+:root[data-efeitos] [data-ui="campo"][aria-invalid="true"] { border-color: var(--status-error); background-image: none; }
+/* Ornamento de 15 px só na lupa da busca do topo. */
+:root[data-efeitos] [data-ui="busca"] { position: relative; }
+:root[data-efeitos] [data-ui="busca"]::before {
+  content: ""; position: absolute; left: 11px; top: 5px; width: 15px; height: 15px; pointer-events: none;
+  background: var(--ornamento-festivo) center / contain no-repeat;
+}
+
+/* ---------- Topo e barra inferior: fundo elevado, filete de 2 px e item ativo em destaque ---------- */
+:root[data-efeitos] [data-ui="topo"],
+:root[data-efeitos] [data-ui="barra-inferior"] { background: var(--bg-raised); }
+:root[data-efeitos] [data-ui="topo"]::after,
+:root[data-efeitos] [data-ui="barra-inferior"]::before {
+  content: ""; position: absolute; left: 0; right: 0; height: 2px; pointer-events: none; background: var(--border-gradient);
+}
+:root[data-efeitos] [data-ui="topo"]::after { bottom: 0; }
+:root[data-efeitos] [data-ui="barra-inferior"]::before { top: 0; }
+:root[data-efeitos] [data-ui="barra-inferior"] [aria-current="page"] { color: var(--accent-destaque); background: var(--selection); }
+
+/* ---------- Botão principal: continua violeta; filete, anel e brilho do tema em hover/foco (sem mudar luminosidade, tamanho ou posição) ---------- */
+:root[data-efeitos] [data-ui="botao-primario"]:not(:disabled):not([aria-busy="true"]) { position: relative; }
+:root[data-efeitos] [data-ui="botao-primario"]:not(:disabled):not([aria-busy="true"])::after {
+  content: ""; position: absolute; left: 11px; right: 11px; bottom: 2px; height: 2px; pointer-events: none; background: var(--border-gradient);
+}
+:root[data-efeitos] [data-ui="botao-primario"]:not(:disabled):not([aria-busy="true"]):is(:hover, :focus-visible) {
+  background: var(--action-primary);
+  outline: 2px solid var(--focus-ring); outline-offset: 3px;
+  box-shadow: 0 0 16px color-mix(in srgb, var(--accent-destaque) 55%, transparent);
+}
+:root[data-efeitos] [data-ui="botao-primario"]:active { transform: none; }
+:root[data-efeitos] [data-ui="botao-primario"] { transition: box-shadow 160ms var(--ease), background-color 160ms var(--ease); }
+
+/* Enfeite da data no canto do botão prioritário da tela (um só; EnfeiteBotao.tsx). Decorativo: sem captura de toque. */
+.enfeite-botao {
+  display: none; position: absolute; left: -8px; top: -12px; width: 29px; height: 29px; pointer-events: none; z-index: 1;
+  background: var(--enfeite-botao) center / contain no-repeat;
+  filter: drop-shadow(0 1px 1px color-mix(in srgb, var(--text-primary) 33%, transparent));
+}
+:root[data-efeitos] .enfeite-botao { display: block; }
+[data-ui="botao-primario"]:disabled .enfeite-botao,
+[data-ui="botao-primario"][aria-busy="true"] .enfeite-botao,
+[data-ui="botao-primario"][aria-disabled="true"] .enfeite-botao,
+body:has(dialog[open]) .enfeite-botao { visibility: hidden; }
+
+/* ---------- Etapa 2: motivo do cartão de destaque (Agenda e Evento), faixa superior e brilho do ornamento ---------- */
+:root[data-efeitos="2"] [data-destaque] { position: relative; }
+:root[data-efeitos="2"] [data-destaque]::after {
+  content: ""; position: absolute; top: 11px; right: 10px; width: 48px; height: 48px; pointer-events: none;
+  background: var(--accent-destaque); opacity: calc(var(--motivo-ligado, 1) * 0.18);
+  -webkit-mask: var(--motivo-cartao) center / contain no-repeat; mask: var(--motivo-cartao) center / contain no-repeat;
+}
+[data-reserva-motivo] { padding-inline-end: 52px; }
+@media (max-width: 465px) {
+  :root[data-efeitos="2"] [data-destaque]::after { top: 15px; right: 6px; width: 35px; height: 35px; }
+  [data-reserva-motivo] { padding-inline-end: 40px; }
+}
+
+:root[data-efeitos="2"] [data-ui="topo"]::before {
+  content: ""; position: absolute; inset: 0 0 auto; height: 10px; pointer-events: none;
+  background: var(--faixa-superior) left top / 100px 10px repeat-x;
+}
+
+@keyframes brilho-festivo { 0%, 100% { filter: none; } 50% { filter: drop-shadow(0 0 5px var(--accent-destaque)) brightness(1.16); } }
+:root[data-efeitos="2"]:not([data-quieto]) .ornamento-festivo { animation: brilho-festivo 1050ms ease-in-out 2; }
+
+/* ---------- Remover animações / movimento reduzido: nada anima; foco e estados continuam visíveis ---------- */
+:root[data-quieto] *, :root[data-quieto] *::before, :root[data-quieto] *::after { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  :root[data-efeitos] .ornamento-festivo { animation: none; }
+}

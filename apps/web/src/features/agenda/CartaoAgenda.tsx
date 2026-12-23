@@ -14,8 +14,8 @@ export async function CartaoAgenda() {
       {lista.map((e) => {
         const especial = e.tipo === "especial";
         return (
-          <section key={e.id} className={s.feedCartao} aria-label={especial ? "Agenda Especial de hoje" : "Agenda de hoje"}>
-            <div className={s.feedMeta}>
+          <section key={e.id} className={s.feedCartao} data-destaque="" aria-label={especial ? "Agenda Especial de hoje" : "Agenda de hoje"}>
+            <div className={s.feedMeta} data-reserva-motivo="">
               <span className={s.feedOrigem}>{especial ? <IconStar size={20} /> : <IconCalendar size={20} />}</span>
               <div>
                 <strong>{especial ? "Agenda Especial" : "Agenda de hoje"}</strong>

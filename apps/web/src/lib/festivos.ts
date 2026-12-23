@@ -6,6 +6,21 @@ import { DATAS_FESTIVAS, type DataFestiva } from "@e-stagram/design-tokens/festi
 export type { DataFestiva };
 export const FUSO = "America/Sao_Paulo";
 export const CHAVE_PREFERENCIA_FESTIVO = "estagram-festivo";
+/** "Efeitos decorativos" (51e): "0" = desligado (padrão ligado). Só vale com o tema festivo ligado. */
+export const CHAVE_EFEITOS_FESTIVO = "estagram-festivo-efeitos";
+/** "Remover animações" (51e): "1" = ligado (padrão desligado). Vale para o app todo. */
+export const CHAVE_REMOVER_ANIMACOES = "estagram-quieto";
+
+export type EstadoVisual = { tema: boolean; decoracao: boolean };
+/**
+ * Decisão única de aparência festiva (51e). Tema efetivo = preferência ligada + data festiva válida.
+ * Decoração efetiva = tema efetivo + "Efeitos decorativos" ligado. Sem tema, a decoração nunca existe;
+ * a escolha de efeitos fica guardada e volta quando o tema é religado.
+ */
+export function estadoVisual(festaValida: boolean, temaLigado: boolean, efeitosLigados: boolean): EstadoVisual {
+  const tema = festaValida && temaLigado;
+  return { tema, decoracao: tema && efeitosLigados };
+}
 
 /** Exceção criada pela Administração: data própria com uma das paletas aprovadas (nunca cor livre). */
 export type FestivoExtra = { id: string; nome: string; saudacao: string | null; paleta: string; inicio: string; fim: string };

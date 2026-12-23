@@ -199,11 +199,13 @@ fun CartaoPost(p: PostFeed, agora: Instant, imagens: CarregadorImagens, acoes: A
     val ev = p.evento
     val ag = p.agenda
     val doSistema = ev != null || ag != null
+    androidx.compose.runtime.CompositionLocalProvider(LocalMotivoCartao provides (doSistema && atributosVisuais().let { it.efeitos == br.com.jrlemedev.estagram.festivos.Etapa.DOIS && it.festivo !in setOf("trabalhador", "junina") })) {
     Column(
         Modifier.fillMaxWidth()
             // Evento ativo e aviso da Agenda no feed (não na tela do post): moldura animada. A sombra precisa vir antes do recorte.
             .destaqueEvento(ativo = abrirAoToque && ((ev != null && ev.estado == "ativo") || ag != null), forma = forma)
-            .background(c.bgSurface, forma).border(1.dp, c.borderSubtle, forma).clip(forma)
+            .background(c.bgSurface, forma).border(1.dp, linhaDoCartao(), forma).clip(forma)
+            .fileteFestivo(inset = 16.dp).then(if (doSistema) Modifier.motivoFestivo() else Modifier)
             .then(
                 if (!abrirAoToque) Modifier
                 else if (ev != null) Modifier.clickable(role = Role.Button, onClickLabel = "Abrir o evento") { acoes.aoAbrirEvento(ev.id) }
@@ -257,6 +259,7 @@ fun CartaoPost(p: PostFeed, agora: Instant, imagens: CarregadorImagens, acoes: A
             )
             BotaoContagem(Icones.Comentario, p.comentarios, c.textSecondary, rotulo = "Ver comentários", descricao = "${p.comentarios} comentários") { acoes.aoAbrir(p) }
         }
+    }
     }
 }
 

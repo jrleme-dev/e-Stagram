@@ -5,6 +5,7 @@ import { Button, Spinner, IconAlert, IconArrowRight, IconMail, IconUsers } from 
 import { entrar } from "./acoes";
 import { CampoAuth } from "./CampoAuth";
 import { CampoSenha } from "./CampoSenha";
+import { EnfeiteBotao } from "@/features/festivos/EnfeiteBotao";
 import type { EstadoForm } from "./estado";
 import s from "./acesso.module.css";
 
@@ -53,7 +54,7 @@ export function FormEntrar({ proxima }: { proxima?: string }) {
       />
       <CampoSenha esqueceu erro={erroSenha} />
       <Button type="submit" className={s.botaoAuth} block disabled={pendente}>
-        {pendente ? <><Spinner /><span>Processando…</span></> : <><span>Entrar</span><IconArrowRight size={20} /></>}
+        {pendente ? <><Spinner /><span>Processando…</span></> : <><span>Entrar</span><IconArrowRight size={20} /><EnfeiteBotao /></>}
       </Button>
       <p className={s.avisoAuth}><IconUsers size={20} /><span>Acesso exclusivo para convidados.</span></p>
     </form>

@@ -3,7 +3,7 @@
   position: relative; overflow: hidden; isolation: isolate; border-radius: var(--radius-xl);
   display: flex; flex-direction: column; justify-content: center; min-height: 192px; padding: 26px 30px;
   background: linear-gradient(108deg, var(--faixa-inicio), var(--faixa-noite)); color: var(--faixa-texto);
-  animation: entrar 380ms both; margin-bottom: var(--space-4);
+  margin-bottom: var(--space-4);
 }
 .eyebrow { font-size: 11px; letter-spacing: 2px; font-weight: 700; color: var(--faixa-ouro); }
 .titulo { margin: 10px 0; font-size: clamp(26px, 3.1vw, 42px); letter-spacing: -1.5px; line-height: 1.09; max-width: 57%; font-weight: 750; overflow-wrap: anywhere; }
@@ -21,11 +21,8 @@
 }
 .restaurar:hover { background: var(--selection); }
 
-.float { animation: flutuar 2.1s ease-in-out 2; }
-.spark { animation: brilhar 1.6s ease-in-out 2 alternate; transform-box: fill-box; transform-origin: center; }
-@keyframes entrar { from { opacity: 0; transform: translateY(8px); } }
-@keyframes flutuar { 50% { transform: translateY(-5px); } }
-@keyframes brilhar { from { opacity: 0.35; transform: scale(0.72); } }
+/* 51e: a saudação é conteúdo estático (sem entrada, flutuação ou brilho da arte). */
+.float, .spark { transform-box: fill-box; transform-origin: center; }
 
 @media (max-width: 900px) { .faixa { padding: 20px; } }
 @media (max-width: 740px) {
@@ -35,4 +32,3 @@
   .eyebrow { font-size: 9px; }
   .arte { width: 48%; }
 }
-@media (prefers-reduced-motion: reduce) { .faixa, .float, .spark { animation: none; } }

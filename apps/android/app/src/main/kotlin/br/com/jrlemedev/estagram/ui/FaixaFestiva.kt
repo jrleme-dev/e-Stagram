@@ -1,9 +1,6 @@
 package br.com.jrlemedev.estagram.ui
 
-import android.provider.Settings
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -19,7 +16,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -30,7 +26,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -72,19 +67,10 @@ fun FaixaFestiva(modifier: Modifier = Modifier) {
     val arte = EstagramArtes.todas[f.paletaId]
     val noite = arte?.let { parte(it.noite) } ?: FaixaInicio
     val ouro = arte?.let { parte(it.ouro) } ?: FaixaTexto
-    val contexto = LocalContext.current
-    // "Remover animações" do sistema: mostra o quadro final, sem movimento.
-    val movimento = remember {
-        Settings.Global.getFloat(contexto.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
-    }
+    // Saudação estática (51e): sem entrada, flutuação nem brilho; o único movimento do tema é o brilho do ornamento do logotipo.
+    val movimento = false
     val tempo = remember(f.chave) { Animatable(0f) }
-    val entrada = remember(f.chave) { Animatable(if (movimento) 0f else 1f) }
-    LaunchedEffect(f.chave, movimento) {
-        if (movimento) {
-            entrada.animateTo(1f, tween(380))
-            tempo.animateTo(6000f, tween(6000, easing = LinearEasing))
-        }
-    }
+    val entrada = remember(f.chave) { Animatable(1f) }
     val cache = remember { CacheArte() }
     val descricao = "Saudação: ${f.nome}"
     BoxWithConstraints(

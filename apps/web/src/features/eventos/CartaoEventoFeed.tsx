@@ -19,8 +19,8 @@ export function CartaoEventoFeed({ evento: e, capa, plano = false }: { evento: E
   const sit = situacao(e, agora);
   const bloqueado = sit === "cancelado" ? "cancelado" : sit === "encerrado" ? "encerrado" : null;
   return (
-    <section className={plano ? `${s.feedEvento} ${s.feedEventoPlano}` : s.feedEvento} aria-label={`Evento: ${e.titulo}`}>
-      <div>
+    <section className={plano ? `${s.feedEvento} ${s.feedEventoPlano}` : s.feedEvento} data-destaque={plano ? undefined : ""} aria-label={`Evento: ${e.titulo}`}>
+      <div data-reserva-motivo="">
         <span className={s.selo}>Evento da empresa</span>
       </div>
       {capa?.url ? (

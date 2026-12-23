@@ -28,7 +28,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   // o login usa só este calendário. O script do <head> remove o atributo se a pessoa desligou os temas neste aparelho.
   const festivo = festivoDoDia(hojeBrasilia())?.paleta;
   return (
-    <html lang="pt-BR" data-festivo={festivo} suppressHydrationWarning>
+    <html lang="pt-BR" data-festivo={festivo} data-efeitos={festivo ? "2" : undefined} suppressHydrationWarning>
       <head>
         {/* Constante estática, sem dado do usuário; coberta pelo nonce da CSP. */}
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} />

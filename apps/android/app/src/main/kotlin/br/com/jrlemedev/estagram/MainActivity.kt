@@ -187,6 +187,8 @@ private fun Raiz(api: SupabaseApi, boasVindas: BoasVindasPrefs, acesso: Preferen
                 )
                 androidx.compose.runtime.CompositionLocalProvider(br.com.jrlemedev.estagram.ui.LocalPush provides push) {
                     TelaPrincipal(e.perfil, feed, imagens, modelos, aoSair = sessao::sair, aoVerBoasVindas = { mostrarBoasVindas = true }, conversaInicial = conversaPendente, aoAbrirConversa = aoAbrirConversa, eventoInicial = eventoPendente, aoAbrirEventoInicial = aoAbrirEvento)
+                    // Boletim de novidades pós-deploy (ticket 53): popup único por pessoa e por boletim.
+                    br.com.jrlemedev.estagram.ui.PopupBoletim(api, e.perfil.id)
                 }
             }
         }

@@ -157,3 +157,12 @@ Abra pelo avatar no topo > "Configurações" ou pela aba Perfil > "Configuraçõ
 - [ ] Administração > Temas: lista das 8 datas padrão com "Ver agora" (prévia local, some ao sair da aba), "Desligar/Religar" neste ano; criar data extra (nome, saudação opcional, paleta, início e fim AAAA-MM-DD, até 14 dias, início não no passado); remover extra. Erros em português.
 - [ ] Data extra criada na web chega ao app ao abri-lo (ou em até 6 h) e vence a data padrão; data padrão desligada pelo admin some no app (a tela de login continua com o calendário do código).
 - [ ] Sem rede, o app usa o último valor guardado; sem nunca ter baixado, usa o calendário do código.
+
+## Ticket 51e e 53 (efeitos dos temas e boletim; ainda não instalado em aparelho)
+- [ ] Num dia festivo (ou data do aparelho alterada): botão central "Publicar" da barra inferior com o enfeite da data no canto, só na Página inicial e sem mudar o tamanho do botão; botão "Entrar" do login com o enfeite (sem ele enquanto "Processando…").
+- [ ] Barra inferior e topo com fundo elevado e filete de 2 dp; item ativo na cor de destaque; faixa de 10 dp no topo só em Natal, Dia das Crianças e Festa Junina.
+- [ ] Cartões de post com borda no tom do tema e filete; cartões de Agenda e Evento com motivo no canto (nenhum em Trabalhador e Junina) sem cobrir o título.
+- [ ] Campos do login, busca de Pessoas, Publicar e compositor do feed com borda no link, fundo de seleção e filete; erro continua vermelho.
+- [ ] Configurações > Aparência: "Efeitos decorativos" (some o enfeite, filetes, motivos e faixa; cores continuam) desabilitado quando "Temas de datas festivas" está desligado; "Remover animações" para o brilho do logotipo.
+- [ ] Brilho do ornamento do logotipo: 2 ciclos curtos ao abrir o app, uma vez; sem brilho com "Remover animações" ou com as animações do sistema desligadas. Saudação do feed parada.
+- [ ] Boletim: depois do deploy, popup "Novidades" com "Olá, <primeiro nome>!" e os itens do seu papel (admin vê itens a mais); "Entendi", voltar ou tocar fora fecham e não volta mais; outra conta vê o seu.

@@ -90,7 +90,7 @@ fun TelaPublicar(modelo: PublicarViewModel, aoPublicar: () -> Unit) {
         OutlinedTextField(
             value = s.texto, onValueChange = modelo::mudarTexto, modifier = Modifier.fillMaxWidth(), minLines = 4, maxLines = 10,
             label = { Text("O que você quer compartilhar?") }, enabled = !s.enviando,
-            isError = pontos > 280, supportingText = { Text("$pontos/280") },
+            isError = pontos > 280, supportingText = { Text("$pontos/280") }, colors = coresCampo(),
         )
         BotaoEmoji(aoEscolher = { modelo.mudarTexto(ListaEmoji.acrescentar(s.texto, it, 600)) }, enabled = !s.enviando)
         if (s.sugestoes.isNotEmpty()) {

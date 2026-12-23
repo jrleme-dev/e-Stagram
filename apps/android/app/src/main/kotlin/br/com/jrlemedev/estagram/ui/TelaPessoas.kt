@@ -57,7 +57,7 @@ fun TelaPessoas(modelo: ListaPessoasViewModel, aoAbrirPerfil: (String) -> Unit) 
         )
         OutlinedTextField(
             value = s.consulta, onValueChange = modelo::mudarConsulta, singleLine = true,
-            modifier = Modifier.fillMaxWidth().padding(EstagramSpacing.s3.dp), label = { Text("Buscar por nome ou @usuario") },
+            colors = coresCampo(), modifier = Modifier.fillMaxWidth().padding(EstagramSpacing.s3.dp).fileteFestivo(inset = 12.dp, naBase = true), label = { Text("Buscar por nome ou @usuario") },
         )
         ConteudoLista(modelo, vazio = if (s.consulta.isBlank()) "Ainda não há outras pessoas por aqui." else "Ninguém encontrado.", aoAbrirPerfil = aoAbrirPerfil)
     }

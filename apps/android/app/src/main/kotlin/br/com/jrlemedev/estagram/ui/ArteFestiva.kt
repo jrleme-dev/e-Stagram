@@ -76,7 +76,10 @@ fun DrawScope.desenharArte(nos: List<NoArte>, cache: CacheArte, tempo: TempoArte
             cor(n.fill)?.let { drawCircle(it, n.r, Offset(n.cx, n.cy), alpha = o) }
             cor(n.stroke)?.let { drawCircle(it, n.r, Offset(n.cx, n.cy), alpha = o, style = Stroke(width = n.w ?: 1f)) }
         }
-        is NoArte.Elipse -> cor(n.fill)?.let { drawOval(it, Offset(n.cx - n.rx, n.cy - n.ry), Size(n.rx * 2, n.ry * 2), alpha = alfa) }
+        is NoArte.Elipse -> {
+            cor(n.fill)?.let { drawOval(it, Offset(n.cx - n.rx, n.cy - n.ry), Size(n.rx * 2, n.ry * 2), alpha = alfa) }
+            cor(n.stroke)?.let { drawOval(it, Offset(n.cx - n.rx, n.cy - n.ry), Size(n.rx * 2, n.ry * 2), alpha = alfa, style = Stroke(width = n.w ?: 1f)) }
+        }
         is NoArte.Retangulo -> cor(n.fill)?.let { drawRoundRect(it, Offset(n.x, n.y), Size(n.w, n.h), CornerRadius(n.rx, n.rx), alpha = alfa) }
     }
 }

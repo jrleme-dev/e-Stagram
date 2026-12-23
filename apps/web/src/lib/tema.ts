@@ -30,4 +30,4 @@ export function salvarPreferencia(pref: PreferenciaTema) {
 
 // Script constante (sem dado do usuário) executado antes da primeira pintura para evitar flash de tema.
 // Também remove o tema festivo (data-festivo vem do servidor) quando a pessoa o desligou neste aparelho ("0").
-export const SCRIPT_TEMA = `try{var t=localStorage.getItem("${CHAVE_TEMA}");if(t==="claro")document.documentElement.dataset.theme="light";else if(t==="escuro")document.documentElement.dataset.theme="dark";if(localStorage.getItem("estagram-festivo")==="0")delete document.documentElement.dataset.festivo;}catch(e){}`;
+export const SCRIPT_TEMA = `try{var t=localStorage.getItem("${CHAVE_TEMA}");if(t==="claro")document.documentElement.dataset.theme="light";else if(t==="escuro")document.documentElement.dataset.theme="dark";var r=document.documentElement;if(localStorage.getItem("estagram-festivo")==="0"){delete r.dataset.festivo;delete r.dataset.efeitos;}else if(localStorage.getItem("estagram-festivo-efeitos")==="0")delete r.dataset.efeitos;if(localStorage.getItem("estagram-quieto")==="1")r.dataset.quieto="";}catch(e){}`;

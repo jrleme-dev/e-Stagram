@@ -1,6 +1,8 @@
 @import "@e-stagram/design-tokens/tokens.css";
 @import "@e-stagram/design-tokens/festivos.css";
 @import "@e-stagram/design-tokens/festivos-ornamentos.css";
+@import "@e-stagram/design-tokens/festivos-efeitos.css";
+@import "./festivos-efeitos.css";
 
 *,
 *::before,

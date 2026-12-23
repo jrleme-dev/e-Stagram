@@ -36,7 +36,8 @@ export async function proxy(request: NextRequest) {
     return NextResponse.rewrite(url, { status: 503, headers: { ...cab, "Content-Security-Policy": csp }, request: { headers: cabecalhos } });
   }
   const nonce = gerarNonce();
-  const csp = montarCsp(nonce, process.env.NODE_ENV === "development");
+  const emMoldura = PREVIA_LIGADA && (caminhoAtual === "/temas-previa/painel");
+  const csp = montarCsp(nonce, process.env.NODE_ENV === "development", emMoldura);
 
   const cabecalhos = new Headers(request.headers);
   cabecalhos.set("x-nonce", nonce);

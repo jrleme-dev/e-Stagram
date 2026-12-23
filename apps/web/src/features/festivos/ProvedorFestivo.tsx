@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { festivoDoDia, hojeBrasilia, SEM_EXCECOES, type Excecoes, type FestivoDoDia } from "@/lib/festivos";
 import { buscarExcecoesFestivas } from "./acoes";
-import { EVENTO_FESTIVO, lerAtivo } from "./preferencia";
+import { aplicarAtributosVisuais, EVENTO_FESTIVO } from "./preferencia";
 
 type Valor = { festivo: FestivoDoDia | null; uid: string };
 const Contexto = createContext<Valor>({ festivo: null, uid: "" });
@@ -25,9 +25,7 @@ export function ProvedorFestivo({ uid, excecoes, children, hojeFixo }: { uid: st
     function aplicar() {
       const f = festivoDoDia(hojeFixo ?? hojeBrasilia(), ex);
       setFestivo((a) => (a?.chave === f?.chave && a?.paleta === f?.paleta && a?.saudacao === f?.saudacao && a?.banner === f?.banner ? a : f));
-      const raiz = document.documentElement;
-      if (f && lerAtivo()) raiz.dataset.festivo = f.paleta;
-      else delete raiz.dataset.festivo;
+      aplicarAtributosVisuais(f?.paleta ?? null);
     }
     aplicar();
     const t = setInterval(aplicar, A_CADA_MS);

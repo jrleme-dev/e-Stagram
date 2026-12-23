@@ -37,7 +37,7 @@ class SupabaseApi(
     private val armazem: ArmazemSessao,
     private val agoraS: () -> Long = { System.currentTimeMillis() / 1000 },
     permitirHttpEmTeste: Boolean = false,
-) : FonteFeed, FontePosts, FontePublicar, FontePessoas, FonteNotificacoes, FonteInstants, FonteConfiguracoes, FonteSocial, FonteAdmin, FonteMensagens, FonteEventos, br.com.jrlemedev.estagram.festivos.FonteFestivos {
+) : FonteFeed, FontePosts, FontePublicar, FontePessoas, FonteNotificacoes, FonteInstants, FonteConfiguracoes, FonteSocial, FonteAdmin, FonteMensagens, FonteEventos, br.com.jrlemedev.estagram.festivos.FonteFestivos, br.com.jrlemedev.estagram.boletim.FonteBoletim {
     private val base: HttpUrl = baseUrl.toHttpUrl().also {
         require(it.isHttps || permitirHttpEmTeste) { "A URL do Supabase precisa ser https." }
     }
@@ -972,6 +972,12 @@ class SupabaseApi(
     }
 
     // --- Temas festivos: exceções (membro lê) e gestão (administrador com 2FA; o banco confere, limita e audita) ---
+
+    override suspend fun boletimPendente(): String = rpc("boletim_pendente", buildJsonObject { }).take(20_000)
+
+    override suspend fun marcarBoletimLido(id: String) {
+        rpc("boletim_marcar_lido", buildJsonObject { put("p_id", idValido(id)) })
+    }
 
     override suspend fun excecoesFestivas(): String = rpc("festivo_excecoes", buildJsonObject { }).take(20_000)
 

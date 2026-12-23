@@ -49,6 +49,8 @@ import br.com.jrlemedev.estagram.design.EstagramBrand
 import br.com.jrlemedev.estagram.design.EstagramRadius
 import br.com.jrlemedev.estagram.design.EstagramSpacing
 import br.com.jrlemedev.estagram.rede.ImagemFeed
+import br.com.jrlemedev.estagram.festivos.EstadoBotao
+import br.com.jrlemedev.estagram.festivos.TelaPrevia
 
 fun iniciais(nome: String): String {
     val partes = nome.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
@@ -149,8 +151,9 @@ fun CaixaCompartilhar(nome: String, aoAbrir: () -> Unit) {
             Spacer(Modifier.width(EstagramSpacing.s3.dp))
             Row(
                 Modifier.weight(1f).heightIn(min = EstagramBrand.targetDp.dp)
-                    .clip(RoundedCornerShape(EstagramRadius.lg.dp)).background(c.bgRaised)
-                    .border(1.dp, c.borderSubtle, RoundedCornerShape(EstagramRadius.lg.dp))
+                    .clip(RoundedCornerShape(EstagramRadius.lg.dp)).background(if (atributosVisuais().efeitos != null) c.selection else c.bgRaised)
+                    .border(1.dp, if (atributosVisuais().efeitos != null) c.actionLink else c.borderSubtle, RoundedCornerShape(EstagramRadius.lg.dp))
+                    .fileteFestivo(inset = 12.dp, naBase = true)
                     .clickable(role = Role.Button, onClickLabel = "Escrever uma publicação", onClick = aoAbrir)
                     .padding(horizontal = EstagramSpacing.s3.dp, vertical = EstagramSpacing.s2.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -217,9 +220,10 @@ enum class Destino(val rotulo: String, val rotuloAcessivel: String, val icone: I
 
 /** Um destino da navegação: indicador em cápsula 52×32 (Publicar: botão 44×36), rótulo sempre visível, alvo ≥ 48 dp. */
 @Composable
-private fun ItemNavegacao(d: Destino, ativo: Boolean, naoLidas: Int, modifier: Modifier, aoEscolher: (Destino) -> Unit) {
+private fun ItemNavegacao(d: Destino, ativo: Boolean, naoLidas: Int, modifier: Modifier, enfeitePublicar: Boolean = false, aoEscolher: (Destino) -> Unit) {
     val c = LocalCores.current
-    val cor by androidx.compose.animation.animateColorAsState(if (ativo) c.actionLink else c.textSecondary, androidx.compose.animation.core.tween(180), label = "cor-destino")
+    val destaque = if (atributosVisuais().efeitos != null) c.accentDestaque else c.actionLink
+    val cor by androidx.compose.animation.animateColorAsState(if (ativo) destaque else c.textSecondary, androidx.compose.animation.core.tween(180), label = "cor-destino")
     val fundo by androidx.compose.animation.animateColorAsState(if (ativo) c.selection else androidx.compose.ui.graphics.Color.Transparent, androidx.compose.animation.core.tween(180), label = "indicador")
     val descricao = if (d == Destino.NOTIFICACOES && naoLidas > 0) "${d.rotuloAcessivel}, $naoLidas ${if (naoLidas == 1) "não lida" else "não lidas"}" else d.rotuloAcessivel
     Column(
@@ -231,6 +235,8 @@ private fun ItemNavegacao(d: Destino, ativo: Boolean, naoLidas: Int, modifier: M
         if (d == Destino.PUBLICAR) {
             Box(Modifier.size(width = 44.dp, height = 36.dp).background(c.actionPrimary, RoundedCornerShape(13.dp)), contentAlignment = Alignment.Center) {
                 Icon(d.icone, null, tint = c.actionOnPrimary, modifier = Modifier.size(24.dp))
+                // Ação principal do feed: o enfeite da data fica no canto do botão (só na Página inicial e com o botão ativo).
+                if (enfeitePublicar) EnfeiteBotao(EstadoBotao.ATIVO, TelaPrevia.FEED, Modifier.align(Alignment.TopStart))
             }
         } else {
             Box(Modifier.size(width = 52.dp, height = 32.dp).background(fundo, CircleShape), contentAlignment = Alignment.Center) {
@@ -252,10 +258,11 @@ private fun ItemNavegacao(d: Destino, ativo: Boolean, naoLidas: Int, modifier: M
 @Composable
 fun BarraInferior(atual: Destino, naoLidas: Int = 0, aoEscolher: (Destino) -> Unit) {
     val c = LocalCores.current
-    Column(Modifier.fillMaxWidth().background(c.bgSurface).semantics { contentDescription = "Navegação principal" }) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(c.borderSubtle))
+    val decor = atributosVisuais().efeitos != null
+    Column(Modifier.fillMaxWidth().background(if (decor) c.bgRaised else c.bgSurface).semantics { contentDescription = "Navegação principal" }) {
+        Box(Modifier.fillMaxWidth().height(if (decor) 2.dp else 1.dp).background(c.borderSubtle).fileteFestivo(naBase = true))
         Row(Modifier.fillMaxWidth().navigationBarsPadding().height(76.dp).padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-            Destino.entries.forEach { d -> ItemNavegacao(d, d == atual, naoLidas, Modifier.weight(1f), aoEscolher) }
+            Destino.entries.forEach { d -> ItemNavegacao(d, d == atual, naoLidas, Modifier.weight(1f), enfeitePublicar = atual == Destino.INICIO, aoEscolher = aoEscolher) }
         }
     }
 }
@@ -264,12 +271,12 @@ fun BarraInferior(atual: Destino, naoLidas: Int = 0, aoEscolher: (Destino) -> Un
 @Composable
 fun TrilhoLateral(atual: Destino, naoLidas: Int = 0, aoEscolher: (Destino) -> Unit) {
     val c = LocalCores.current
-    Row(Modifier.fillMaxHeight().background(c.bgSurface).semantics { contentDescription = "Navegação principal" }) {
+    Row(Modifier.fillMaxHeight().background(if (atributosVisuais().efeitos != null) c.bgRaised else c.bgSurface).semantics { contentDescription = "Navegação principal" }) {
         Column(
             Modifier.width(80.dp).fillMaxHeight().padding(horizontal = 6.dp, vertical = EstagramSpacing.s3.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Destino.entries.forEach { d -> ItemNavegacao(d, d == atual, naoLidas, Modifier.fillMaxWidth(), aoEscolher) }
+            Destino.entries.forEach { d -> ItemNavegacao(d, d == atual, naoLidas, Modifier.fillMaxWidth(), enfeitePublicar = atual == Destino.INICIO, aoEscolher = aoEscolher) }
         }
         Box(Modifier.fillMaxHeight().width(1.dp).background(c.borderSubtle))
     }

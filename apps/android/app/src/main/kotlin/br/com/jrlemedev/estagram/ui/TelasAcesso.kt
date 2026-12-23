@@ -34,6 +34,8 @@ import androidx.compose.material3.OutlinedButton
 import br.com.jrlemedev.estagram.design.EstagramBrand
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
+import br.com.jrlemedev.estagram.festivos.EstadoBotao
+import br.com.jrlemedev.estagram.festivos.TelaPrevia
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -174,11 +176,11 @@ fun TelaEntrar(
                         Text("E-mail", color = c.textPrimary, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(bottom = EstagramSpacing.s2.dp))
                         OutlinedTextField(
                             value = email, onValueChange = { email = it; if (erroEmail != null) erroEmail = null }, singleLine = true,
-                            enabled = !ocupado, shape = forma12, isError = erroEmail != null,
+                            enabled = !ocupado, shape = forma12, isError = erroEmail != null, colors = coresCampo(),
                             placeholder = { Text("voce@exemplo.com") },
                             leadingIcon = { androidx.compose.material3.Icon(Icones.Email, null, modifier = Modifier.size(20.dp)) },
                             supportingText = erroEmail?.let { m -> { Text(m, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) } },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).focusRequester(focoEmail)
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).fileteFestivo(inset = 12.dp, naBase = true).focusRequester(focoEmail)
                                 .semantics { contentType = ContentType.Username + ContentType.EmailAddress; contentDescription = "E-mail" },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next, autoCorrectEnabled = false),
                         )
@@ -189,7 +191,7 @@ fun TelaEntrar(
                         }
                         // Campo próprio para senha: o texto não pode ser copiado nem aparece em sugestões do teclado.
                         OutlinedSecureTextField(
-                            state = senha, textObfuscationMode = modo, enabled = !ocupado, shape = forma12, isError = erroSenha != null,
+                            state = senha, textObfuscationMode = modo, enabled = !ocupado, shape = forma12, isError = erroSenha != null, colors = coresCampo(),
                             placeholder = { Text("Digite sua senha") },
                             leadingIcon = { androidx.compose.material3.Icon(Icones.Cadeado, null, modifier = Modifier.size(20.dp)) },
                             trailingIcon = {
@@ -199,7 +201,7 @@ fun TelaEntrar(
                                 ) { androidx.compose.material3.Icon(if (ver) Icones.OlhoOculto else Icones.Olho, null, modifier = Modifier.size(20.dp)) }
                             },
                             supportingText = erroSenha?.let { m -> { Text(m, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) } },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).focusRequester(focoSenha)
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp).fileteFestivo(inset = 12.dp, naBase = true).focusRequester(focoSenha)
                                 .semantics { contentType = ContentType.Password; contentDescription = "Senha" },
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done, autoCorrectEnabled = false),
                             onKeyboardAction = { if (!ocupado) enviar() },
@@ -217,6 +219,7 @@ fun TelaEntrar(
                             style = MaterialTheme.typography.bodySmall, color = c.textSecondary,
                         )
                         Spacer(Modifier.height(EstagramSpacing.s5.dp))
+                        Box {
                         Button(onClick = { enviar() }, enabled = !ocupado, shape = forma12, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)) {
                             if (ocupado) {
                                 CircularProgressIndicator(Modifier.size(19.dp), strokeWidth = 2.dp, color = c.actionOnPrimary)
@@ -227,6 +230,9 @@ fun TelaEntrar(
                                 Spacer(Modifier.width(EstagramSpacing.s2.dp))
                                 androidx.compose.material3.Icon(Icones.Seta, null, modifier = Modifier.size(19.dp))
                             }
+                        }
+                        // Ação principal do login: enfeite da data no canto, só com o botão ativo (nunca ocupado).
+                        EnfeiteBotao(if (ocupado) EstadoBotao.CARREGANDO else EstadoBotao.ATIVO, TelaPrevia.LOGIN, Modifier.align(Alignment.TopStart))
                         }
                         Row(Modifier.padding(top = EstagramSpacing.s4.dp), verticalAlignment = Alignment.CenterVertically) {
                             androidx.compose.material3.Icon(Icones.Pessoas, null, tint = c.actionLink, modifier = Modifier.size(16.dp))

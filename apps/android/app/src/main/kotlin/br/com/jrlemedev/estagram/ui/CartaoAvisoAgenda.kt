@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -38,7 +39,7 @@ fun CorpoAvisoAgendaFeed(aviso: AvisoAgendaNoFeed) {
     val contexto = LocalContext.current
     val url = LogicaAgenda.urlDaEdicao(BuildConfig.SITE_URL, aviso.id)
     Column(verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s3.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s3.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(end = reservaMotivo()), horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s3.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(44.dp).background(c.bgRaised, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
                 Icon(Icones.Calendario, null, tint = c.actionLink, modifier = Modifier.size(22.dp))
             }

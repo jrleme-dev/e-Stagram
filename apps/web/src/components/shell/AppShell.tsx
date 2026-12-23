@@ -42,7 +42,7 @@ export function AppShell({ children, painel, painelFeed, usuario, naoLidas = 0, 
       <aside className={s.sidebar} aria-label="Menu lateral">
         <Link href="/feed" className={s.brand} aria-label="e-Stagram, ir para o início"><Logo size={36} /></Link>
         <nav className={s.navGroup} aria-label="Principal"><NavLinks variante="principal" instants={instantsRecebidos} /></nav>
-        <Link href="/publicar" className={`${s.button} ${s.primary} ${s.novoPost}`}>
+        <Link href="/publicar" className={`${s.button} ${s.primary} ${s.novoPost}`} data-ui="botao-primario">
           <IconPlus size={24} />
           <span className={s.label}>Nova publicação</span>
         </Link>
@@ -60,9 +60,9 @@ export function AppShell({ children, painel, painelFeed, usuario, naoLidas = 0, 
       </aside>
 
       <div className={s.workspace}>
-        <header className={s.topbar}>
+        <header className={s.topbar} data-ui="topo">
           <Link href="/feed" className={s.brandTopo} aria-label="e-Stagram, ir para o início"><Logo size={32} /></Link>
-          <form role="search" action="/pessoas" className={s.search}>
+          <form role="search" action="/pessoas" className={s.search} data-ui="busca">
             <label htmlFor="busca-pessoas" className="sr-only">Buscar por nome ou @usuário</label>
             <IconSearch size={20} />
             <input id="busca-pessoas" name="q" type="search" placeholder="Buscar pessoas" autoComplete="off" maxLength={40} />
@@ -80,7 +80,7 @@ export function AppShell({ children, painel, painelFeed, usuario, naoLidas = 0, 
         <Conteudo painel={painel} painelFeed={painelFeed} topo={<BannerOffline />}>{children}</Conteudo>
       </div>
 
-      <nav className={s.mobileNav} aria-label="Principal (mobile)"><NavLinks variante="inferior" /></nav>
+      <nav className={s.mobileNav} aria-label="Principal (mobile)" data-ui="barra-inferior"><NavLinks variante="inferior" /></nav>
     </div>
     </ProvedorPresenca>
     </ProvedorMensagens>

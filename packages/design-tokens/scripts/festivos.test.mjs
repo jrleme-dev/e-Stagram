@@ -163,3 +163,65 @@ test("tabela de conferência cobre 2026–2035 com todas as datas", () => {
   const c = casos(2026, 2035);
   assert.equal(c.length, 10 * festivos.datas.length);
 });
+
+// ---------------------------------------------------------------------------
+// Ticket 51e: matriz de 522 pares sólidos (9 temas x 2 modos x 29 pares) e contrato dos efeitos.
+// ---------------------------------------------------------------------------
+import { readFileSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const aqui51e = dirname(fileURLToPath(import.meta.url));
+const FRENTES = ["text.primary", "text.secondary", "action.link", "accent.destaque", "focus.ring", "status.error", "status.success"];
+const FUNDOS = ["bg.canvas", "bg.surface", "bg.raised", "selection"];
+const TEMAS_51E = [["padrao", { light: {}, dark: {} }], ...Object.entries(festivos.paletas)];
+
+let menorRazao = Infinity;
+let pares = 0;
+for (const [id, pal] of TEMAS_51E) {
+  for (const tema of TEMAS) {
+    for (const fg of FRENTES) {
+      for (const bg of FUNDOS) {
+        pares++;
+        test(`51e ${id} ${tema}: ${fg} sobre ${bg} >= 4.5:1`, () => {
+          const r = contraste(COR(pal, tema, fg), COR(pal, tema, bg));
+          menorRazao = Math.min(menorRazao, r);
+          assert.ok(r >= 4.5, `${r.toFixed(3)}:1`);
+        });
+      }
+    }
+    pares++;
+    test(`51e ${id} ${tema}: texto branco sobre o botão primário >= 4.5:1`, () => {
+      const r = contraste(t.color["action.onPrimary"][tema], t.color["action.primary"][tema]);
+      menorRazao = Math.min(menorRazao, r);
+      assert.ok(r >= 4.5, `${r.toFixed(3)}:1`);
+    });
+    // Pares novos com os efeitos ligados: campo (fundo = seleção) e barras (fundo = elevado).
+    for (const [fg, bg, min] of [["text.muted", "selection", 4.5], ["text.primary", "selection", 4.5], ["action.link", "selection", 3], ["focus.ring", "bg.canvas", 3], ["focus.ring", "selection", 3], ["text.secondary", "bg.raised", 4.5]]) {
+      test(`51e ${id} ${tema}: efeito ${fg} sobre ${bg} >= ${min}:1`, () => {
+        assert.ok(contraste(COR(pal, tema, fg), COR(pal, tema, bg)) >= min);
+      });
+    }
+  }
+}
+test("51e: a matriz tem 522 pares sólidos", () => assert.equal(pares, 9 * 2 * 29));
+
+const efeitosCss = readFileSync(join(aqui51e, "..", "dist", "festivos-efeitos.css"), "utf8");
+const bloco = (id) => efeitosCss.split("\n").filter(Boolean).join("\n").match(new RegExp(`:root\\[data-festivo="${id}"\\] \\{([^}]*)\\}`))?.[1] ?? "";
+for (const d of festivos.datas) {
+  test(`51e ${d.id}: enfeite do botão gerado`, () => assert.match(bloco(d.id), /--enfeite-botao: url\("data:image\/svg\+xml,/));
+  const comMotivo = !["trabalhador", "junina"].includes(d.id);
+  test(`51e ${d.id}: motivo do cartão ${comMotivo ? "presente" : "ausente (Q8)"}`, () => {
+    if (comMotivo) { assert.match(bloco(d.id), /--motivo-cartao:/); assert.doesNotMatch(bloco(d.id), /--motivo-ligado: 0/); }
+    else { assert.doesNotMatch(bloco(d.id), /--motivo-cartao:/); assert.match(bloco(d.id), /--motivo-ligado: 0/); }
+  });
+  const comFaixa = ["natal", "criancas", "junina"].includes(d.id);
+  test(`51e ${d.id}: faixa superior ${comFaixa ? "presente" : "ausente"}`, () => assert.equal(/--faixa-superior:/.test(bloco(d.id)), comFaixa));
+}
+test("51e: faixa de 10 px (no máximo 12) e nenhuma cor semântica nos efeitos gerados", () => {
+  for (const m of efeitosCss.matchAll(/--faixa-superior: url\("data:image\/svg\+xml,([^"]*)"\)/g)) {
+    assert.match(decodeURIComponent(m[1]), /height="10"/);
+  }
+  assert.ok(!/var\(--/.test(efeitosCss.replace(/--[a-z-]+:/g, "")), "efeitos gerados não referenciam tokens");
+});
+test("51e: menor contraste da matriz", () => console.log(`menor razão da matriz 51e: ${menorRazao.toFixed(3)}:1`));

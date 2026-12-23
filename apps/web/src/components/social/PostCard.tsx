@@ -22,7 +22,7 @@ export function PostCard({ post, detalhe = false }: { post: PostView; detalhe?: 
   const doSistema = Boolean(post.evento || post.agenda);
   const destaque = !detalhe && (post.evento?.estado === "ativo" || post.agenda !== undefined);
   const conteudo = (
-    <Card className={destaque ? s.postEvento : undefined}>
+    <Card className={destaque ? s.postEvento : undefined} {...(doSistema ? { "data-destaque": "" } : { "data-filete": "" })}>
       <article aria-label={post.evento ? `Evento: ${post.evento.titulo}` : post.agenda ? "Aviso da Agenda" : `Publicação de @${autor.usuario}`} className={s.post}>
         {/* O anúncio de evento é do evento, não de quem o cadastrou: sem avatar, nome nem menu do autor. */}
         {doSistema ? null : <header className={s.postHead}>
