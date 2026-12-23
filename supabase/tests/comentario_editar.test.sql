@@ -36,6 +36,10 @@ begin
     'convite', v_tok, 'usuario', p_usuario, 'nome', initcap(p_usuario), 'termo_uso', '2026-12-15', 'aviso_privacidade', '2026-12-15'));
   return v_id;
 end $$;
+create function teste.mutuos(p_a uuid, p_b uuid) returns void language plpgsql as $$
+begin
+  insert into public.seguidor (seguidor_id, seguido_id) values (p_a, p_b), (p_b, p_a) on conflict do nothing;
+end $$;
 grant execute on all functions in schema teste to anon, authenticated;
 
 do $teste$
@@ -54,6 +58,8 @@ begin
   v_m4 := teste.membro('m4.ed@teste.invalid', 'mm.quatro');
   v_m5 := teste.membro('m5.ed@teste.invalid', 'mm.cinco');
   v_m6 := teste.membro('m6.ed@teste.invalid', 'mm.seis');
+  perform teste.mutuos(v_ana, v_m1); perform teste.mutuos(v_ana, v_m2); perform teste.mutuos(v_ana, v_m3);
+  perform teste.mutuos(v_ana, v_m4); perform teste.mutuos(v_ana, v_m5); perform teste.mutuos(v_ana, v_m6);   -- ticket 61
 
   perform teste.como(v_bob);
   perform public.publicar_post(v_p, 'Post do Bob');

@@ -747,3 +747,16 @@ Checklist verificado:
 8. LGPD: nada novo coletado; a edição sobrescreve o texto (sem histórico guardado).
 9. Auditoria: sem ação administrativa envolvida (n/a).
 Riscos residuais: (baixa) a edição pode trocar o sentido de um comentário já respondido/curtido, dentro dos 30 minutos (o rótulo "editado" é público); (baixa) o aviso de menção já enviado não é retirado se a marcação for removida na edição.
+
+## Menções entre mútuos e @todos do admin, 61 (23/12/2026)
+Checklist verificado:
+1. Controle de acesso: `registrar_mencoes`, `registrar_mencoes_comentario` e `sugerir_mencoes` seguem `security definer` com `search_path` vazio e sem acesso direto de clientes; o poder do admin vem de `private.eh_admin()` (admin ativo com 2FA) e só quando o autor é o próprio `auth.uid()` (chamada de servidor/trigger nunca ganha poder de admin); testado como anônimo, membro comum, admin com e sem 2FA, suspenso e bloqueado.
+3. Entrada: `@todos` e `@todas` viraram nomes reservados (ninguém pode se chamar assim); texto continua só texto.
+5. Abuso: `@todos` limitado a 3 por 24 h por admin (contagem em `log_auditoria`), recusa desfaz o post/comentário inteiro; menções comuns seguem 5 por publicação e 30 por dia.
+8. LGPD: menção a não mútuo é ignorada em silêncio (sem enumeração de quem existe ou segue quem).
+9. Auditoria: cada uso de `@todos` grava `mencao_todos` com o nº de destinatários.
+Achado: `private.consumir_limite` apaga janelas com mais de 1 hora, então limites diários não podem usá-la (por isso `@todos` conta no log de auditoria). Outros limites diários que dependam dela devem ser revistos.
+Riscos residuais: (média-baixa) uma conta de admin comprometida (com 2FA) pode notificar todos até 3 vezes por dia; mitigado pelo limite, pela auditoria e pelo 2FA; (baixa) o aviso de `@todos` usa o mesmo push de menção e respeita a preferência "Menções".
+
+## "Ver agora" dos temas, 62 (23/12/2026)
+Sem alteração de código de produção: o correto já estava no commit do ticket 57, ainda não publicado. Teste de regressão adicionado; checklist n/a (nenhuma entrada, tabela ou segredo novo).

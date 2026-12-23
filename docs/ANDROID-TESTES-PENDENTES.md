@@ -192,3 +192,8 @@ Abra pelo avatar no topo > "Configurações" ou pela aba Perfil > "Configuraçõ
 - [ ] Responder a um comentário que tem respostas ainda fechadas mostra todas as respostas (a nova junto), sem puxar para atualizar.
 - [ ] Texto vazio ou com mais de 500 caracteres no diálogo de edição é recusado.
 - [ ] Só depois de a migration 60 (`comentario_editar`) estar aplicada na produção.
+
+## Ticket 61 (menções entre mútuos e @todos; ainda não instalado em aparelho)
+- [ ] Ao escrever `@` em post ou comentário, as sugestões mostram só quem eu e a pessoa nos seguimos; sendo admin (com 2FA) aparecem todos e a linha "todos".
+- [ ] Marcar alguém que não é mútuo não gera link nem aviso; admin marcando `@todos` avisa todos uma vez; a 4ª vez em 24 h mostra "Você já usou o @todos 3 vezes...".
+- [ ] Só depois de a migration 61 (`mencoes_mutuos_todos`) estar aplicada na produção.

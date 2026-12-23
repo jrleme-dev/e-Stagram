@@ -48,6 +48,11 @@ begin
   perform set_config('request.jwt.claims', '', true);
 end $$;
 
+create function teste.mutuos(p_a uuid, p_b uuid) returns void language plpgsql as $$
+begin
+  insert into public.seguidor (seguidor_id, seguido_id) values (p_a, p_b), (p_b, p_a) on conflict do nothing;
+end $$;
+
 grant execute on all functions in schema teste to anon, authenticated;
 
 create function teste.membro(p_email text, p_usuario text) returns uuid language plpgsql as $$
@@ -79,6 +84,9 @@ begin
   fabi := teste.membro('fabi-m@teste.local', 'fabi.men');
   gui := teste.membro('gui-m@teste.local', 'gui.men');
   hel := teste.membro('hel-m@teste.local', 'hel.men');
+  -- Desde o ticket 61 só se marca quem é mútuo: a Ana segue e é seguida por todos os que ela marca nos testes abaixo.
+  perform teste.mutuos(ana, bia); perform teste.mutuos(ana, cai); perform teste.mutuos(ana, dan); perform teste.mutuos(ana, eva);
+  perform teste.mutuos(ana, fabi); perform teste.mutuos(ana, gui); perform teste.mutuos(ana, hel); perform teste.mutuos(bia, hel);
 
   -- extração pura
   perform teste.ok(private.extrair_mencoes('oi @Bia.Men e @cai.men, veja a@b.com @x @ana.men.') @> array['bia.men','cai.men','ana.men']
@@ -164,15 +172,17 @@ begin
   update public.perfil set status = 'ativo' where id = ana;
 
   -- ===== Sugestões: quem sigo primeiro, teto de 8, entrada maliciosa vira vazio, sem e-mail =====
-  insert into public.seguidor (seguidor_id, seguido_id) values (cai, eva);
+  perform teste.mutuos(cai, eva);
   perform teste.como(cai);
-  perform teste.ok((select usuario from public.sugerir_mencoes('') limit 1) = 'eva.men', 'quem eu sigo vem primeiro');
+  perform teste.ok(teste.contar($$select * from public.sugerir_mencoes('') where usuario in ('ana.men', 'eva.men')$$) = 2, 'sugere os mútuos');
+  perform teste.ok(teste.contar($$select * from public.sugerir_mencoes('') where usuario not in ('ana.men', 'eva.men')$$) = 0, 'não sugere quem não é mútuo');
   perform teste.ok(teste.contar($$select * from public.sugerir_mencoes('')$$) <= 8, 'no máximo 8 sugestões');
   perform teste.ok(teste.contar($$select * from public.sugerir_mencoes('%')$$) = 0, 'curinga % não varre membros');
   perform teste.ok(teste.contar($$select * from public.sugerir_mencoes('a'' or ''1''=''1')$$) = 0, 'injeção vira vazio');
   perform teste.ok(teste.contar($$select * from public.sugerir_mencoes('cai')$$) = 0, 'não sugere a si mesmo');
   perform teste.ok((select count(*) from information_schema.columns where table_name = 'sugerir_mencoes' and column_name like '%mail%') = 0, 'sem e-mail');
   perform teste.voltar();
+
 
   -- ===== Push: texto sem conteúdo do post, respeita a preferência =====
   insert into public.push_assinatura (perfil_id, endpoint, p256dh, auth)

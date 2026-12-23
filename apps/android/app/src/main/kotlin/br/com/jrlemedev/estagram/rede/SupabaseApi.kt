@@ -1246,7 +1246,7 @@ class SupabaseApi(
             "senha_fraca", "senha_invalida", "codigo_invalido", "weak_password", "same_password",
             "limite_acoes", "limite_comentarios", "limite_posts", "limite_denuncias", "janela_expirada", "post_nao_encontrado",
             "comentario_nao_encontrado", "texto_invalido", "comentario_vazio", "post_vazio", "alvo_nao_encontrado", "denuncia_propria",
-            "imagens_invalidas", "mencoes_excesso", "limite_mencoes", "sem_permissao", "seguir_si_mesmo", "perfil_nao_encontrado",
+            "imagens_invalidas", "mencoes_excesso", "limite_mencoes", "limite_todos", "sem_permissao", "seguir_si_mesmo", "perfil_nao_encontrado",
             "limite_instants", "sem_destinatarios", "arquivo_invalido", "instant_indisponivel", "ja_reagiu", "reacao_invalida", "perfil_invalido", "limite_silenciados",
             "figurinha_nao_encontrada", "figurinha_invalida", "figurinha_indisponivel", "limite_figurinhas",
             "limite_tickets", "ticket_invalido", "pedido_invalido",

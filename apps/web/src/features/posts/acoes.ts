@@ -10,6 +10,7 @@ const MENSAGENS: Record<string, string> = {
   texto_invalido: "O texto tem caracteres não permitidos ou passa de 280 caracteres.",
   mencoes_excesso: "Marque no máximo 5 pessoas por publicação.",
   limite_mencoes: "Você atingiu o limite de 30 marcações por dia. Tente de novo mais tarde.",
+  limite_todos: "Você já usou o @todos 3 vezes nas últimas 24 horas. Tente de novo mais tarde.",
 };
 const GENERICO = "Não foi possível concluir. Tente de novo em instantes.";
 

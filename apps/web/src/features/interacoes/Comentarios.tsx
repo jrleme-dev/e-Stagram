@@ -31,7 +31,7 @@ const MENSAGENS = {
   figurinha: "Essa figurinha não está mais disponível. Escolha outra.",
   limiteFigurinha: "Limite de figurinhas por hora atingido. Tente mais tarde.",
   mencoesExcesso: "Marque no máximo 5 pessoas por comentário.",
-  limiteMencoes: "Você atingiu o limite de 30 marcações por dia. Tente de novo mais tarde.",
+  limiteMencoes: "Você atingiu o limite de marcações (30 por dia; @todos, 3 por dia). Tente de novo mais tarde.",
   sumiu: "O comentário que você ia responder não está mais disponível.",
   indisponivel: "Não foi possível enviar agora. Seu texto continua aqui; tente de novo.",
 } as const;
@@ -43,7 +43,7 @@ const MENSAGENS_EDICAO = {
   expirou: "O prazo de 30 minutos para editar já passou.",
   sumiu: "Esse comentário não está mais disponível para edição.",
   mencoesExcesso: "Marque no máximo 5 pessoas por comentário.",
-  limiteMencoes: "Você atingiu o limite de 30 marcações por dia. Tente de novo mais tarde.",
+  limiteMencoes: "Você atingiu o limite de marcações (30 por dia; @todos, 3 por dia). Tente de novo mais tarde.",
   indisponivel: "Não foi possível salvar agora. Seu texto continua aqui; tente de novo.",
 } as const;
 

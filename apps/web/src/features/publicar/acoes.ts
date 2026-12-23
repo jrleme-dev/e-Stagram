@@ -20,6 +20,7 @@ const MENSAGENS: Record<string, string> = {
   imagens_invalidas: "Não foi possível anexar as imagens. Remova e adicione de novo.",
   mencoes_excesso: "Marque no máximo 5 pessoas por publicação.",
   limite_mencoes: "Você atingiu o limite de 30 marcações por dia. Tente de novo mais tarde.",
+  limite_todos: "Você já usou o @todos 3 vezes nas últimas 24 horas. Tente de novo mais tarde.",
   sem_permissao: "Sua conta não pode publicar agora.",
   enquete_invalida: "Confira a enquete: de 2 a 4 opções diferentes, de até 40 caracteres cada.",
 };

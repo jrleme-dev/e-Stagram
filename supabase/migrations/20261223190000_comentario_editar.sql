@@ -15,7 +15,8 @@ declare
 begin
   select coalesce(array_agg(p.id), '{}'::uuid[]) into v_todos
     from public.perfil p
-   where p.usuario = any (private.extrair_mencoes(p_texto)) and p.status = 'ativo' and p.id <> p_autor;
+   where p.usuario = any (private.extrair_mencoes(p_texto)) and p.status = 'ativo' and p.id <> p_autor
+     and not private.bloqueados(p_autor, p.id);
   if cardinality(v_todos) = 0 then return; end if;
   if cardinality(v_todos) > 5 then raise exception 'mencoes_excesso'; end if;
   -- Só as marcações ainda não registradas neste comentário (na criação, todas).

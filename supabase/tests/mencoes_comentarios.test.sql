@@ -48,6 +48,10 @@ begin
   perform set_config('request.jwt.claims', '', true);
 end $$;
 
+create function teste.mutuos(p_a uuid, p_b uuid) returns void language plpgsql as $$
+begin
+  insert into public.seguidor (seguidor_id, seguido_id) values (p_a, p_b), (p_b, p_a) on conflict do nothing;
+end $$;
 grant execute on all functions in schema teste to anon, authenticated;
 
 -- Cria um membro por convite direto no banco (não depende do admin real).
@@ -77,6 +81,7 @@ begin
   v_cris := teste.membro('cris.m@teste.invalid', 'cris.men');
   v_eve := teste.membro('eve.m@teste.invalid', 'eve.men');
   v_sus := teste.membro('sus.m@teste.invalid', 'sus.men');
+  perform teste.mutuos(v_bob, v_cris); perform teste.mutuos(v_bob, v_sus);   -- só se marca quem é mútuo (ticket 61)
   update public.perfil set status = 'suspenso' where id = v_sus;
 
   perform teste.como(v_ana);

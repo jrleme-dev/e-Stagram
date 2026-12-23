@@ -58,7 +58,7 @@ Mensagens diretas, repost, hashtags, busca de posts, vídeo, GIF, áudio, perfil
 Foto tirada na hora, enviada aos seguidores mútuos, vista uma vez por destinatário, expira em 24 h, reação só com emoji, desfazer em 10 s. Depois da fatia 6. Desenho, riscos e limites (captura de tela não é bloqueável na web) em `.scratch/e-stagram/issues/07-instants.md`.
 
 ## Fatia 12 — Menções (aprovada em 2026-12-16)
-`@usuario` no texto do post marca qualquer membro ativo (quem eu sigo aparece primeiro nas sugestões). Máximo de 5 pessoas por post e 30 marcações por dia por autor. A pessoa marcada recebe aviso no sino e push (preferência "Menções"); o `@` vira link para o perfil. Análise de riscos em `.scratch/e-stagram/issues/12-mencoes.md`.
+`@usuario` no texto do post marca apenas quem se segue mutuamente com o autor (ticket 61; não mútuo é ignorado em silêncio e não aparece nas sugestões). O administrador com 2FA marca qualquer membro ativo sem seguir e é o único que pode usar `@todos` (avisa todos os ativos; 3 vezes por 24 h; auditado). Máximo de 5 pessoas por post e 30 marcações por dia por autor. A pessoa marcada recebe aviso no sino e push (preferência "Menções"); o `@` vira link para o perfil. Análise de riscos em `.scratch/e-stagram/issues/12-mencoes.md`.
 
 ## Ticket 47 — Aviso de pedido de senha, Administração no app, imagens inteiras
 - Quem esqueceu a senha pode tocar em "Avisar o administrador" (web e app); a resposta é sempre a mesma. Cada admin ativo recebe um aviso (sino e push) que abre Administração, Membros, onde há a fila "Pedidos de troca de senha"; liberar o código encerra o pedido. Limites: 1 pedido aberto por pessoa, 10/h por origem, 40/h no total.

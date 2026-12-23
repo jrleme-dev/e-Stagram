@@ -52,7 +52,7 @@ export async function enviarComentario(id: unknown, postId: unknown, texto: unkn
   if (m.includes("limite_comentarios")) return { ok: false, motivo: "limite" };
   if (m.includes("limite_figurinhas")) return { ok: false, motivo: "limiteFigurinha" };
   if (m.includes("mencoes_excesso")) return { ok: false, motivo: "mencoesExcesso" };
-  if (m.includes("limite_mencoes")) return { ok: false, motivo: "limiteMencoes" };
+  if (m.includes("limite_mencoes") || m.includes("limite_todos")) return { ok: false, motivo: "limiteMencoes" };
   if (m.includes("figurinha_nao_encontrada")) return { ok: false, motivo: "figurinha" };
   if (m.includes("comentario_nao_encontrado")) return { ok: false, motivo: "sumiu" };
   return { ok: false, motivo: "indisponivel" };
@@ -75,7 +75,7 @@ export async function editarComentario(id: unknown, texto: unknown): Promise<Res
     if (m.includes("janela_expirada")) return { ok: false, motivo: "expirou" };
     if (m.includes("comentario_nao_encontrado")) return { ok: false, motivo: "sumiu" };
     if (m.includes("mencoes_excesso")) return { ok: false, motivo: "mencoesExcesso" };
-    if (m.includes("limite_mencoes")) return { ok: false, motivo: "limiteMencoes" };
+    if (m.includes("limite_mencoes") || m.includes("limite_todos")) return { ok: false, motivo: "limiteMencoes" };
     return { ok: false, motivo: "indisponivel" };
   }
   // O texto gravado (já normalizado pelo banco) e quem ficou marcado: o cliente desenha o resultado sem recarregar.
