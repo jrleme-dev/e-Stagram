@@ -110,6 +110,11 @@ fun SecaoTemas() {
         msg?.let { (ok, t) -> Text(t, color = if (ok) c.textPrimary else c.statusError) }
 
         Text("Datas padrão", style = MaterialTheme.typography.titleSmall, color = c.textPrimary)
+        Text(
+            "Cada data só aparece no período indicado; “Religar” apenas devolve a data ao calendário, não a coloca no ar fora do período. " +
+                "Para usar um tema hoje, toque em “Aplicar hoje”.",
+            color = c.textSecondary, style = MaterialTheme.typography.bodySmall,
+        )
         val ex = excecoes ?: Excecoes.NENHUMA
         EstagramFestivos.datas.map { d ->
             // A janela que ainda não passou: a do ano corrente, ou a do seguinte se já terminou.
@@ -125,8 +130,12 @@ fun SecaoTemas() {
             ) {
                 Text("${d.emoji} ${d.nome}", fontWeight = FontWeight.SemiBold, color = c.textPrimary)
                 Text("${janela.first.format(BR)} a ${janela.second.format(BR)}${if (desligada) " · desligada" else ""}", style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
-                Row(horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp)) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp)) {
                     BotaoPrevia(d.id)
+                    OutlinedButton(
+                        enabled = !ocupado, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp),
+                        onClick = { executar("${d.nome} aplicado hoje para todos. Termina ao fim do dia.") { fonte.criarFestaExtra("${d.nome} (hoje)", null, d.id, hoje, hoje) } },
+                    ) { Text("Aplicar hoje") }
                     OutlinedButton(
                         enabled = !ocupado, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp),
                         onClick = { executar(if (desligada) "Data religada." else "Data desligada neste ano.") { fonte.desligarFesta(d.id, ano, !desligada) } },

@@ -4,7 +4,7 @@ import { DATAS_FESTIVAS } from "@e-stagram/design-tokens/festivos.generated";
 import { buscarExcecoesFestivas } from "@/features/festivos/acoes";
 import { GerirTemas } from "@/features/festivos/GerirTemas";
 import s from "@/features/acesso/acesso.module.css";
-import { chaveDesligada, hojeBrasilia, janela } from "@/lib/festivos";
+import { chaveDesligada, festivoDoDia, hojeBrasilia, janela } from "@/lib/festivos";
 import { exigirMembro } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 
@@ -34,7 +34,7 @@ export default async function AdminTemas() {
         (só com as paletas aprovadas). A mudança chega à web em até 5 minutos e ao app ao abri-lo. Toda ação vai para a auditoria.
       </p>
       {error ? <Banner tom="warning">Não foi possível ler as exceções agora (a função pode não estar publicada ainda). Mostrando só o calendário padrão.</Banner> : null}
-      <GerirTemas hoje={hoje} padrao={padrao} extras={ex.extras.filter((e) => e.fim >= hoje)} paletas={paletas} />
+      <GerirTemas hoje={hoje} noAr={festivoDoDia(hoje, ex)?.nome ?? null} padrao={padrao} extras={ex.extras.filter((e) => e.fim >= hoje)} paletas={paletas} />
     </main>
   );
 }

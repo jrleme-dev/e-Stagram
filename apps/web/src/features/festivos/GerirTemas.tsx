@@ -23,7 +23,7 @@ function usePrevia() {
   return [ativa, setAtiva] as const;
 }
 
-export function GerirTemas({ hoje, padrao, extras, paletas }: { hoje: string; padrao: LinhaPadrao[]; extras: FestivoExtra[]; paletas: Paleta[] }) {
+export function GerirTemas({ hoje, noAr, padrao, extras, paletas }: { hoje: string; noAr: string | null; padrao: LinhaPadrao[]; extras: FestivoExtra[]; paletas: Paleta[] }) {
   const router = useRouter();
   const [ocupado, setOcupado] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; texto: string } | null>(null);
@@ -49,13 +49,18 @@ export function GerirTemas({ hoje, padrao, extras, paletas }: { hoje: string; pa
     <div className={s.pagina}>
       <section className={s.painel} aria-labelledby="t-padrao">
         <h2 id="t-padrao">Datas padrão</h2>
-        <p className={s.vazio}>O calendário vem do código. Desligar vale só para o período indicado (este ano) e some o tema e a saudação para todos.</p>
+        <p className={s.vazio} role="status"><strong>No ar agora para todos: {noAr ?? "nenhum tema (visual padrão)"}.</strong></p>
+        <p className={s.vazio}>Cada data só aparece no período indicado; “Religar” apenas devolve a data ao calendário, não a coloca no ar fora do período. Para usar um tema hoje, clique em “Aplicar hoje”. Desligar vale só para o período indicado (este ano) e some o tema e a saudação para todos.</p>
         <ul className={s.lista}>
           {padrao.map((p) => (
             <li key={p.id} className={s.pessoa}>
               <span><strong>{p.emoji} {p.nome}</strong><small>{fmt(p.inicio)} a {fmt(p.fim)}{p.desligada ? " · desligada" : ""}</small></span>
               <span className={s.permissoes}>
                 {botaoPrevia(p.id)}
+                <Button type="button" variant="secondary" disabled={ocupado}
+                  onClick={() => void executar(() => criarDataExtra({ nome: `${p.nome} (hoje)`, saudacao: "", paleta: p.id, inicio: hoje, fim: hoje }), `${p.nome} aplicado hoje para todos. Termina ao fim do dia.`)}>
+                  Aplicar hoje
+                </Button>
                 <Button type="button" variant="secondary" disabled={ocupado}
                   onClick={() => void executar(() => desligarDataPadrao(p.id, p.ano, !p.desligada), p.desligada ? "Data religada." : "Data desligada neste ano.")}>
                   {p.desligada ? "Religar" : "Desligar"}

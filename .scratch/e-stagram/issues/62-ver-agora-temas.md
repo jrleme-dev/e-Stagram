@@ -10,3 +10,7 @@ Pedido do dono: o botão "Ver agora" (Administração > Temas) não aplicava o t
 ## Entrega
 - Teste de regressão `apps/web/src/features/festivos/admin-previa.test.ts` (layout da Administração mantém `ProvedorFestivo` e `ScriptFestivo`; a prévia vale com o tema desligado no aparelho).
 - Sem mudança de código de produção neste ticket; aguarda o deploy.
+
+## Segundo relato (23/12, 15:54), depois do deploy
+O dono desligou o Natal e "religou" Ano Novo e Páscoa; as cores não mudaram. Conferido na auditoria: Natal desligado às 15:51 e Ano Novo religado às 15:52. Não é defeito: Ano Novo só vale de 28/12 a 01/01 e Páscoa na Semana Santa de 2027; "Religar" apenas tira a data da lista de desligadas, não a põe no ar fora do período. Com o Natal desligado, hoje fica sem tema (visual padrão), como projetado.
+O texto da tela não deixava isso claro. Ajustes (sem migration): linha "No ar agora para todos: …", explicação de "Religar" e botão **Aplicar hoje** em cada data padrão (web e Android), que cria uma data extra só para hoje com a paleta escolhida (a extra vence a padrão; sem saudação, só cores; some sozinha amanhã; entra na auditoria como as demais extras).
