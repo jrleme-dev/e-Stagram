@@ -792,6 +792,6 @@ Escopo: corpo de `private.agenda_aviso` e `private.agenda_criar_aviso` (continua
 Resíduo (baixo): publicar edição velha cria um post com `created_at` de agora, que sobe ao topo do Geral naquele dia; é o comportamento pedido.
 
 ## Eventos: busca e calendário, ticket 67 (28/12/2026)
-Escopo: só web (cliente filtra dados já autorizados); sem banco, sem endpoint, sem dependência nova.
+Escopo: web e Android (o cliente filtra dados já autorizados); sem banco, sem endpoint, sem dependência nova. No Android, busca (60 caracteres) e dia ficam só em memória da tela e vão para o estado salvo da própria tela (não para disco), e o lembrete direto da linha usa o mesmo `lembrarEvento` de antes (o banco confere de novo).
 1. Acesso: nenhuma tabela/função tocada; a lista continua vindo de `evento_listar` (RLS/funções do ticket 50/55). 2. Sessão: sem mudança. 3. Entrada/saída: busca limitada a 60 caracteres, usada só para comparar texto em memória (sem regex montada da entrada, sem SQL); tudo renderizado pelo React (sem `dangerouslySetInnerHTML`); o filtro não vai para URL nem storage. 4. Mídia: capas continuam por URL assinada curta gerada no servidor. 5. Abuso: sem chamada nova ao banco por tecla digitada. 6. Config: CSP e cabeçalhos inalterados; a rota `/eventos-previa` entra na lista de prévias do proxy, que só vale em dev ou `PREVIEW_UI=1`. 7. `npm audit` sem achados. 8. LGPD: sem dado novo. 9. Auditoria: n/a.
 Sem riscos residuais novos.

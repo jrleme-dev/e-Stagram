@@ -72,6 +72,24 @@ import br.com.jrlemedev.estagram.rede.LembreteEvento
 import br.com.jrlemedev.estagram.rede.RespostaLembrete
 import br.com.jrlemedev.estagram.rede.ResumoEventoApp
 import br.com.jrlemedev.estagram.sessao.Mensagens
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import br.com.jrlemedev.estagram.eventos.DiaDoMes
+import br.com.jrlemedev.estagram.eventos.FiltroEventos
+import java.time.LocalDate
+import java.time.YearMonth
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -308,12 +326,12 @@ fun TelaEventos(idInicial: String?, ehAdmin: Boolean, aoVoltar: () -> Unit, aoVe
             aoEditar = { editandoId = detalheId; formAberto = true },
             aoRemovido = { detalheId = null; mudou() },
         )
-        else -> ListaEventos(versao = versao, aoVoltar = aoVoltar, aoAbrir = { detalheId = it }, aoNovo = { editandoId = null; formAberto = true })
+        else -> ListaEventos(versao = versao, aoVoltar = aoVoltar, aoAbrir = { detalheId = it }, aoNovo = { editandoId = null; formAberto = true }, aoLembrete = aoMudou)
     }
 }
 
 @Composable
-private fun ListaEventos(versao: Int, aoVoltar: () -> Unit, aoAbrir: (String) -> Unit, aoNovo: () -> Unit) {
+private fun ListaEventos(versao: Int, aoVoltar: () -> Unit, aoAbrir: (String) -> Unit, aoNovo: () -> Unit, aoLembrete: () -> Unit) {
     val fonte = LocalEventos.current ?: run { aoVoltar(); return }
     val c = LocalCores.current
     var aba by rememberSaveable { mutableIntStateOf(0) }
@@ -321,6 +339,12 @@ private fun ListaEventos(versao: Int, aoVoltar: () -> Unit, aoAbrir: (String) ->
     var erro by remember { mutableStateOf<String?>(null) }
     var organizador by remember { mutableStateOf(false) }
     var tentativa by remember { mutableIntStateOf(0) }
+    // Busca e dia: só em memória da tela (nada vai ao servidor nem fica guardado); voltam a vazio ao trocar de aba.
+    var busca by rememberSaveable { mutableStateOf("") }
+    var diaTexto by rememberSaveable { mutableStateOf<String?>(null) }
+    var mesTexto by rememberSaveable { mutableStateOf<String?>(null) }
+    var calendarioAberto by rememberSaveable { mutableStateOf(false) }
+    var lembrando by remember { mutableStateOf<ResumoEventoApp?>(null) }
     LaunchedEffect(Unit) { organizador = try { fonte.souOrganizador() } catch (e: CancellationException) { throw e } catch (_: Exception) { false } }
     LaunchedEffect(aba, versao, tentativa) {
         itens = null; erro = null
@@ -328,6 +352,9 @@ private fun ListaEventos(versao: Int, aoVoltar: () -> Unit, aoAbrir: (String) ->
         catch (e: CancellationException) { throw e } catch (e: Exception) { erro = mensagemDeEvento(e) }
     }
     val agora = remember(itens) { Instant.now() }
+    val dia = diaTexto?.let { try { LocalDate.parse(it) } catch (_: Exception) { null } }
+    fun limparFiltros() { busca = ""; diaTexto = null }
+
     Column(Modifier.fillMaxSize().background(c.bgCanvas).padding(EstagramSpacing.s4.dp), verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s3.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = aoVoltar, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp)) { Text("Voltar") }
@@ -335,22 +362,141 @@ private fun ListaEventos(versao: Int, aoVoltar: () -> Unit, aoAbrir: (String) ->
             if (organizador) Button(onClick = aoNovo, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp)) { Text("Novo evento") }
         }
         Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp)) {
-            AbaEventos.entries.forEachIndexed { i, a -> FilterChip(selected = aba == i, onClick = { aba = i }, label = { Text(a.rotulo) }) }
+            AbaEventos.entries.forEachIndexed { i, a ->
+                FilterChip(selected = aba == i, onClick = { if (aba != i) { aba = i; limparFiltros() } }, label = { Text(a.rotulo) })
+            }
         }
         val lista = itens
+        if (lista != null && lista.isNotEmpty()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = busca, onValueChange = { busca = it.take(FiltroEventos.BUSCA_MAX) }, singleLine = true,
+                    placeholder = { Text("Buscar evento ou local") },
+                    leadingIcon = { Icon(Icones.Busca, null, modifier = Modifier.size(20.dp)) },
+                    trailingIcon = if (busca.isNotEmpty()) {
+                        { Box(Modifier.size(EstagramBrand.targetDp.dp).clickable(role = Role.Button, onClickLabel = "Limpar a busca") { busca = "" }, contentAlignment = Alignment.Center) { Icon(Icones.Fechar, null, modifier = Modifier.size(18.dp)) } }
+                    } else null,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    colors = coresCampo(), modifier = Modifier.weight(1f).semantics { contentDescription = "Buscar evento ou local" },
+                )
+                Box(
+                    Modifier.size(EstagramBrand.targetDp.dp).border(1.dp, c.borderControl, RoundedCornerShape(EstagramRadius.md.dp)).clip(RoundedCornerShape(EstagramRadius.md.dp))
+                        .clickable(role = Role.Button, onClickLabel = "Abrir o calendário") { calendarioAberto = true }
+                        .semantics { contentDescription = "Filtrar por dia" },
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icones.Calendario, null, tint = c.textPrimary, modifier = Modifier.size(22.dp)) }
+            }
+            if (dia != null) {
+                AssistChip(
+                    onClick = { diaTexto = null },
+                    label = { Text("${FiltroEventos.diaCurto(dia)} · Limpar filtro") },
+                    trailingIcon = { Icon(Icones.Fechar, null, modifier = Modifier.size(16.dp)) },
+                    modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp).semantics { onClick(label = "Limpar o filtro de dia") { diaTexto = null; true } },
+                )
+            }
+        }
         when {
             erro != null -> Column(verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp)) {
                 Text(erro!!, color = c.statusError)
                 OutlinedButton(onClick = { tentativa++ }, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp)) { Text("Tentar de novo") }
             }
-            lista == null -> CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+            lista == null -> CircularProgressIndicator(Modifier.size(24.dp).semantics { contentDescription = "Carregando eventos" }, strokeWidth = 2.dp)
             lista.isEmpty() -> Text(if (aba == 0) "Nenhum evento por vir." else "Nenhum evento passado nos últimos 30 dias.", color = c.textSecondary)
-            else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp)) {
-                LogicaEventos.agruparPorMes(lista) { it.inicio }.forEach { (mes, linhas) ->
-                    item(key = "mes-$mes") {
-                        Text(mes, style = MaterialTheme.typography.titleSmall, color = c.textSecondary, modifier = Modifier.padding(top = EstagramSpacing.s2.dp).semantics { heading() })
+            else -> {
+                val visiveis = remember(lista, busca, diaTexto) { FiltroEventos.filtrar(lista, busca, dia) }
+                val filtrando = busca.isNotBlank() || dia != null
+                val destaque = remember(visiveis, agora, aba) { FiltroEventos.destaque(visiveis, agora, aba == 0) }
+                val demais = if (destaque != null) visiveis.filter { it.id != destaque.id } else visiveis
+                if (filtrando) {
+                    Text(
+                        if (visiveis.size == 1) "1 evento encontrado." else "${visiveis.size} eventos encontrados.",
+                        style = MaterialTheme.typography.bodySmall, color = c.textSecondary,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
+                if (visiveis.isEmpty()) {
+                    Column(Modifier.fillMaxWidth().padding(top = EstagramSpacing.s4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp)) {
+                        Text("Nenhum evento encontrado", style = MaterialTheme.typography.titleMedium, color = c.textPrimary, modifier = Modifier.semantics { heading() })
+                        Text("Consulte outro dia ou altere a busca.", color = c.textSecondary)
+                        OutlinedButton(onClick = ::limparFiltros, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp)) { Text("Limpar busca e filtro") }
                     }
-                    items(linhas, key = { it.id }) { r -> LinhaEvento(r, agora) { aoAbrir(r.id) } }
+                } else LazyColumn(verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp)) {
+                    if (destaque != null) item(key = "destaque") { DestaqueEvento(destaque, agora) { aoAbrir(destaque.id) } }
+                    LogicaEventos.agruparPorMes(demais) { it.inicio }.forEach { (mes, linhas) ->
+                        item(key = "mes-$mes") {
+                            Text(mes, style = MaterialTheme.typography.titleSmall, color = c.textSecondary, modifier = Modifier.padding(top = EstagramSpacing.s2.dp).semantics { heading() })
+                        }
+                        items(linhas, key = { it.id }) { r -> LinhaEvento(r, agora, aoAbrir = { aoAbrir(r.id) }, aoLembrar = { lembrando = r }) }
+                    }
+                }
+            }
+        }
+    }
+
+    if (calendarioAberto && itens != null) {
+        val lista = itens!!
+        val hoje = remember { LocalDate.now(LogicaEventos.FUSO) }
+        val mes = mesTexto?.let { try { YearMonth.parse(it) } catch (_: Exception) { null } } ?: FiltroEventos.mesInicial(lista, hoje)
+        CalendarioEventos(
+            mes = mes, hoje = hoje, diasComEvento = remember(lista) { FiltroEventos.diasComEvento(lista) }, selecionado = dia,
+            aoMudarMes = { n -> mesTexto = mes.plusMonths(n.toLong()).toString() },
+            aoEscolher = { d -> diaTexto = if (dia == d) null else d.toString(); calendarioAberto = false },
+            aoFechar = { calendarioAberto = false },
+        )
+    }
+    lembrando?.let { r ->
+        DialogoLembrete(
+            eventoId = r.id, diaInteiro = r.diaInteiro, instanteVespera = r.instanteVespera, instanteNoDia = r.instanteNoDia, atual = r.lembrete,
+            aoFechar = { lembrando = null },
+            aoSalvo = { resp ->
+                itens = itens?.map { if (it.id == r.id) it.copy(vespera = resp.vespera, noDia = resp.noDia) else it }
+                aoLembrete()
+            },
+        )
+    }
+}
+
+/** Calendário do mês numa folha: só os dias com evento da aba são botões; tocar filtra a lista pelo dia de início. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CalendarioEventos(
+    mes: YearMonth, hoje: LocalDate, diasComEvento: Set<LocalDate>, selecionado: LocalDate?,
+    aoMudarMes: (Int) -> Unit, aoEscolher: (LocalDate) -> Unit, aoFechar: () -> Unit,
+) {
+    val c = LocalCores.current
+    val grade = FiltroEventos.gradeDoMes(mes)
+    val celulas: List<DiaDoMes?> = List(grade.vazios) { null } + grade.dias
+    ModalBottomSheet(onDismissRequest = aoFechar) {
+        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = EstagramSpacing.s4.dp).padding(bottom = EstagramSpacing.s4.dp), verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Filtrar por dia", style = MaterialTheme.typography.titleMedium, color = c.textPrimary, modifier = Modifier.weight(1f).semantics { heading() })
+                TextButton(onClick = aoFechar, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp)) { Text("Fechar") }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    FiltroEventos.rotuloMes(mes), style = MaterialTheme.typography.titleSmall, color = c.textPrimary,
+                    modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+                )
+                Box(Modifier.size(EstagramBrand.targetDp.dp).clickable(role = Role.Button, onClickLabel = "Mês anterior") { aoMudarMes(-1) }, contentAlignment = Alignment.Center) {
+                    Icon(Icones.Voltar, null, tint = c.textSecondary, modifier = Modifier.size(22.dp))
+                }
+                Box(Modifier.size(EstagramBrand.targetDp.dp).clickable(role = Role.Button, onClickLabel = "Próximo mês") { aoMudarMes(1) }, contentAlignment = Alignment.Center) {
+                    Icon(Icones.Seta, null, tint = c.textSecondary, modifier = Modifier.size(22.dp))
+                }
+            }
+            Row(Modifier.fillMaxWidth().clearAndSetSemantics { }) {
+                listOf("D", "S", "T", "Q", "Q", "S", "S").forEach { l ->
+                    Text(l, Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium, color = c.textMuted)
+                }
+            }
+            celulas.chunked(7).forEach { semana ->
+                Row(Modifier.fillMaxWidth()) {
+                    (0 until 7).forEach { i ->
+                        val cel = semana.getOrNull(i)
+                        Box(Modifier.weight(1f).heightIn(min = EstagramBrand.targetDp.dp), contentAlignment = Alignment.Center) {
+                            if (cel != null) CelulaDia(cel, cel.data in diasComEvento, cel.data == hoje, cel.data == selecionado, aoEscolher)
+                        }
+                    }
                 }
             }
         }
@@ -358,7 +504,71 @@ private fun ListaEventos(versao: Int, aoVoltar: () -> Unit, aoAbrir: (String) ->
 }
 
 @Composable
-private fun LinhaEvento(r: ResumoEventoApp, agora: Instant, aoAbrir: () -> Unit) {
+private fun CelulaDia(d: DiaDoMes, temEvento: Boolean, ehHoje: Boolean, selecionado: Boolean, aoEscolher: (LocalDate) -> Unit) {
+    val c = LocalCores.current
+    val forma = RoundedCornerShape(EstagramRadius.md.dp)
+    val semana = d.data.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.forLanguageTag("pt-BR"))
+    var m = Modifier.size(EstagramBrand.targetDp.dp)
+    if (ehHoje) m = m.border(1.dp, c.actionLink, forma)
+    if (!temEvento) {
+        Box(m.semantics { if (ehHoje) contentDescription = "Hoje, $semana, ${FiltroEventos.diaCurto(d.data)}, sem eventos" }, contentAlignment = Alignment.Center) {
+            Text(d.numero.toString(), color = c.textSecondary, style = MaterialTheme.typography.bodyMedium)
+        }
+        return
+    }
+    val fundo = if (selecionado) c.actionPrimary else c.selection
+    val texto = if (selecionado) c.actionOnPrimary else c.actionLink
+    Box(
+        m.clip(forma).background(fundo, forma)
+            .clickable(role = Role.Button, onClickLabel = if (selecionado) "Limpar o filtro" else "Filtrar a lista por este dia") { aoEscolher(d.data) }
+            .semantics { contentDescription = "Eventos de $semana, ${FiltroEventos.diaCurto(d.data)}"; selected = selecionado },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(d.numero.toString(), color = texto, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+        Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp).size(4.dp).background(texto, CircleShape))
+    }
+}
+
+/** Evento em destaque da lista (aba Próximos): o que está acontecendo ou o primeiro que vem, com a capa quando houver. */
+@Composable
+private fun DestaqueEvento(r: ResumoEventoApp, agora: Instant, aoAbrir: () -> Unit) {
+    val c = LocalCores.current
+    val forma = RoundedCornerShape(EstagramRadius.lg.dp)
+    val situacao = LogicaEventos.situacao(r.estado, r.inicio, r.terminaEm, agora)
+    val rotulo = if (situacao == SituacaoEvento.ANDAMENTO) "Acontecendo agora" else "Próximo evento"
+    val imagens = LocalImagens.current
+    val capa by produceState<ImageBitmap?>(null, r.capaPath, imagens) {
+        val caminho = r.capaPath
+        value = if (caminho != null && imagens != null) imagens.carregar(listOf(caminho), larguraMaxPx = 1080).firstOrNull() else null
+    }
+    Column(
+        Modifier.fillMaxWidth().background(c.bgSurface, forma).border(1.dp, c.borderSubtle, forma).clip(forma)
+            .clickable(role = Role.Button, onClickLabel = "Abrir o evento", onClick = aoAbrir),
+    ) {
+        capa?.let {
+            Box {
+                Image(it, null, Modifier.fillMaxWidth().heightIn(max = 180.dp), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+                // Selo com fundo opaco (cor sólida do tema) para ler bem sobre qualquer imagem.
+                Text(
+                    rotulo, color = if (situacao == SituacaoEvento.ANDAMENTO) c.statusSuccess else c.textPrimary, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(EstagramSpacing.s3.dp).align(Alignment.TopStart).background(c.bgSurface, RoundedCornerShape(EstagramRadius.md.dp)).padding(horizontal = 10.dp, vertical = 6.dp),
+                )
+            }
+        }
+        Row(Modifier.padding(EstagramSpacing.s3.dp), horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s3.dp)) {
+            BlocoData(r.inicio)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                if (capa == null) Text(rotulo, color = if (situacao == SituacaoEvento.ANDAMENTO) c.statusSuccess else c.actionLink, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                Text(r.titulo, style = MaterialTheme.typography.titleMedium, color = c.textPrimary, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text(LogicaEventos.rotuloQuando(r.inicio, r.fim, r.diaInteiro), style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
+                Text(r.local, style = MaterialTheme.typography.bodySmall, color = c.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+@Composable
+private fun LinhaEvento(r: ResumoEventoApp, agora: Instant, aoAbrir: () -> Unit, aoLembrar: () -> Unit) {
     val c = LocalCores.current
     val forma = RoundedCornerShape(EstagramRadius.lg.dp)
     val situacao = LogicaEventos.situacao(r.estado, r.inicio, r.terminaEm, agora)
@@ -375,6 +585,15 @@ private fun LinhaEvento(r: ResumoEventoApp, agora: Instant, aoAbrir: () -> Unit)
             Text(LogicaEventos.rotuloQuando(r.inicio, r.fim, r.diaInteiro, comSemana = false), style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
             Text(r.local, style = MaterialTheme.typography.bodySmall, color = c.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        if (r.lembrete.ativo) Icon(Icones.Sino, "Lembrete ativo", tint = c.actionLink, modifier = Modifier.size(20.dp))
+        // Lembrar-me direto da lista (só enquanto o evento não terminou nem foi cancelado); o banco confere de novo.
+        if (situacao == SituacaoEvento.PROXIMO || situacao == SituacaoEvento.ANDAMENTO) {
+            val ativo = r.lembrete.ativo
+            Box(
+                Modifier.size(EstagramBrand.targetDp.dp).clip(CircleShape)
+                    .clickable(role = Role.Button, onClickLabel = if (ativo) "Mudar o lembrete" else "Lembrar-me deste evento", onClick = aoLembrar)
+                    .semantics { contentDescription = if (ativo) "Lembrete ativo" else "Lembrar-me" },
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icones.Sino, null, tint = if (ativo) c.actionLink else c.textSecondary, modifier = Modifier.size(22.dp)) }
+        } else if (r.lembrete.ativo) Icon(Icones.Sino, "Lembrete ativo", tint = c.actionLink, modifier = Modifier.size(20.dp))
     }
 }

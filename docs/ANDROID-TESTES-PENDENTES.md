@@ -202,3 +202,11 @@ Abra pelo avatar no topo > "Configurações" ou pela aba Perfil > "Configuraçõ
 - [ ] Com mensagem não lida o ícone de Conversas no topo balança de tempos em tempos e mostra o número; sem não lidas fica parado e sem selo.
 - [ ] Com "Remover animações" ligado (Preferências) ou animações do sistema desligadas, o ícone não balança.
 - [ ] O selo de Notificações (barra inferior) não muda ao receber mensagem.
+
+## Ticket 67 (Eventos: busca, calendário e lista compacta; ainda não instalado em aparelho)
+- [ ] Em Eventos, o campo "Buscar evento ou local" filtra por título ou local sem diferenciar acento nem maiúscula; o "x" limpa a busca; aparece "N eventos encontrados" (TalkBack anuncia).
+- [ ] O botão do calendário abre a folha "Filtrar por dia": só os dias com evento da aba são tocáveis; tocar filtra a lista, aparece o chip "dd/mm · Limpar filtro" e a folha fecha; tocar de novo no mesmo dia (ou no chip) limpa. Setas mudam só o mês do calendário.
+- [ ] Na aba Próximos, o primeiro evento (ou o que está acontecendo) vira cartão de destaque, com a capa e o selo sobre ela quando houver; some na aba Passados.
+- [ ] Busca sem resultado mostra "Nenhum evento encontrado" e "Limpar busca e filtro"; trocar de aba limpa busca e dia.
+- [ ] O sino em cada linha abre "Lembrar-me deste evento"; salvar atualiza o ícone da linha sem recarregar; evento encerrado ou cancelado não mostra o sino de ação.
+- [ ] Com letra grande e em tema escuro, nada se sobrepõe; alvos de toque com pelo menos 48 dp.

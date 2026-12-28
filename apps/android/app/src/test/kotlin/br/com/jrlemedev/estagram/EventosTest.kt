@@ -374,4 +374,58 @@ class EventosTest {
         api().criarEvento(dadosOk, null)
         assertEquals("", corpo().getValue("p_endereco").jsonPrimitive.content)
     }
+
+    // --- Busca e calendário (ticket 67) ---
+
+    private fun resumo(id: String, titulo: String, local: String, inicio: String, estado: String = "ativo", fim: String? = null) =
+        br.com.jrlemedev.estagram.rede.ResumoEventoApp(id = id, titulo = titulo, inicio = inicio, fim = fim, terminaEm = fim ?: inicio, local = local, estado = estado)
+
+    @Test fun `busca ignora acento e maiuscula e olha titulo e local`() {
+        val l = listOf(
+            resumo("1", "Café com a diretoria", "Copa", "2027-01-06T12:00:00Z"),
+            resumo("2", "Treinamento", "Auditório principal", "2027-01-07T12:00:00Z"),
+        )
+        assertEquals(listOf("1"), br.com.jrlemedev.estagram.eventos.FiltroEventos.filtrar(l, "CAFE", null).map { it.id })
+        assertEquals(listOf("2"), br.com.jrlemedev.estagram.eventos.FiltroEventos.filtrar(l, " auditorio ", null).map { it.id })
+        assertEquals(2, br.com.jrlemedev.estagram.eventos.FiltroEventos.filtrar(l, "   ", null).size)
+        assertTrue(br.com.jrlemedev.estagram.eventos.FiltroEventos.filtrar(l, "xyz", null).isEmpty())
+    }
+
+    @Test fun `filtro por dia usa Brasilia e combina com a busca`() {
+        val l = listOf(
+            resumo("1", "Reunião", "Sala 1", "2027-01-06T12:00:00Z"),
+            resumo("2", "Reunião tarde", "Sala 2", "2027-01-07T02:30:00Z"), // 23:30 do dia 6 em Brasília
+            resumo("3", "Outro", "Sala 3", "2027-01-07T15:00:00Z"),
+        )
+        val dia6 = java.time.LocalDate.of(2027, 1, 6)
+        assertEquals(listOf("1", "2"), br.com.jrlemedev.estagram.eventos.FiltroEventos.filtrar(l, "", dia6).map { it.id })
+        assertEquals(listOf("2"), br.com.jrlemedev.estagram.eventos.FiltroEventos.filtrar(l, "tarde", dia6).map { it.id })
+    }
+
+    @Test fun `dias com evento, mes inicial e grade do mes`() {
+        val l = listOf(resumo("1", "A", "x", "2027-02-10T12:00:00Z"), resumo("2", "B", "x", "2027-02-10T18:00:00Z"))
+        val f = br.com.jrlemedev.estagram.eventos.FiltroEventos
+        assertEquals(setOf(java.time.LocalDate.of(2027, 2, 10)), f.diasComEvento(l))
+        assertEquals(java.time.YearMonth.of(2027, 2), f.mesInicial(l, java.time.LocalDate.of(2026, 12, 28)))
+        assertEquals(java.time.YearMonth.of(2026, 12), f.mesInicial(emptyList(), java.time.LocalDate.of(2026, 12, 28)))
+        val jan = f.gradeDoMes(java.time.YearMonth.of(2027, 1))
+        assertEquals(5, jan.vazios) // 1/1/2027 é sexta-feira
+        assertEquals(31, jan.dias.size)
+        assertEquals(29, f.gradeDoMes(java.time.YearMonth.of(2028, 2)).dias.size)
+        assertEquals("Janeiro de 2027", f.rotuloMes(java.time.YearMonth.of(2027, 1)))
+        assertEquals("06/01", f.diaCurto(java.time.LocalDate.of(2027, 1, 6)))
+    }
+
+    @Test fun `destaque prefere o que esta acontecendo e so existe na aba proximos`() {
+        val agora = java.time.Instant.parse("2027-01-06T13:00:00Z")
+        val f = br.com.jrlemedev.estagram.eventos.FiltroEventos
+        val l = listOf(
+            resumo("1", "Futuro", "x", "2027-01-08T12:00:00Z", fim = "2027-01-08T13:00:00Z"),
+            resumo("2", "Agora", "x", "2027-01-06T12:00:00Z", fim = "2027-01-06T14:00:00Z"),
+        )
+        assertEquals("2", f.destaque(l, agora, true)?.id)
+        assertEquals("1", f.destaque(l.take(1), agora, true)?.id)
+        assertEquals(null, f.destaque(l, agora, false))
+        assertEquals(null, f.destaque(listOf(resumo("3", "Cancelado", "x", "2027-01-08T12:00:00Z", estado = "cancelado")), agora, true))
+    }
 }
