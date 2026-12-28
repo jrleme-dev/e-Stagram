@@ -8,7 +8,7 @@ import { TAMANHO_NOTIFICACOES, type NotificacaoView, type PaginaNotificacoes } f
 
 type Linha = {
   id: string;
-  tipo: "seguidor" | "curtida" | "comentario" | "moderacao" | "instant" | "reacao_instant" | "mencao" | "resposta" | "agenda" | "evento";
+  tipo: "seguidor" | "curtida" | "comentario" | "moderacao" | "instant" | "reacao_instant" | "mencao" | "resposta" | "agenda" | "evento" | "aniversario";
   qtd: number;
   criado_em: string;
   lida: boolean;
@@ -56,6 +56,9 @@ function montar(l: Linha, agora: Date): NotificacaoView {
     case "agenda":
       // A frase vem pronta do banco (data ou título da edição, como texto); o destino só vale com um id de edição.
       return { ...base, frase: l.texto ?? "Nova edição da Agenda", href: l.agenda_id && ehUuidTexto(l.agenda_id) ? `/agenda/${l.agenda_id}` : "/agenda" };
+    case "aniversario":
+      // A frase vem pronta do banco ("Hoje é aniversário de …", só texto); o destino é o cartão do dia.
+      return { ...base, frase: l.texto ?? "Hoje é aniversário de alguém que você segue", href: l.post_id ? `/post/${l.post_id}` : "/aniversarios" };
     case "evento":
       // Aviso de lembrete, mudança ou cancelamento: a frase vem pronta do banco; o destino só vale com um id de evento.
       return { ...base, frase: l.texto ?? "Aviso de evento", href: l.evento_id && ehUuidTexto(l.evento_id) ? `/eventos/${l.evento_id}` : "/eventos" };

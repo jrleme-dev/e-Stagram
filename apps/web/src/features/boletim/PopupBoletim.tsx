@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button, Dialog, IconCheck } from "@/components/ui";
+import { CampoAniversario } from "@/features/aniversarios/CampoAniversario";
 import { marcarBoletimLido } from "./acoes";
 import { primeiroNome, type Boletim } from "./boletim";
 import s from "./boletim.module.css";
@@ -18,7 +19,7 @@ export function PopupBoletim({ boletim }: { boletim: Boletim | null }) {
   }
 
   return (
-    <Dialog aberto onFechar={() => fechar(boletim)} titulo={boletim.titulo} acoes={<Button onClick={() => fechar(boletim)}>Entendi</Button>}>
+    <Dialog aberto onFechar={() => fechar(boletim)} titulo={boletim.titulo} acoes={<Button onClick={() => fechar(boletim)}>{boletim.pedeAniversario ? "Agora não" : "Entendi"}</Button>}>
       <div className={s.corpo}>
         <p className={s.saudacao}>Olá, {primeiroNome(boletim.nome)}! Veja o que mudou no e-Stagram.</p>
         {boletim.resumo ? <p className={s.resumo}>{boletim.resumo}</p> : null}
@@ -33,6 +34,13 @@ export function PopupBoletim({ boletim }: { boletim: Boletim | null }) {
             </li>
           ))}
         </ul>
+        {boletim.pedeAniversario ? (
+          <section className={s.aniversario} aria-labelledby="boletim-aniv">
+            <h3 id="boletim-aniv">Preencha sua data de aniversário</h3>
+            <CampoAniversario inicial={null} />
+            <p className={s.agora}>Se preferir, toque em Agora não. Não perguntaremos de novo, e você pode informar depois em Editar perfil.</p>
+          </section>
+        ) : null}
         <small className={s.versao}>Versão {boletim.versao}</small>
       </div>
     </Dialog>

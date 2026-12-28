@@ -32,7 +32,7 @@ export default async function PerfilPage({ params }: PageProps<"/u/[usuario]">) 
   // Mesmo cabeçalho para o próprio perfil e o de outros membros; só as ações mudam. A decisão vem do servidor
   // (relação da sessão com o perfil), nunca de um estado do cliente; o banco confere de novo em cada ação.
   const acoes = perfil.ehEu ? (
-    <EditarPerfil nome={perfil.nome} usuario={perfil.usuario} bio={perfil.bio} cargo={perfil.cargo ?? ""} setor={perfil.setor ?? ""} temFoto={perfil.temFoto} />
+    <EditarPerfil nome={perfil.nome} usuario={perfil.usuario} bio={perfil.bio} cargo={perfil.cargo ?? ""} setor={perfil.setor ?? ""} temFoto={perfil.temFoto} aniversario={perfil.aniversario} />
   ) : (
     <>
       <BotaoSeguir id={perfil.id} nome={perfil.nome} inicial={perfil.euSigo} />

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Avatar, IconShield } from "@/components/ui";
+import { Avatar, IconBolo, IconShield } from "@/components/ui";
+import { rotuloData } from "@/features/aniversarios/tipos";
 import type { PerfilView } from "./dados";
 import s from "./perfil.module.css";
 
@@ -20,6 +21,7 @@ export function CabecalhoPerfil({ perfil, acoes }: { perfil: PerfilView; acoes: 
               <p className={s.usuario}>@{perfil.usuario}</p>
               {perfil.bio ? <p className={s.bio}>{perfil.bio}</p> : null}
               {cargo ? <p className={s.papel}><IconShield size={20} /> <span>{cargo}</span></p> : null}
+              {perfil.aniversario ? <p className={s.papel}><IconBolo size={20} /> <span>Aniversário: {rotuloData(perfil.aniversario)}</span></p> : null}
             </div>
           </div>
           {acoes ? <div className={s.acoes}>{acoes}</div> : null}

@@ -2,7 +2,8 @@
 
 import { useActionState } from "react";
 import Link from "next/link";
-import { Button, Input } from "@/components/ui";
+import { Button, Input, Select } from "@/components/ui";
+import { MESES } from "@/features/aniversarios/tipos";
 import { cadastrar } from "./acoes";
 import { CampoSenha } from "./CampoSenha";
 import type { EstadoForm } from "./estado";
@@ -34,6 +35,20 @@ export function FormCadastro({ token, email, usuarioSugerido }: { token: string;
         defaultValue={estado.campos?.usuario ?? usuarioSugerido}
         hint="3 a 30 caracteres: letras minúsculas, números, _ e ponto. Você pode trocar a cada 30 dias."
       />
+      <fieldset className={s.aniversario}>
+        <legend>Aniversário (opcional)</legend>
+        <div className={s.aniversarioLinha}>
+          <Select label="Dia" name="aniversario_dia" defaultValue={estado.campos?.aniversario_dia ?? ""}>
+            <option value="">Dia</option>
+            {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => <option key={d} value={d}>{d}</option>)}
+          </Select>
+          <Select label="Mês" name="aniversario_mes" defaultValue={estado.campos?.aniversario_mes ?? ""}>
+            <option value="">Mês</option>
+            {MESES.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
+          </Select>
+        </div>
+        <p className={s.aniversarioDica}>Só dia e mês. Só você e quem se segue mutuamente com você veem. Você pode mudar ou apagar depois.</p>
+      </fieldset>
       <CampoSenha novo dica="Pelo menos 8 caracteres." />
       <CampoSenha nome="confirmacao" label="Confirmar senha" novo />
       <label className={s.opcao}>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Dialog, IconButton, IconCalendar, IconCalendarStar, IconChevronRight, IconFlag, IconMore, IconSettings, IconShield } from "@/components/ui";
+import { Dialog, IconBolo, IconButton, IconCalendar, IconCalendarStar, IconChevronRight, IconFlag, IconMore, IconSettings, IconShield } from "@/components/ui";
 import { ThemeSelect } from "./ThemeSelect";
 import s from "./shell.module.css";
 
@@ -14,6 +14,7 @@ export function MenuMais({ admin }: { admin: boolean }) {
   const itens = [
     { href: "/agenda", rotulo: "Agenda", icone: <IconCalendar size={24} /> },
     { href: "/eventos", rotulo: "Eventos", icone: <IconCalendarStar size={24} /> },
+    { href: "/aniversarios", rotulo: "Aniversariantes do mês", icone: <IconBolo size={24} /> },
     { href: "/configuracoes", rotulo: "Preferências", icone: <IconSettings size={24} /> },
     { href: "/sugestoes", rotulo: "Sugestões e problemas", icone: <IconFlag size={24} /> },
     ...(admin ? [{ href: "/admin/denuncias", rotulo: "Administração", icone: <IconShield size={24} /> }] : []),

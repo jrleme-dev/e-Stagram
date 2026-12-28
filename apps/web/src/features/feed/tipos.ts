@@ -28,6 +28,8 @@ export type PostView = {
   agenda?: import("@/features/agenda/aviso").AvisoAgenda;
   /** Tema do post (ticket 68): um dos ids de features/temas/catalogo.ts; id desconhecido é ignorado e o post aparece normal. */
   tema?: string;
+  /** Presente quando o post é o cartão de aniversário do dia (post do sistema; só mostra as pessoas que quem vê pode ver). */
+  aniversario?: import("@/features/aniversarios/tipos").CartaoAniversario;
 };
 
 export const JANELA_EDICAO_MS = 30 * 60 * 1000;

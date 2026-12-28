@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { obterEnvSupabase } from "@/lib/supabase/env";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { exigirMembro } from "@/lib/sessao";
+import { lerData } from "@/features/aniversarios/tipos";
 import { destinoSeguro } from "@/lib/rotas";
 import { ehSetor } from "@/lib/setores";
 import {
@@ -61,12 +62,17 @@ export async function cadastrar(_: EstadoForm, fd: FormData): Promise<EstadoForm
   const aceite = fd.get("aceite") === "on";
   const emailDigitado = normalizarEmail(fd.get("email"));
   const emailConfirmacao = normalizarEmail(fd.get("email_confirmacao"));
-  const campos = { nome, usuario, email: emailDigitado };
+  // Aniversário (opcional, ticket 69): vazio = não informar; só um dos dois ou data impossível = erro. O banco valida de novo.
+  const anivDia = textoCampo(fd, "aniversario_dia", 4).trim();
+  const anivMes = textoCampo(fd, "aniversario_mes", 4).trim();
+  const campos = { nome, usuario, email: emailDigitado, aniversario_dia: anivDia, aniversario_mes: anivMes };
 
   if (!nomeValido(nome)) return { erro: "Informe seu nome (até 60 caracteres).", campos };
   if (!usuarioValido(usuario)) {
     return { erro: "O @usuario deve ter de 3 a 30 caracteres: letras minúsculas, números, _ e ponto (sem ponto no início, no fim ou repetido).", campos };
   }
+  const aniv = anivDia || anivMes ? lerData(anivMes, anivDia) : null;
+  if ((anivDia || anivMes) && !aniv) return { erro: "Confira a data de aniversário: informe dia e mês de uma data que exista, ou deixe os dois em branco.", campos };
   if (!senhaValida(senha)) return { erro: "A senha deve ter pelo menos 8 caracteres.", campos };
   if (senha !== confirmacao) return { erro: "A confirmação da senha não confere.", campos };
   if (!aceite) return { erro: "Para criar a conta, aceite o termo de uso e o aviso de privacidade.", campos };
@@ -90,7 +96,11 @@ export async function cadastrar(_: EstadoForm, fd: FormData): Promise<EstadoForm
     email,
     password: senha,
     options: {
-      data: { convite: token, usuario, nome, termo_uso: VERSAO_DOCUMENTOS, aviso_privacidade: VERSAO_DOCUMENTOS },
+      data: {
+        convite: token, usuario, nome, termo_uso: VERSAO_DOCUMENTOS, aviso_privacidade: VERSAO_DOCUMENTOS,
+        // O gatilho do banco grava a data como aniversário e apaga estas duas chaves dos metadados.
+        ...(aniv ? { aniversario_mes: String(aniv.mes), aniversario_dia: String(aniv.dia) } : {}),
+      },
     },
   });
   if (error) {

@@ -52,3 +52,5 @@
 
 /* Diálogo "Editar perfil" (foto e dados reaproveitados das Preferências) */
 .dialogoPerfil { display: grid; gap: var(--space-5); padding-top: var(--space-2); }
+.secaoAniversario { display: grid; gap: var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--border-subtle); }
+.secaoAniversario h3 { font-size: var(--text-heading-sm-size); font-weight: var(--text-heading-sm-weight); }

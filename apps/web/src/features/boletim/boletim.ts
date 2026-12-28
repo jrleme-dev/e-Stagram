@@ -1,7 +1,15 @@
 // Boletim de novidades (ticket 53): o banco devolve só o boletim mais novo ainda não lido por quem pediu, com os itens do papel
 // dela. Aqui o formato é conferido de novo (nada de HTML: o texto é renderizado como texto pelo React) antes de ir à tela.
 export type ItemBoletim = { titulo: string; texto: string };
-export type Boletim = { id: string; versao: string; titulo: string; resumo: string | null; nome: string; itens: ItemBoletim[] };
+export type Boletim = {
+  id: string; versao: string; titulo: string; resumo: string | null; nome: string; itens: ItemBoletim[];
+  /** Ticket 69: o popup mostra o campo "Preencha sua data de aniversário" (calculado no servidor; não vem do banco do boletim). */
+  pedeAniversario?: boolean;
+};
+
+/** O boletim que apresenta os aniversários traz um item com este título; só nele o popup pede a data (quem já informou não é perguntado). */
+export const TITULO_ITEM_ANIVERSARIO = "Aniversários";
+export const temItemAniversario = (b: Boletim) => b.itens.some((i) => i.titulo === TITULO_ITEM_ANIVERSARIO);
 
 const RE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const ehUuid = (v: unknown): v is string => typeof v === "string" && RE_UUID.test(v);

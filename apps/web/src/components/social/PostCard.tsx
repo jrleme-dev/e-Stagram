@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Avatar, Card, IconComment } from "@/components/ui";
+import { CartaoAniversario } from "@/features/aniversarios/CartaoAniversario";
 import { CartaoAvisoAgenda } from "@/features/agenda/CartaoAvisoAgenda";
 import { CartaoEventoFeed } from "@/features/eventos/CartaoEventoFeed";
 import { EnqueteCard } from "@/features/enquetes/EnqueteCard";
@@ -24,7 +25,7 @@ export function PostCard({ post, detalhe = false }: { post: PostView; detalhe?: 
   const comInteracoes = post.curtidas !== undefined && post.comentarios !== undefined;
   // Evento ativo e aviso da Agenda no feed ganham destaque animado (borda em degradê girando + brilho); cancelado e detalhe ficam sem.
   // Os dois são posts do sistema: sem avatar, nome nem menu do autor.
-  const doSistema = Boolean(post.evento || post.agenda);
+  const doSistema = Boolean(post.evento || post.agenda || post.aniversario);
   const destaque = !detalhe && (post.evento?.estado === "ativo" || post.agenda !== undefined);
   // Tema do post (ticket 68): só em post comum; id desconhecido vira post normal, com texto e mídia intactos.
   const tema = !doSistema && aceitaTema(post) ? temaPorId(post.tema) : undefined;
@@ -68,7 +69,7 @@ export function PostCard({ post, detalhe = false }: { post: PostView; detalhe?: 
       {...(tema ? { "data-menu": temMenu ? "" : undefined, "data-so-texto": post.midias.length === 0 ? "" : undefined } : {})}
     >
       {tema ? <GrafismoTema id={tema.id} /> : null}
-      <article aria-label={post.evento ? `Evento: ${post.evento.titulo}` : post.agenda ? "Aviso da Agenda" : `Publicação de @${autor.usuario}${tema ? `, tema ${tema.nome}` : ""}`} className={s.post}>
+      <article aria-label={post.evento ? `Evento: ${post.evento.titulo}` : post.agenda ? "Aviso da Agenda" : post.aniversario ? "Cartão de aniversário" : `Publicação de @${autor.usuario}${tema ? `, tema ${tema.nome}` : ""}`} className={s.post}>
         {tema ? (
           <div className={tm.topo}>
             <div className={tm.esq}>{cabecalho}{selo}</div>
@@ -80,6 +81,8 @@ export function PostCard({ post, detalhe = false }: { post: PostView; detalhe?: 
           <CartaoEventoFeed evento={post.evento} capa={post.midias[0]} plano />
         ) : post.agenda ? (
           <CartaoAvisoAgenda aviso={post.agenda} />
+        ) : post.aniversario ? (
+          <CartaoAniversario postId={post.id} cartao={post.aniversario} real={real} />
         ) : (
           <>
             {post.texto ? <p className={cx(s.postBody, tema && tm.corpo)}><TextoComMencoes texto={post.texto} mencionados={post.mencionados} /></p> : null}
