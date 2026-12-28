@@ -29,6 +29,8 @@ function bloco(tema) {
 const comuns = [];
 comuns.push(`  --brand-gradient: linear-gradient(135deg, ${t.brand.gradient.join(", ")});`);
 t.brand.gradient.forEach((c, i) => comuns.push(`  --brand-c${i + 1}: ${c};`));
+// Dourado decorativo (confete e balões do cartão de aniversário, ticket 69). Só enfeite: nunca carrega texto nem informação.
+comuns.push(`  --brand-festa-ouro: ${t.brand.festaOuro};`);
 comuns.push(`  --font-family: ${t.font.family};`);
 for (const [nome, v] of Object.entries(t.font.scale)) {
   const n = nome.replace(/\./g, "-");
@@ -101,6 +103,8 @@ ${Object.entries(t.radius).map(([k, v]) => `    val ${k} = ${v}`).join("\n")}
 
 object EstagramBrand {
     val gradient = listOf(${t.brand.gradient.map(argb).join(", ")})
+    /** Dourado decorativo da festa (cartão de aniversário); só enfeite. */
+    val festaOuro = ${argb(t.brand.festaOuro)}
     val borderGradientLight = listOf(${t.borderGradient.light.map(argb).join(", ")})
     val borderGradientDark = listOf(${t.borderGradient.dark.map(argb).join(", ")})
     const val targetDp = ${t.target.android}

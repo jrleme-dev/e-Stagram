@@ -95,3 +95,27 @@ export const primeiroNome = (nome: string) => nome.trim().split(/\s+/)[0] ?? nom
 export function tituloCartao(pessoas: readonly PessoaCartao[]): string {
   return pessoas.length === 1 ? `Hoje é aniversário de ${pessoas[0]!.nome}` : "Aniversariantes de hoje";
 }
+
+/** Iniciais dos dias da semana, a partir do domingo (cabeçalho do calendário do mês). */
+export const SEMANA = ["D", "S", "T", "Q", "Q", "S", "S"] as const;
+
+/** Quantos dias o mês tem e em que dia da semana ele começa (0 = domingo), para montar a grade do calendário. Só calendário, sem fuso. */
+export function gradeDoMes(ano: number, mes: number): { vazios: number; dias: number } {
+  return { vazios: new Date(Date.UTC(ano, mes - 1, 1)).getUTCDay(), dias: new Date(Date.UTC(ano, mes, 0)).getUTCDate() };
+}
+
+/** "Dezembro de 2026" (título do mês, com a inicial maiúscula). */
+export function tituloMes(ano: number, mes: number): string {
+  const nome = MESES[mes - 1] ?? "";
+  return `${nome.charAt(0).toUpperCase()}${nome.slice(1)} de ${ano}`;
+}
+
+/** "28 de dezembro" para o selo "Hoje" do resumo (o dia 1 não leva "º" aqui: é uma data corrida, não o rótulo do perfil). */
+export function rotuloHoje(mes: number, dia: number): string {
+  return `${dia} de ${MESES[mes - 1] ?? ""}`;
+}
+
+/** Abreviação de três letras do mês para o ícone de data da lista ("dez"). */
+export function mesCurto(mes: number): string {
+  return (MESES[mes - 1] ?? "").slice(0, 3);
+}

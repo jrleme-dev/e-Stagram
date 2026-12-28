@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
-  diasDoMes, lerAniversariante, lerCartaoAniversario, lerData, lerMesAno, mesVizinho, primeiroNome, rotuloData, textoMesAno, tituloCartao,
+  diasDoMes, gradeDoMes, lerAniversariante, lerCartaoAniversario, lerData, lerMesAno, mesVizinho, mesCurto, primeiroNome, rotuloData, rotuloHoje, SEMANA, textoMesAno, tituloCartao, tituloMes,
 } from "./tipos.ts";
 
 const ID = "3f2b8c1e-5a4d-4e6f-8a9b-0c1d2e3f4a5b";
@@ -71,5 +71,25 @@ describe("lerCartaoAniversario", () => {
     assert.equal(tituloCartao([{ ...p }]), "Hoje é aniversário de Maria Souza");
     assert.equal(tituloCartao([p, { ...p, id: "x" }]), "Aniversariantes de hoje");
     assert.equal(primeiroNome("Maria Souza"), "Maria");
+  });
+});
+
+describe("calendário do mês", () => {
+  it("dezembro de 2026 começa numa terça e tem 31 dias", () => {
+    const g = gradeDoMes(2026, 12);
+    assert.equal(g.vazios, 2);
+    assert.equal(g.dias, 31);
+  });
+  it("fevereiro bissexto e comum", () => {
+    assert.equal(gradeDoMes(2028, 2).dias, 29);
+    assert.equal(gradeDoMes(2027, 2).dias, 28);
+    assert.equal(gradeDoMes(2026, 2).vazios, 0);
+  });
+  it("rótulos: título, hoje e abreviação", () => {
+    assert.equal(tituloMes(2026, 12), "Dezembro de 2026");
+    assert.equal(rotuloHoje(12, 28), "28 de dezembro");
+    assert.equal(mesCurto(12), "dez");
+    assert.equal(mesCurto(3), "mar");
+    assert.deepEqual(SEMANA, ["D", "S", "T", "Q", "Q", "S", "S"]);
   });
 });
