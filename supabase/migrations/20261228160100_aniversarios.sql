@@ -427,10 +427,62 @@ $$;
 -- ---------------------------------------------------------------------------
 -- Privilégios
 -- ---------------------------------------------------------------------------
+-- Contagem de "posts novos": o cartão de aniversário só conta onde aparece (Geral, no dia) e para quem pode vê-lo
+-- (a leitura de public.post já passa por post_select, que exige aniversario_cartao_ok).
+create or replace function public.posts_novos(p_aba text, p_desde timestamptz)
+returns integer
+language sql stable security invoker set search_path = '' as $$
+  select count(*)::integer from (
+    select 1
+      from public.post p
+      left join public.evento ev on ev.id = p.evento_id
+     where p.removido_em is null
+       and p.criado_em > p_desde
+       and p.autor_id <> (select auth.uid())
+       and (p.evento_id is null or (p_aba = 'geral' and ev.no_feed_ate > now()))
+       and (p.agenda_id is null or (p_aba = 'geral' and private.agenda_aviso(p.agenda_id, 'geral') is not null))
+       and coalesce(private.aniversario_aviso(p.id, p_aba) ->> 'oculto', '') = ''
+       and case p_aba
+             when 'geral' then true
+             when 'seguindo' then exists (select 1 from public.seguidor s
+                                           where s.seguidor_id = (select auth.uid()) and s.seguido_id = p.autor_id)
+             else false
+           end
+     limit 99
+  ) t;
+$$;
+
+-- Data informada no cadastro (campo opcional, vem nos metadados do signUp): vira o aniversário da pessoa e os metadados são
+-- limpos, para não ficar uma segunda cópia da data em auth.users. Dispara depois de cadastro_concluir (ordem alfabética), que
+-- cria o perfil. Qualquer falha é engolida: o aniversário é opcional e nunca pode derrubar um cadastro.
+create function private.aniversario_do_cadastro() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare v_mes integer; v_dia integer; v_meta jsonb := new.raw_user_meta_data;
+begin
+  begin
+    if (v_meta ->> 'aniversario_mes') ~ '^[0-9]{1,2}$' and (v_meta ->> 'aniversario_dia') ~ '^[0-9]{1,2}$' then
+      v_mes := (v_meta ->> 'aniversario_mes')::integer;
+      v_dia := (v_meta ->> 'aniversario_dia')::integer;
+      if v_mes between 1 and 12 and v_dia between 1 and (case when v_mes = 2 then 29 when v_mes in (4, 6, 9, 11) then 30 else 31 end) then
+        insert into private.aniversario (perfil_id, mes, dia) values (new.id, v_mes, v_dia) on conflict do nothing;
+      end if;
+    end if;
+    if v_meta ? 'aniversario_mes' or v_meta ? 'aniversario_dia' then
+      update auth.users set raw_user_meta_data = raw_user_meta_data - 'aniversario_mes' - 'aniversario_dia' where id = new.id;
+    end if;
+  exception when others then
+    null;
+  end;
+  return null;
+end;
+$$;
+create trigger zz_aniversario_do_cadastro after insert on auth.users
+  for each row execute function private.aniversario_do_cadastro();
+
 revoke all on function
   private.aniversario_data(integer, integer, integer), private.aniversario_cartao_ok(uuid), private.aniversario_aviso(uuid, text),
   private.aniversario_criar_cartao(uuid[], date), private.aniversario_gerar_cartoes(), private.aniversario_limpar(),
-  private.post_cartao_protegido(), private.aniversario_limpar_dados_membro()
+  private.post_cartao_protegido(), private.aniversario_limpar_dados_membro(), private.aniversario_do_cadastro()
   from public, anon, authenticated;
 -- O feed (security invoker) e a política de leitura de post chamam estas duas como a pessoa logada.
 grant execute on function private.aniversario_cartao_ok(uuid), private.aniversario_aviso(uuid, text) to authenticated;

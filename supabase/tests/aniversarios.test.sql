@@ -40,6 +40,15 @@ begin
     'convite', v_tok, 'usuario', p_usuario, 'nome', initcap(p_usuario), 'termo_uso', '2026-12-15', 'aviso_privacidade', '2026-12-15'));
   return v_id;
 end $$;
+create function teste.membro_aniv(p_email text, p_usuario text, p_mes text, p_dia text) returns uuid language plpgsql as $$
+declare v_id uuid := gen_random_uuid(); v_tok text := 'token-teste-' || p_usuario || '-0123456789abcdef';
+begin
+  insert into public.convite (email, token_hash, usuario_reservado) values (p_email, extensions.digest(v_tok, 'sha256'), p_usuario);
+  insert into auth.users (id, email, raw_user_meta_data) values (v_id, p_email, jsonb_build_object(
+    'convite', v_tok, 'usuario', p_usuario, 'nome', initcap(p_usuario), 'termo_uso', '2026-12-15', 'aviso_privacidade', '2026-12-15',
+    'aniversario_mes', p_mes, 'aniversario_dia', p_dia));
+  return v_id;
+end $$;
 create function teste.mutuos(p_a uuid, p_b uuid) returns void language plpgsql as $$
 begin
   insert into public.seguidor (seguidor_id, seguido_id) values (p_a, p_b), (p_b, p_a) on conflict do nothing;
@@ -56,7 +65,7 @@ declare
   v_g1 uuid; v_g2 uuid; v_g3 uuid; v_h1 uuid; v_h2 uuid; v_ver uuid;
   v_hoje date := private.agenda_hoje(); v_m integer; v_d integer; v_om integer; v_od integer;
   v_card uuid; v_card2 uuid; v_grupo uuid; v_post_comum uuid := gen_random_uuid();
-  v_n integer; v_j jsonb; v_tipo text := 'aniversario';
+  v_n integer; v_j jsonb; v_tipo text := 'aniversario'; v_c1 uuid; v_c2 uuid; v_c3 uuid; v_a1 integer; v_a2 integer; v_s1 integer;
 begin
   v_m := extract(month from v_hoje); v_d := extract(day from v_hoje);
   v_om := extract(month from v_hoje + 10); v_od := extract(day from v_hoje + 10);
@@ -331,6 +340,36 @@ begin
   perform teste.ok((select count(*) from public.feed_posts('geral', null, null, null, null, 50) where id = v_post_comum and aniversario is null) = 1, 'post comum visível e sem cartão');
   select count(*) into v_n from public.post where id = v_post_comum;
   perform teste.ok(v_n = 1, 'leitura direta de post comum continua igual');
+  perform teste.voltar();
+
+  -- Data informada no cadastro: válida vira o aniversário (e some dos metadados); inválida é ignorada sem derrubar o cadastro.
+  v_c1 := teste.membro_aniv('c1.an@teste.invalid', 'c1.an', '7', '21');
+  v_c2 := teste.membro_aniv('c2.an@teste.invalid', 'c2.an', '2', '30');
+  v_c3 := teste.membro_aniv('c3.an@teste.invalid', 'c3.an', 'abc', '5');
+  perform teste.ok((select mes = 7 and dia = 21 from private.aniversario where perfil_id = v_c1), 'data do cadastro vira aniversário');
+  perform teste.ok(not exists (select 1 from private.aniversario where perfil_id in (v_c2, v_c3)), 'data inválida do cadastro é ignorada');
+  perform teste.ok((select count(*) from public.perfil where id in (v_c1, v_c2, v_c3)) = 3, 'cadastro com data inválida não é derrubado');
+  perform teste.ok((select count(*) from auth.users where id in (v_c1, v_c2, v_c3) and (raw_user_meta_data ? 'aniversario_mes' or raw_user_meta_data ? 'aniversario_dia')) = 0,
+                   'metadados da data são limpos de auth.users');
+  perform teste.ok(not has_function_privilege('authenticated', 'private.aniversario_do_cadastro()', 'execute'), 'gatilho do cadastro sem execute');
+
+  -- "Posts novos": o cartão conta para o mútuo no Geral, não conta no Seguindo, e não conta para quem não é mútuo.
+  delete from public.seguidor where seguidor_id = v_cris or seguido_id = v_cris;
+  insert into private.aniversario (perfil_id, mes, dia) values (v_ana, v_m, v_d) on conflict (perfil_id) do update set mes = v_m, dia = v_d;
+  delete from private.aniversario_ano where perfil_id = v_ana;
+  perform teste.como(v_bob);
+  v_a1 := public.posts_novos('geral', now() - interval '1 hour'); v_s1 := public.posts_novos('seguindo', now() - interval '1 hour');
+  perform teste.voltar();
+  perform teste.como(v_cris);
+  v_a2 := public.posts_novos('geral', now() - interval '1 hour');
+  perform teste.voltar();
+  perform private.aniversario_gerar_cartoes();
+  perform teste.como(v_bob);
+  perform teste.ok(public.posts_novos('geral', now() - interval '1 hour') = v_a1 + 1, 'cartão novo conta no Geral para o mútuo');
+  perform teste.ok(public.posts_novos('seguindo', now() - interval '1 hour') = v_s1, 'cartão não conta no Seguindo');
+  perform teste.voltar();
+  perform teste.como(v_cris);
+  perform teste.ok(public.posts_novos('geral', now() - interval '1 hour') = v_a2, 'cartão não conta para quem não é mútuo');
   perform teste.voltar();
 
   raise exception 'TESTES_OK_REVERTIDO';
