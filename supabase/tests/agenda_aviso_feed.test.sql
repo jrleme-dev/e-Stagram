@@ -155,20 +155,42 @@ begin
   perform teste.voltar();
 
   -- ===== Depois do dia da edição, o aviso sai do Geral e continua no detalhe =====
+  -- Publicada hoje, mesmo com data de ontem, ainda aparece (ticket 66); some quando a última publicação/troca foi antes de hoje.
   update public.agenda_edicao set data = v_hoje - 1 where id = v_esp;
   perform teste.como(v_ana);
-  perform teste.ok((select count(*) from public.feed_posts('geral', null, null, null, null, 50) f where f.id = v_post) = 0, 'passada a data, sai do Geral');
+  perform teste.ok((select count(*) from public.feed_posts('geral', null, null, null, null, 50) f where f.id = v_post) = 1, 'data de ontem, mas publicada hoje: continua no Geral');
+  perform teste.voltar();
+  update public.agenda_edicao set atualizada_em = now() - interval '2 days' where id = v_esp;
+  perform teste.como(v_ana);
+  perform teste.ok((select count(*) from public.feed_posts('geral', null, null, null, null, 50) f where f.id = v_post) = 0, 'passada a data e o dia da publicação, sai do Geral');
   perform teste.ok((select count(*) from public.feed_posts('detalhe', null, v_post, null, null, 5) f where f.id = v_post) = 1, 'mas o detalhe continua');
   perform teste.ok(public.posts_novos('geral', now() - interval '1 hour') >= 0, 'contagem não quebra');
   perform teste.voltar();
-  update public.agenda_edicao set data = v_hoje where id = v_esp;
+  update public.agenda_edicao set data = v_hoje, atualizada_em = now() where id = v_esp;
 
-  -- ===== Data passada (reposição retroativa) não vira notícia =====
+  -- ===== Data passada (reposição retroativa) também vira aviso no Geral (ticket 66) =====
   perform teste.como(v_ed);
   v_r := teste.publicar('diaria', v_passada, null);
   v_pas := (v_r ->> 'id')::uuid;
   perform teste.voltar();
-  perform teste.ok(not exists (select 1 from public.post where agenda_id = v_pas), 'data passada: sem aviso');
+  perform teste.ok((select count(*) from public.post where agenda_id = v_pas) = 1, 'data passada: também gera o aviso');
+  perform teste.como(v_ana);
+  perform teste.ok((select (f.agenda ->> 'id')::uuid = v_pas from public.feed_posts('geral', null, null, null, null, 50) f
+                     where (f.agenda ->> 'id')::uuid = v_pas), 'a retroativa aparece no Geral no dia da publicação');
+  perform teste.voltar();
+  -- No dia seguinte (simulado) sai do Geral; trocar o conteúdo a traz de volta, sem duplicar o aviso.
+  update public.agenda_edicao set atualizada_em = now() - interval '2 days' where id = v_pas;
+  perform teste.como(v_ana);
+  perform teste.ok(not exists (select 1 from public.feed_posts('geral', null, null, null, null, 50) f where (f.agenda ->> 'id')::uuid = v_pas), 'dia seguinte: a retroativa sai do Geral');
+  perform teste.voltar();
+  perform teste.como(v_ed);
+  v_r := teste.publicar('diaria', v_passada, null, true);
+  perform teste.voltar();
+  perform teste.ok((v_r ->> 'substituida')::boolean and (v_r ->> 'id')::uuid = v_pas, 'substituiu a retroativa');
+  perform teste.ok((select count(*) from public.post where agenda_id = v_pas) = 1, 'substituir não duplica o aviso da retroativa');
+  perform teste.como(v_ana);
+  perform teste.ok(exists (select 1 from public.feed_posts('geral', null, null, null, null, 50) f where (f.agenda ->> 'id')::uuid = v_pas), 'a troca traz a retroativa de volta ao Geral');
+  perform teste.voltar();
 
   -- ===== Diária de hoje ou amanhã (se houver data livre): cria; substituir não duplica =====
   if v_futura is not null then

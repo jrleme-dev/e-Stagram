@@ -9,7 +9,7 @@
 
 ## Decisões
 - O aviso é um **post do sistema** ligado à edição (`post.agenda_id`, único, `on delete cascade`): sem autor visível, sem menu de post, com curtir e comentar como qualquer post. O banco o cria dentro de `agenda_publicar` (o cliente nunca decide).
-- Só entra no feed Geral enquanto `data >= hoje` (Brasília); depois some do Geral, mas continua acessível pelo detalhe. Edição com data já passada não gera aviso. Substituir a Diária do dia não duplica o aviso.
+- Só entra no feed Geral enquanto `data >= hoje` (Brasília); depois some do Geral, mas continua acessível pelo detalhe. Substituir a Diária do dia não duplica o aviso. **Atualizado no ticket 66**: edição de data passada também gera o aviso, e o Geral o mostra até o fim do dia da data OU do dia da última publicação ou troca, o que for mais tarde.
 - Texto de reserva legível ("Agenda Diária de DD/MM/AAAA" / "Agenda Especial: título") para versões antigas do app.
 - Quem remove o aviso é o administrador (moderação, com 2FA e auditoria); excluir a edição apaga o aviso junto.
 - Organizadores: uma só tela e uma só lista por pessoa, com as duas permissões (checkbox "Criar eventos" e "Agenda diária") e revogação separada por permissão. As funções do banco continuam as de antes (`evento_*_organizador`, `agenda_*_editor`); `/admin/eventos` e `/admin/agenda` redirecionam para `/admin/organizadores`.
