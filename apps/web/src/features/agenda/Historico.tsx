@@ -6,7 +6,7 @@ import s from "./agenda.module.css";
 type Filtro = "todas" | TipoEdicao;
 
 /** Histórico das edições dentro da guarda de 30 dias. Os filtros são links (sem estado no cliente). */
-export function Historico({ lista, atualId, filtro, base }: { lista: ResumoEdicao[]; atualId: string | null; filtro: Filtro; base: string }) {
+export function Historico({ lista, atualId, filtro, base, previa = false }: { lista: ResumoEdicao[]; atualId: string | null; filtro: Filtro; base: string; previa?: boolean }) {
   const visiveis = filtro === "todas" ? lista : lista.filter((e) => e.tipo === filtro);
   const hrefFiltro = (f: Filtro) => (f === "todas" ? base : `${base}?tipo=${f}`);
   return (
@@ -25,10 +25,11 @@ export function Historico({ lista, atualId, filtro, base }: { lista: ResumoEdica
         <ul className={s.edicoes}>
           {visiveis.map((e) => (
             <li key={e.id}>
-              <Link href={`/agenda/${e.id}${filtro === "todas" ? "" : `?tipo=${filtro}`}`} className={s.edicao} aria-current={e.id === atualId ? "page" : undefined}>
+              <Link href={previa ? `${base}?edicao=${e.id}&tipo=${filtro}` : `/agenda/${e.id}${filtro === "todas" ? "" : `?tipo=${filtro}`}`} className={s.edicao} aria-current={e.id === atualId ? "page" : undefined}>
                 <span className={s.dia} aria-hidden="true"><strong>{diaDoMes(e.data)}</strong><small>{mesAbreviado(e.data)}</small></span>
                 <span className={s.edicaoInfo}>
                   <strong>{e.titulo}</strong>
+                  <span className="sr-only">{diaDoMes(e.data)} de {mesAbreviado(e.data)}</span>
                   <small>
                     <span>{diaDaSemana(e.data)}</span>
                     {e.tipo === "especial" ? <span className={`${s.selo} ${s.seloEspecial}`}>Especial</span> : null}
@@ -48,10 +49,11 @@ export function Historico({ lista, atualId, filtro, base }: { lista: ResumoEdica
 export function RegrasAgenda() {
   return (
     <section className={s.painel} aria-label="Sobre a Agenda">
+      <h2>Sobre a Agenda</h2>
       <ul className={s.fatos}>
-        <li><IconCalendar size={20} /><span>Comunicado interno recebido pelo Núcleo, montado aqui para leitura.</span></li>
+        <li><IconCalendar size={20} /><span>Comunicado interno do Núcleo, adaptado para leitura no e-Stagram.</span></li>
         <li><IconInfo size={20} /><span>O quiz aceita uma resposta por pessoa; a correção aparece depois de responder.</span></li>
-        <li><IconShield size={20} /><span>Sem curtidas, comentários nem ranking.</span></li>
+        <li><IconShield size={20} /><span>As edições não têm curtidas, comentários nem ranking.</span></li>
       </ul>
     </section>
   );

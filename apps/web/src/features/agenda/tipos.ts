@@ -31,7 +31,10 @@ export type Quiz = {
   explicacao: string | null;
 };
 
+export type FotoAgenda = { id: string; legenda: string; incluir: boolean; vertical: boolean };
+
 export type Edicao = {
+  fotos?: FotoAgenda[];
   id: string;
   tipo: TipoEdicao;
   data: string; // AAAA-MM-DD
@@ -184,6 +187,11 @@ export function parseEdicao(x: unknown): Edicao | null {
     subtitulo: x.subtitulo == null ? null : textoLimpo(x.subtitulo, 240, { linha: true }),
     estado: x.estado === "publicada" ? "publicada" : "rascunho",
     publicadaEm: typeof x.publicada_em === "string" ? x.publicada_em : null,
+    fotos: (Array.isArray(x.fotos) ? x.fotos.slice(0, 8) : []).flatMap((f): FotoAgenda[] => {
+      if (!f || !ehUuidTexto(f.id) || typeof f.legenda !== "string" || f.legenda.length > 240 ||
+          typeof f.incluir !== "boolean" || typeof f.vertical !== "boolean") return [];
+      return [{ id: f.id, legenda: f.legenda, incluir: f.incluir, vertical: f.vertical }];
+    }),
     blocos: blocosBrutos.slice(0, LIMITE_BLOCOS).map(parseBloco).filter((b): b is Bloco => b !== null),
     itens: itensBrutos.slice(0, LIMITE_ITENS).map(parseItem).filter((i): i is Item => i !== null),
     quiz: x.quiz == null ? null : parseQuiz(x.quiz),

@@ -29,7 +29,8 @@ export default function Privacidade() {
       <ul>
         <li>O e-Stagram mostra a Agenda Diária da empresa. As edições e os arquivos ligados a elas são apagados automaticamente após 30 dias.</li>
         <li>Se você responder ao quiz diário, guardamos sua resposta por até 30 dias e mantemos apenas dois números no seu perfil (quantas perguntas você respondeu e quantas acertou), até a exclusão da conta. Não há ranking nem lista pública de respostas.</li>
-        <li>O arquivo original que o editor envia fica restrito a editores e administradores.</li>
+        <li>A Agenda Diária pode trazer fotos do dia (por exemplo, registros de eventos da empresa), escolhidas e legendadas por um editor. Elas ficam guardadas no banco, só aparecem a membros ativos e são apagadas junto com a edição, após 30 dias.</li>
+        <li>O arquivo original que o editor envia fica restrito a editores e administradores e não é guardado.</li>
       </ul>
       <h2>Eventos da empresa</h2>
       <ul>

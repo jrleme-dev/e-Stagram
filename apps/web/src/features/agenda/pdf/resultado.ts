@@ -17,6 +17,7 @@ export type ResumoLeitura = {
 };
 
 export type LeituraPdf = {
+  fotos?: import("./fotos.ts").FotoImportada[];
   estado: EstadoEditor;
   alertas: Alerta[];
   resumo: ResumoLeitura;

@@ -2,6 +2,8 @@
 // Entrega um modelo de dados puro (modelo.ts); nada do conteúdo vira HTML nem instrução.
 import { getDocumentProxy, getResolvedPDFJS } from "unpdf";
 import { ErroPdf, LIMITES_PDF, type LinkPdf, type PaginaPdf, type Retangulo, type Segmento, type Trecho } from "./modelo.ts";
+import { caixaFoto, ordenarFotos, type CaixaFoto, type FotoImportada } from "./fotos.ts";
+import { normalizarFoto } from "./normalizarFoto.ts";
 import { validarBytes } from "./validar.ts";
 
 type Matriz = [number, number, number, number, number, number];
@@ -13,14 +15,14 @@ const hex2 = (n: number) => Math.max(0, Math.min(255, Math.round(n))).toString(1
 const corRgb = (r: number, g: number, b: number) => `#${hex2(r)}${hex2(g)}${hex2(b)}`;
 
 /** Lê as páginas. Tempo, páginas e tamanhos são limitados; qualquer estouro vira ErroPdf. */
-export async function extrairPaginas(dados: Uint8Array): Promise<PaginaPdf[]> {
+export async function extrairPaginas(dados: Uint8Array, incluirFotos = false): Promise<PaginaPdf[]> {
   validarBytes(dados);
   let temporizador: ReturnType<typeof setTimeout> | undefined;
   const limite = new Promise<never>((_, rejeitar) => {
     temporizador = setTimeout(() => rejeitar(new ErroPdf("tempo_esgotado")), LIMITES_PDF.tempoMs);
   });
   try {
-    return await Promise.race([lerTudo(dados), limite]);
+    return await Promise.race([lerTudo(dados, incluirFotos), limite]);
   } catch (e) {
     if (e instanceof ErroPdf) throw e;
     throw new ErroPdf(e instanceof Error && e.name === "PasswordException" ? "pdf_criptografado" : "pdf_ilegivel", e);
@@ -29,9 +31,9 @@ export async function extrairPaginas(dados: Uint8Array): Promise<PaginaPdf[]> {
   }
 }
 
-async function lerTudo(dados: Uint8Array): Promise<PaginaPdf[]> {
+async function lerTudo(dados: Uint8Array, incluirFotos: boolean): Promise<PaginaPdf[]> {
   // Cópia: o pdf.js assume a posse do buffer. verbosity 0 cala avisos de decodificadores de imagem que não usamos.
-  const pdf = await getDocumentProxy(new Uint8Array(dados), { fontExtraProperties: true, verbosity: 0 });
+  const pdf = await getDocumentProxy(new Uint8Array(dados), { fontExtraProperties: true, verbosity: 0, maxImageSize: 4_000_000 });
   try {
     if (pdf.numPages > LIMITES_PDF.paginas) throw new ErroPdf("muitas_paginas");
     // Conteúdo ativo escondido em objetos comprimidos (a varredura de bytes não alcança): confere pelo próprio leitor.
@@ -44,7 +46,12 @@ async function lerTudo(dados: Uint8Array): Promise<PaginaPdf[]> {
     }
     const { OPS } = await getResolvedPDFJS();
     const paginas: PaginaPdf[] = [];
-    for (let n = 1; n <= pdf.numPages; n++) paginas.push(await lerPagina(pdf, n, OPS));
+    let vagas = incluirFotos ? 8 : 0;
+    for (let n = 1; n <= pdf.numPages; n++) {
+      const pagina = await lerPagina(pdf, n, OPS, vagas);
+      vagas -= pagina.fotos?.length ?? 0;
+      paginas.push(pagina);
+    }
     if (paginas.every((p) => p.trechos.length === 0)) throw new ErroPdf("sem_texto");
     return paginas;
   } finally {
@@ -55,7 +62,7 @@ async function lerTudo(dados: Uint8Array): Promise<PaginaPdf[]> {
 type Operadores = Record<string, number>;
 type PaginaProxy = Awaited<ReturnType<Awaited<ReturnType<typeof getDocumentProxy>>["getPage"]>>;
 
-async function lerPagina(pdf: Awaited<ReturnType<typeof getDocumentProxy>>, numero: number, OPS: Operadores): Promise<PaginaPdf> {
+async function lerPagina(pdf: Awaited<ReturnType<typeof getDocumentProxy>>, numero: number, OPS: Operadores, vagas: number): Promise<PaginaPdf> {
   const pagina: PaginaProxy = await pdf.getPage(numero);
   const [vx0, vy0, vx1, vy1] = pagina.view as number[];
   const operacoes = await pagina.getOperatorList();
@@ -88,6 +95,8 @@ async function lerPagina(pdf: Awaited<ReturnType<typeof getDocumentProxy>>, nume
   const retangulos: Retangulo[] = [];
   const segmentos: Segmento[] = [];
   let imagens = 0;
+  const candidatas: Array<CaixaFoto & { fonte: unknown }> = [];
+  const fotos: FotoImportada[] = [];
   let ctm: Matriz = [1, 0, 0, 1, 0, 0];
   const pilha: Matriz[] = [];
   let cor = "#000000";
@@ -101,7 +110,13 @@ async function lerPagina(pdf: Awaited<ReturnType<typeof getDocumentProxy>>, nume
     else if (fn === OPS.transform && Array.isArray(a) && a.length === 6) ctm = multiplicar(ctm, a as Matriz);
     else if (fn === OPS.setFillRGBColor && Array.isArray(a)) cor = typeof a[0] === "string" ? String(a[0]).slice(0, 9) : corRgb(Number(a[0]), Number(a[1]), Number(a[2]));
     else if (fn === OPS.setFillGray && Array.isArray(a)) { const g = Number(a[0]) * (Number(a[0]) <= 1 ? 255 : 1); cor = corRgb(g, g, g); }
-    else if (fn === OPS.paintImageXObject || fn === OPS.paintInlineImageXObject || fn === OPS.paintImageMaskXObject) imagens++;
+    else if (fn === OPS.paintImageXObject || fn === OPS.paintInlineImageXObject || fn === OPS.paintImageMaskXObject) {
+      imagens++;
+      if (vagas && candidatas.length < 24 && fn !== OPS.paintImageMaskXObject && a?.[0]) {
+        const caixa = caixaFoto(ctm, numero, vx1 - vx0, vy1 - vy0);
+        if (caixa) candidatas.push({ ...caixa, fonte: a[0] });
+      }
+    }
     else if (fn === OPS.constructPath && Array.isArray(a) && typeof a[0] === "number") {
       const caixa = a[2] as number[] | undefined;
       if (!caixa || caixa.length < 4 || caixa.some((v) => typeof v !== "number" || !Number.isFinite(v))) continue;
@@ -122,5 +137,21 @@ async function lerPagina(pdf: Awaited<ReturnType<typeof getDocumentProxy>>, nume
     links.push({ x0: Math.min(r0, r2), y0: Math.min(r1, r3), x1: Math.max(r0, r2), y1: Math.max(r1, r3), url: an.url.slice(0, 600) });
   }
 
-  return { numero, largura: vx1 - vx0, altura: vy1 - vy0, trechos, retangulos, segmentos, links, imagens };
+  for (const c of ordenarFotos(candidatas, vx1 - vx0)) {
+    if (fotos.length >= vagas) break;
+    try {
+      let obj = c.fonte;
+      if (typeof obj === "string") {
+        const nome = obj;
+        const cache = nome.startsWith("g_") ? pagina.commonObjs : pagina.objs;
+        obj = await new Promise<unknown>((resolve) => {
+          const timer = setTimeout(() => resolve(null), 300);
+          cache.get(nome, (valor: unknown) => { clearTimeout(timer); resolve(valor); });
+        });
+      }
+      const foto = await normalizarFoto(obj);
+      if (foto) fotos.push(foto);
+    } catch { /* Uma imagem incompatível não deve impedir a leitura do texto. */ }
+  }
+  return { fotos, numero, largura: vx1 - vx0, altura: vy1 - vy0, trechos, retangulos, segmentos, links, imagens };
 }

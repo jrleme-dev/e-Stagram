@@ -2,6 +2,7 @@
 // Regras (nunca pelo tamanho da fonte): colunas pela posição; seção pela fonte de título; notícia = título em negrito
 // seguido do resumo em itálico; fonte = depois do último " – "/" - " do título; destaque = fundo escuro; link = anotação
 // Link sobre a notícia, aceito só se for do Núcleo. Texto desconhecido vira "outros" ou alerta, nunca erro.
+import { legendaIndicador } from "./fotos.ts";
 import { estadoVazio, itemVazio, novaChave, quizVazio, type EstadoEditor, type ItemEd } from "../rascunho.ts";
 import { LIMITE_ALTERNATIVAS, LIMITE_ITENS, linkValido, type SecaoItem } from "../tipos.ts";
 import { emendarLinhas, linhasDaPagina, type Linha } from "./linhas.ts";
@@ -70,7 +71,8 @@ export function lerDiaria(paginas: PaginaPdf[], contexto: { dataEscolhida: strin
 
   // 3) Hoje: parágrafos (começam em linha recuada ou depois de linha curta fechada com pontuação). Legendas em itálico são das imagens.
   const hoje = porSecao.hoje;
-  const legendas = hoje.filter((l) => l.italico).map((l) => l.texto.replace(/[.\s]+$/, ""));
+  const legendasTodas = hoje.filter((l) => l.italico).map((l) => l.texto.replace(/[.\s]+$/, ""));
+  const legendas = legendasTodas.filter(legendaIndicador);
   const corpoHoje = hoje.filter((l) => !l.italico && !l.negrito);
   const paragrafosHoje = agruparParagrafos(corpoHoje);
   const textos: string[] = [];
@@ -212,9 +214,13 @@ export function lerDiaria(paginas: PaginaPdf[], contexto: { dataEscolhida: strin
   }
 
   if (duvidas.size > 0) alertas.push({ nivel: "atencao", texto: `Hífen de quebra de linha incerto em: ${[...duvidas].slice(0, 12).map((d) => `«${d}»`).join(", ")}. Confira se o hífen existe na palavra.` });
-  resumo.imagensIgnoradas = paginas.reduce((n, p) => n + p.imagens, 0);
+  const fotos = paginas.flatMap((p) => p.fotos ?? []).slice(0, 8);
+  resumo.imagensIgnoradas = Math.max(0, paginas.reduce((n, p) => n + p.imagens, 0) - fotos.length);
+  const sugestoes = legendasTodas.filter((t) => !legendaIndicador(t));
+  if (sugestoes.length) alertas.push({ nivel: "info", texto: "Legendas para conferir: " + sugestoes.slice(0, 8).map((t) => t.slice(0, 120)).join(" · ") });
+  if (resumo.imagensIgnoradas) alertas.push({ nivel: "info", texto: "Logotipos, imagens pequenas, excedentes ou incompatíveis podem ficar de fora. Compare com o PDF." });
   void novaChave;
-  return { estado, alertas, resumo, dataPdf };
+  return { estado, alertas, resumo, dataPdf, fotos };
 }
 
 /** Parágrafos de um bloco de linhas: nova linha recuada, ou linha anterior curta que fechou com pontuação, ou salto vertical. */

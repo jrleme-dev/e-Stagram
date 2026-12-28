@@ -1,12 +1,13 @@
 // Conversões puras entre a edição (como o banco devolve) e o estado do formulário do editor, mais as pendências
 // mostradas na conferência. Nada aqui decide permissão: o banco valida tudo de novo ao salvar e ao publicar.
-import { linkValido, textoLimpo, LIMITE_ALTERNATIVAS, type Bloco, type Edicao, type Item, type SecaoItem, type TipoEdicao } from "./tipos.ts";
+import { linkValido, textoLimpo, LIMITE_ALTERNATIVAS, type Bloco, type FotoAgenda, type Edicao, type Item, type SecaoItem, type TipoEdicao } from "./tipos.ts";
 
 export type ItemEd = { chave: string; secao: SecaoItem; titulo: string; fonte: string; resumo: string; link: string; destaque: boolean };
 export type IndicadorEd = { chave: string; rotulo: string; valor: string };
 export type BlocoEd = { chave: string; tipo: "paragrafo" | "titulo" | "lista" | "tabela"; texto: string; nivel: 2 | 3; itensTexto: string; colunas: string[]; linhas: string[][] };
 export type QuizEd = { pergunta: string; alternativas: string[]; correta: number; explicacao: string };
 export type EstadoEditor = {
+  fotos?: FotoAgenda[];
   titulo: string;
   subtitulo: string;
   data: string;
@@ -43,6 +44,7 @@ export function estadoDeEdicao(e: Edicao): EstadoEditor {
       return [];
     });
   return {
+    fotos: e.fotos ?? [],
     titulo: e.titulo,
     subtitulo: e.subtitulo ?? "",
     data: e.data,
@@ -114,6 +116,7 @@ export function dadosDeEstado(s: EstadoEditor, tipo: TipoEdicao) {
     titulo: aparar(s.titulo) || undefined,
     subtitulo: aparar(s.subtitulo) || null,
     data: s.data,
+    ...(tipo === "diaria" && s.fotos?.length ? { fotos: s.fotos.map(({ id, legenda, incluir }) => ({ id, legenda: legenda.trim(), incluir })) } : {}),
     blocos: blocosDeEstado(s, tipo),
     itens: tipo === "diaria"
       ? s.itens.filter((i) => i.titulo.trim() !== "").map((i) => ({
@@ -140,6 +143,7 @@ export function edicaoDePrevia(s: EstadoEditor, tipo: TipoEdicao, id: string): E
   return {
     id, tipo, data: s.data, titulo: aparar(s.titulo) || (tipo === "diaria" ? "Agenda Diária" : "Sem título"),
     subtitulo: aparar(s.subtitulo) || null, estado: "rascunho", publicadaEm: null,
+    fotos: s.fotos?.filter((f) => f.incluir),
     blocos: d.blocos, itens: itensDeEstado(s), quiz,
   };
 }
@@ -149,6 +153,10 @@ export type Pendencia = { campo: string; texto: string; bloqueia: boolean };
 /** Conferência: o que falta ou merece atenção antes de publicar. "bloqueia" impede o botão Publicar. */
 export function pendencias(s: EstadoEditor, tipo: TipoEdicao): Pendencia[] {
   const p: Pendencia[] = [];
+  if (s.fotos?.some((f) => f.incluir && !f.legenda.trim()))
+    p.push({ campo: "fotos", texto: "Adicione uma legenda a cada foto selecionada.", bloqueia: true });
+  if (s.fotos?.length && !s.fotos.some((f) => f.incluir))
+    p.push({ campo: "fotos", texto: "Sem fotos selecionadas. A publicação descartará as imagens do rascunho.", bloqueia: false });
   if (textoLimpo(s.titulo.trim(), 160, { linha: true }) === null) p.push({ campo: "titulo", texto: "Informe o título (até 160 caracteres, em uma linha).", bloqueia: true });
   const blocos = blocosDeEstado(s, tipo);
   const itens = s.itens.filter((i) => i.titulo.trim() !== "");

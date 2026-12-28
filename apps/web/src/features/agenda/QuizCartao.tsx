@@ -57,7 +57,7 @@ export function QuizCartao({ edicaoId, quiz, previa = false }: { edicaoId: strin
                   disabled={respondido || enviando || previa} onChange={() => setEscolha(i)}
                 />
                 <span className={s.letra} aria-hidden="true">{letra(i)}</span>
-                <span>{a}</span>
+                <span className={s.respostaTexto}>{a}</span>
                 {certa ? <span className={s.marca}>Resposta correta</span> : errada ? <span className={s.marca}>Sua resposta</span> : null}
               </label>
             );

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Banner, Button, Dialog, IconAlert, IconArrowDown, IconArrowUp, IconCheck, IconPlus, IconTrash, Input, Select, Textarea, useToast } from "@/components/ui";
 import { publicarEdicao, salvarRascunho, type Motivo } from "./acoes";
+import { Galeria } from "./Galeria";
 import { Cabecalho, EdicaoLeitura } from "./Leitura";
 import {
   blocoVazio, dadosDeEstado, edicaoDePrevia, itemVazio, novaChave, pendencias, quizVazio,
@@ -270,6 +271,7 @@ export function EditorEdicao({ id, tipo, inicial }: Props) {
             <>
               <section className={s.cartao} aria-labelledby="ed-hoje">
                 <div className={s.secaoCab}><h2 className={s.secaoTitulo} id="ed-hoje">{ROTULO_SECAO.hoje}</h2></div>
+                <Galeria edicao={id} fotos={e.fotos ?? []} alterar={(fotos) => alterar({ fotos })} />
                 <div className={s.campos}>
                   <p className={s.mudo}>Indicadores são opcionais: só preencha números e rótulos que você conferiu no PDF.</p>
                   {e.indicadores.map((i, n) => (
@@ -323,7 +325,7 @@ export function EditorEdicao({ id, tipo, inicial }: Props) {
             {pend.length === 0 ? <p className={s.texto}><IconCheck size={20} /> Nada pendente.</p> : (
               <ul className={s.pendencias} aria-label="Pendências da edição">
                 {pend.map((p, i) => (
-                  <li key={i} className={p.bloqueia ? s.pendBloqueia : s.pendAviso}><IconAlert size={20} /><span>{p.texto}</span></li>
+                  <li key={i} className={p.bloqueia ? s.pendBloqueia : s.pendAviso}><IconAlert size={20} /><span><strong>{p.bloqueia ? "Bloqueio" : "Aviso"}</strong> · {p.texto}</span></li>
                 ))}
               </ul>
             )}

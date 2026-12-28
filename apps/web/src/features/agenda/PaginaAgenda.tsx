@@ -25,7 +25,7 @@ export async function PaginaAgenda({ id, filtro }: { id?: string; filtro: Filtro
   }
 
   const acoesEditor = editor ? (
-    <Link href="/agenda/editor" className={s.botao}><IconPencil size={20} /> Gerenciar</Link>
+    <Link href="/agenda/editor" className={`${s.botao} ${s.primario}`}><IconPencil size={20} /> Gerenciar</Link>
   ) : null;
 
   let atual: Edicao | null = null;

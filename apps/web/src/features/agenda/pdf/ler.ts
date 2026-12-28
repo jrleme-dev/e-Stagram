@@ -24,5 +24,5 @@ export function lerPaginas(paginas: PaginaPdf[], op: OpcoesLeitura): LeituraPdf 
 }
 
 export async function lerPdfAgenda(dados: Uint8Array, op: OpcoesLeitura): Promise<LeituraPdf> {
-  return lerPaginas(await extrairPaginas(dados), op);
+  return lerPaginas(await extrairPaginas(dados, op.tipo === "diaria"), op);
 }

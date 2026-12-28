@@ -15,6 +15,7 @@ export type PaginaPdf = {
   segmentos: Segmento[];
   links: LinkPdf[];
   imagens: number;
+  fotos?: import("./fotos.ts").FotoImportada[];
 };
 
 export type Alerta = { nivel: "atencao" | "info"; texto: string };

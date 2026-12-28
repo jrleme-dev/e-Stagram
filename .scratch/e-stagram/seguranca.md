@@ -772,3 +772,16 @@ Checklist verificado:
 6. Config: nenhum domínio novo na CSP (`img-src` já cobre o Storage e `blob:`); sem serviço externo de GIFs.
 8. LGPD: metadados e comentários do GIF descartados no reencode.
 Riscos residuais: (baixa) custo de CPU por GIF de 120 quadros (limitado pelo limite de posts por hora); (baixa) WebP animado não respeita "movimento reduzido" do navegador.
+
+## Fotos da Agenda Diária, ticket 65 (28/12/2026)
+Escopo: migration `20261228110000_agenda_fotos_diaria.sql` (tabela `private.agenda_foto`, `agenda_importar_fotos`, `agenda_ler_foto`, ajustes aditivos em `agenda_montar`, `agenda_salvar_rascunho`, `agenda_publicar`), rota `/agenda-fotos/[edicao]/[foto]`, leitor de imagens do PDF (`pdf/extrair.ts`, `fotos.ts`, `normalizarFoto.ts`), galeria e editor.
+1. Controle de acesso: tabela com RLS ligada, sem política e sem `grant`; funções `security definer`, `search_path=''`, `execute` só a `authenticated`, chamador validado dentro (editor para importar; membro ativo para ler). Rascunho: só o dono importa; só editor lê; membro nunca. Publicada: só a foto incluída e dentro do prazo. Testado em `supabase/tests/agenda_fotos.test.sql` (anônimo, membro, suspenso, editor, outro editor, admin), em transação revertida na produção. Sem IDOR: a rota exige os dois UUIDs e o banco confere que a foto é daquela edição.
+2. Sessão: nada novo; a rota usa a sessão do próprio usuário, sem `service_role`.
+3. Entrada e saída: as imagens vêm do PDF lido no servidor (já validado: assinatura, 4 MB, 12 páginas, sem conteúdo ativo) e são **reencodadas** com `sharp` (limite de pixels de origem, WebP novo, sem metadados); o editor não envia arquivo de imagem. O banco confere tamanho (até 256 KiB) e o contêiner RIFF/WEBP; legenda até 240 caracteres, sem quebra de linha, texto simples (React escapa; vira `alt`). Resposta com `Content-Type: image/webp`, `nosniff`, `no-store`.
+4. Mídia: EXIF e metadados descartados na conversão; sem Storage novo; nomes de arquivo inexistentes (a rota usa UUID).
+5. Abuso: importação 20 por minuto, 8 fotos e 256 KiB cada; leitura do PDF continua com 10 por hora; espaço no banco limitado a ~2 MiB por edição e 30 dias de guarda.
+6. Config: nenhuma dependência nova (`sharp` já existia, usado também no GIF); CSP inalterada (`img-src 'self'` cobre a rota); sem segredo novo.
+7. Dependências: `npm audit` sem achados.
+8. LGPD: as fotos podem mostrar colaboradores; ficam só para membros ativos, por até 30 dias, apagadas em cascata com a edição; texto de privacidade atualizado; nenhum reconhecimento de pessoas nem associação de nomes.
+9. Auditoria: importação de fotos não tem ação própria (a publicação e a substituição já são auditadas em `agenda_publicada`/`agenda_substituida`).
+Riscos residuais: (baixa) um editor que chame a RPC direto pode gravar bytes com cabeçalho RIFF/WEBP que não sejam uma imagem válida; mitigado porque é papel de confiança, a resposta sai como `image/webp` com `nosniff` e o formato é decodificado só pelo navegador do membro; (baixa) `agenda_ler_foto` não tem limite por minuto (é `stable`) e cada resposta tem até ~350 KB em base64, só para membro autenticado; (baixa) crescimento do banco e dos backups por causa das imagens em `bytea` (até ~60 MiB no pior caso); (info) a seleção automática de candidatas é heurística e depende do editor conferir as bordas da imagem.

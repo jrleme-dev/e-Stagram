@@ -27,7 +27,7 @@ function mensagemLeitura(r: Extract<ResultadoLeituraPdf, { ok: false }>): string
   return MENSAGEM[r.motivo as Motivo] ?? "Não foi possível ler o PDF agora.";
 }
 
-export function NovaEdicao() {
+export function NovaEdicao({ previa = false }: { previa?: boolean }) {
   const router = useRouter();
   const hoje = hojeEmBrasilia();
   const [tipo, setTipo] = useState<TipoEdicao>("diaria");
@@ -55,6 +55,10 @@ export function NovaEdicao() {
 
   async function criar(e: React.FormEvent) {
     e.preventDefault();
+    if (previa) {
+      router.push("/agenda-previa?vista=leitura");
+      return;
+    }
     setEnviando(true);
     setErro(null);
     if (arquivo) {
@@ -86,6 +90,7 @@ export function NovaEdicao() {
   return (
     <form className={s.painel} onSubmit={(e) => void criar(e)} aria-labelledby="nova-titulo">
       <h2 id="nova-titulo">Nova edição</h2>
+      {previa ? <p className={s.mudo}>Prévia com dados de exemplo. O arquivo não será enviado e nenhum rascunho será criado.</p> : null}
       <div className={s.campos}>
         <Select label="Tipo" value={tipo} onChange={(e) => setTipo(e.target.value as TipoEdicao)}>
           <option value="diaria">Agenda Diária</option>
@@ -113,7 +118,7 @@ export function NovaEdicao() {
   );
 }
 
-export function ResultadoDaLeitura({ lido }: { lido: Lido }) {
+export function ResultadoDaLeitura({ lido, previa = false }: { lido: Lido; previa?: boolean }) {
   const router = useRouter();
   const r = lido.resumo;
   const partes = [
@@ -127,7 +132,7 @@ export function ResultadoDaLeitura({ lido }: { lido: Lido }) {
       <h2 id="leitura-titulo">PDF lido</h2>
       <p className={s.leituraOk} role="status">
         <IconCheck size={20} /> <span>{r.paginas} página{r.paginas === 1 ? "" : "s"} lida{r.paginas === 1 ? "" : "s"}: {partes.length > 0 ? partes.join(", ") : "nenhum conteúdo reconhecido"}.
-        O rascunho foi criado; ele só vai ao ar quando você publicar.</span>
+        {previa ? "Resultado simulado. Nenhum rascunho foi criado." : "O rascunho foi criado e só vai ao ar quando você publicar."}</span>
       </p>
       {lido.alertas.length > 0 ? (
         <ul className={s.pendencias} aria-label="Pontos para conferir">
@@ -136,7 +141,7 @@ export function ResultadoDaLeitura({ lido }: { lido: Lido }) {
           ))}
         </ul>
       ) : null}
-      <div className={s.acoesLeitura}><Button onClick={() => router.push(`/agenda/editor/${lido.id}`)}>Abrir conferência</Button></div>
+      <div className={s.acoesLeitura}><Button onClick={() => router.push(previa ? "/agenda-previa" : `/agenda/editor/${lido.id}`)}>{previa ? "Voltar à prévia" : "Abrir conferência"}</Button></div>
     </section>
   );
 }

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { IconCalendar, IconExternal, IconHelp, IconLeaf, IconNews, IconStar } from "@/components/ui";
 import { BarraSecoes } from "./BarraSecoes";
+import { Galeria } from "./Galeria";
 import { QuizCartao } from "./QuizCartao";
 import { dataLonga, diaDaSemana, linkValido, ROTULO_SECAO, type Bloco, type Edicao, type Item } from "./tipos";
 import s from "./agenda.module.css";
@@ -12,6 +13,11 @@ export function Cabecalho({ edicao, acoes }: { edicao: Pick<Edicao, "tipo" | "da
   const especial = edicao.tipo === "especial";
   return (
     <header className={s.heroi}>
+      <svg className={s.ondas} viewBox="0 0 520 180" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        {Array.from({ length: 19 }, (_, i) => (
+          <path key={i} d={`M 0 ${182 + i * 3} C 180 ${180 - i * 5}, 360 ${20 + i * 9}, 524 ${30 + i * 4}`} />
+        ))}
+      </svg>
       <span className={s.heroiIcone}>{especial ? <IconStar size={24} /> : <IconCalendar size={24} />}</span>
       <div className={s.heroiCorpo}>
         {especial ? <span className={`${s.selo} ${s.seloEspecial}`}><IconStar size={20} /> Edição Especial</span> : <span className={s.selo}>Comunicado do dia</span>}
@@ -127,12 +133,13 @@ export function EdicaoLeitura({ edicao, previa = false }: { edicao: Edicao; prev
     );
   }
   const hoje = edicao.blocos.filter((b) => b.secao === "hoje");
+  const temHoje = hoje.length > 0 || !!edicao.fotos?.some((f) => f.incluir);
   const clipping = edicao.itens.filter((i) => i.secao === "clipping");
   const saude = edicao.itens.filter((i) => i.secao === "saude");
   const outros = edicao.itens.filter((i) => i.secao === "outros");
   type Secao = { id: string; rotulo: string; icone: ReactNode };
   const secoes: Secao[] = ([
-    hoje.length > 0 ? { id: "secao-hoje", rotulo: ROTULO_SECAO.hoje, icone: <IconCalendar size={20} /> } : null,
+    temHoje ? { id: "secao-hoje", rotulo: ROTULO_SECAO.hoje, icone: <IconCalendar size={20} /> } : null,
     clipping.length > 0 ? { id: "secao-clipping", rotulo: "Clipping", icone: <IconNews size={20} /> } : null,
     saude.length > 0 ? { id: "secao-saude", rotulo: "Saúde e bem-estar", icone: <IconLeaf size={20} /> } : null,
     outros.length > 0 ? { id: "secao-outros", rotulo: "Outros", icone: <IconNews size={20} /> } : null,
@@ -145,10 +152,11 @@ export function EdicaoLeitura({ edicao, previa = false }: { edicao: Edicao; prev
   return (
     <>
       {secoes.length > 1 ? <BarraSecoes secoes={secoes.map((x) => ({ id: x.id, rotulo: x.rotulo }))} icones={secoes.map((x) => <span key={x.id} aria-hidden="true" className={s.iconeBarra}>{x.icone}</span>)} /> : null}
-      {hoje.length > 0 ? (
+      {temHoje ? (
         <section className={s.cartao} id="secao-hoje" aria-labelledby="secao-hoje-titulo">
           <CabecalhoSecao id="secao-hoje" icone={<IconCalendar size={20} />} titulo={ROTULO_SECAO.hoje} sub="Números e avisos do dia" />
           <BlocosHoje blocos={hoje} />
+          <Galeria edicao={edicao.id} fotos={edicao.fotos ?? []} />
         </section>
       ) : null}
       {clipping.length > 0 ? <SecaoNoticias id="secao-clipping" icone={<IconNews size={20} />} titulo={ROTULO_SECAO.clipping} itens={clipping} /> : null}
@@ -157,7 +165,7 @@ export function EdicaoLeitura({ edicao, previa = false }: { edicao: Edicao; prev
       {edicao.quiz ? (
         <section className={`${s.cartao} ${s.quiz}`} id="secao-quiz" aria-labelledby="secao-quiz-titulo">
           <CabecalhoSecao id="secao-quiz" icone={<IconHelp size={20} />} titulo={ROTULO_SECAO.quiz} sub="Uma resposta por pessoa" />
-          <QuizCartao edicaoId={edicao.id} quiz={edicao.quiz} previa={previa} />
+          <QuizCartao key={edicao.id} edicaoId={edicao.id} quiz={edicao.quiz} previa={previa} />
         </section>
       ) : null}
     </>

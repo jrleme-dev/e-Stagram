@@ -115,7 +115,16 @@ export async function duplicarEdicao(id: unknown): Promise<ResultadoEditor> {
   if (!origem) return { ok: false, motivo: "nao_encontrada" };
   const novo = await criarRascunho({ tipo: origem.tipo as TipoEdicao, data: origem.data, titulo: origem.tipo === "especial" ? origem.titulo : "" });
   if (!novo.ok) return novo;
-  const salvo = await salvarRascunho(novo.id, dadosDeEdicao(origem));
+  if (origem.fotos?.length) {
+    const cliente = await criarClienteServidor();
+    const { error } = await cliente.rpc("agenda_importar_fotos", { p_id: novo.id, p_origem: id });
+    if (error) {
+      await excluirEdicao(novo.id);
+      return { ok: false, motivo: motivoDe(error.message) };
+    }
+  }
+  // A cópia tem IDs próprios e já trouxe a seleção e as legendas na RPC.
+  const salvo = await salvarRascunho(novo.id, { ...dadosDeEdicao(origem), fotos: undefined });
   if (!salvo.ok) {
     await excluirEdicao(novo.id);
     return salvo;
@@ -191,6 +200,13 @@ export async function lerPdfEdicao(formulario: FormData): Promise<ResultadoLeitu
     alertas.unshift({ nivel: "atencao", texto: "O banco recusou parte do conteúdo lido, então o rascunho foi criado vazio. Preencha na conferência." });
   } else if (salvo.linksDescartados > 0) {
     alertas.push({ nivel: "atencao", texto: `${salvo.linksDescartados} link${salvo.linksDescartados === 1 ? "" : "s"} não ${salvo.linksDescartados === 1 ? "é" : "são"} do Núcleo e foi descartado.` });
+  }
+  if (leitura.fotos?.length) {
+    const gravadas = await supabase.rpc("agenda_importar_fotos", { p_id: novo.id, p_fotos: leitura.fotos })
+      .then(({ data: n, error }) => error ? 0 : Number(n), () => 0);
+    alertas.unshift(gravadas > 0
+      ? { nivel: "info", texto: `${gravadas} imagem(ns) no rascunho. Selecione as fotos e escreva as legendas na conferência.` }
+      : { nivel: "atencao", texto: "Não foi possível guardar as fotos. O rascunho foi mantido. Confira antes de publicar." });
   }
   atualizar();
   return { ok: true, id: novo.id, alertas, resumo: leitura.resumo, gravou: salvo.ok };
