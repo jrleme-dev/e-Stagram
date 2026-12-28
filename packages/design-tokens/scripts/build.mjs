@@ -271,3 +271,7 @@ writeFileSync(join(saida, "festivos-efeitos.css"),
     return `:root[data-festivo="${x.id}"] {\n${linhas.join("\n")}\n}`;
   }).join("\n") + "\n");
 console.log("tokens: efeitos festivos gerados (CSS)");
+
+// Temas de post (ticket 68): CSS e TypeScript do catálogo, da arte e das animações.
+import { gerarTemasPost } from "./temas-post-gerar.mjs";
+gerarTemasPost(saida);

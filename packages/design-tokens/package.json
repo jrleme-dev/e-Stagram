@@ -12,12 +12,13 @@
     "./festivos-efeitos.css": "./dist/festivos-efeitos.css",
     "./festivos.generated": "./dist/festivos.generated.ts",
     "./festivos-arte.generated": "./dist/festivos-arte.generated.ts",
-    "./festivos.json": "./festivos.json"
+    "./festivos.json": "./festivos.json",
+    "./temas-post.css": "./dist/temas-post.css",
+    "./temas-post.generated": "./dist/temas-post.generated.ts"
   },
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "node --test scripts/*.test.mjs",
-    "previa": "node scripts/previa.mjs",
-    "previa-temas-post": "node scripts/previa-temas-post.mjs"
+    "previa": "node scripts/previa.mjs"
   }
 }

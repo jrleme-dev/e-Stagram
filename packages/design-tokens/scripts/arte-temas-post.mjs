@@ -137,10 +137,61 @@ export function nosParaSvg(nos, animar = true) {
       const dentro = n.anim && animar ? `<g class="tp-${n.anim}" style="animation-delay:${n.delay ?? 0}ms">${filhos}</g>` : filhos;
       return t.length ? `<g${a("transform", t.join(" "))}>${dentro}</g>` : dentro;
     }
-    const cmum = `${a("fill", n.fill)}${a("stroke", n.stroke)}${a("stroke-width", n.w)}${a("stroke-linecap", n.cap)}${a("opacity", n.o)}`;
+    const cmum = `${a("fill", n.fill)}${a("stroke", n.stroke)}${a("stroke-width", n.w)}${a("stroke-linecap", n.cap)}${a("stroke-dasharray", n.da)}${a("opacity", n.o)}`;
     if (n.k === "path") return `<path${a("d", n.d)}${cmum}/>`;
     if (n.k === "circle") return `<circle${a("cx", n.cx)}${a("cy", n.cy)}${a("r", n.r)}${cmum}/>`;
     if (n.k === "ellipse") return `<ellipse${a("cx", n.cx)}${a("cy", n.cy)}${a("rx", n.rx)}${a("ry", n.ry)}${cmum}/>`;
     return `<rect${a("x", n.x)}${a("y", n.y)}${a("width", n.w)}${a("height", n.h)}${a("rx", n.rx)}${a("fill", n.fill)}${a("opacity", n.o)}/>`;
   }).join("");
+}
+
+// ---------------------------------------------------------------------------
+// Layout do protótipo e-Stagram_Temas_de_Post (28/12/2026): grafismo atrás do motivo e ícone linear do selo.
+// ---------------------------------------------------------------------------
+
+/** Ícone linear do selo (viewBox 0 0 24 24, traço 1,8 em currentColor): identifica o tema sem repetir a ilustração. */
+export const ICONES_SELO = {
+  academia: "M2 10v4M5 6v12M8 8v8M8 12h8M16 8v8M19 6v12M22 10v4",
+  corrida: "M4 6h6M2 10h6M6 14h5M5 18h15l1-4-6-2-3-7",
+  natacao: "M2 8q3-3 5 0t5 0 5 0 5 0M2 13q3-3 5 0t5 0 5 0 5 0M2 18q3-3 5 0t5 0 5 0 5 0",
+  churrasco: "M3 11h18a9 8 0 0 1-18 0M9 19l-2 3m8-3 2 3M8 8q-2-2 0-4m4 4q2-3 0-6m4 6q-2-2 0-4",
+  carnaval: "M2 8q10-6 20 0-1 13-10 7Q3 21 2 8ZM6 10l3 1m9-1-3 1",
+  futebol: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 7l5 4-2 5H9l-2-5ZM12 7V2M7 11 3 9m14 2 4-2M9 16l-2 4m8-4 2 4",
+  aniversario: "M4 10h16v10H4ZM4 14q2 3 4 0t4 0 4 0 4 0M8 10V6m8 4V6m-4 4V4",
+  viagem: "M2 12l8-3 5-7 3 1-2 6 6 3v2l-6-1 2 7-3 1-5-8-8 1Z",
+  cafe: "M3 9h14v6q0 5-7 5t-7-5ZM17 10q8 0 2 6h-2M6 6V3m4 3V2m4 4V3",
+  musica: "M9 17V5l11-2v12M9 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0M20 15a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
+};
+
+const R = (n, fn) => Array.from({ length: n }, (_, j) => fn(j)).flat();
+const S = (d, w = 1.6, da) => ({ k: "path", d, fill: "none", stroke: "currentColor", w, cap: "round", ...(da ? { da } : {}) });
+
+/**
+ * Grafismo (viewBox 0 0 250 124, cor currentColor = cor do tema) que varia com o assunto e fica atrás do motivo.
+ * `o` é a opacidade do conjunto (mais baixa nos de traço grosso). Gerado por regra fixa, sem aleatoriedade.
+ */
+export function grafismo(id) {
+  const f = {
+    academia: () => ({ o: 0.14, nos: R(7, (j) => S(`M${60 + j * 32} 132l58-140`, j % 2 ? 3 : 13)) }),
+    corrida: () => ({ o: 0.29, nos: R(9, (j) => S(`M${(j * 18) % 70} ${j * 12 + 15}h${40 + j * 19}`, (j % 3) + 1, "24 8 6 6")) }),
+    natacao: () => ({ o: 0.29, nos: R(5, (j) => S(`M2 ${55 + j * 14}q16-14 32 0t32 0 32 0 32 0 32 0 32 0 32 0 32 0`, 2)) }),
+    churrasco: () => ({ o: 0.14, nos: R(5, (j) => S(`M${36 + j * 50} 130q24-18 0-34t0-36 0-38`, 3, "12 6")) }),
+    carnaval: () => ({ o: 0.14, nos: R(23, (j) => S(`M${25 + ((j * 41) % 220)} ${(j * 79) % 120}l${j % 2 ? 4 : -5} 6`, 3)) }),
+    futebol: () => ({ o: 0.29, nos: [S("M60 0v108h211M115 0v76h155M117 54a25 25 0 0 1 0-50M217 0v125", 2)] }),
+    aniversario: () => ({
+      o: 0.29,
+      nos: [...R(10, (j) => ({ k: "circle", cx: (j * 61) % 226 + 16, cy: (j * 31) % 113 + 5, r: (j % 5) + 2, fill: "currentColor" })), S("M14 4Q100 88 260 7", 2, "4 8")],
+    }),
+    viagem: () => ({ o: 0.29, nos: [S("M0 89C75 124 115 53 74 44S50 118 140 70L240 20", 2, "5 6"), { k: "circle", cx: 14, cy: 93, r: 5, fill: "currentColor" }] }),
+    cafe: () => ({ o: 0.14, nos: R(4, (j) => S(`M${53 + j * 63} 125c-32-49 32-59 0-110`, 5, "23 8")) }),
+    musica: () => ({
+      o: 0.29,
+      nos: R(40, (j) => {
+        const h = 5 + Math.abs(Math.sin(j * 0.56)) * 28;
+        return S(`M${j * 7} ${+(63 - h).toFixed(3)}v${+(h * 2).toFixed(3)}`, 3);
+      }),
+    }),
+  }[id];
+  if (!f) throw new Error(`tema sem grafismo: ${id}`);
+  return f();
 }
