@@ -68,6 +68,8 @@ data class PostFeed(
     val agenda: AvisoAgendaNoFeed? = null,
     /** Tema do post (ticket 68): id do catálogo (`EstagramTemasPost`); desconhecido ou ausente = post normal. */
     val tema: String? = null,
+    /** Presente quando o post é o cartão de aniversário do dia (ticket 69): post do sistema, sem autor nem menu, só no Geral e no detalhe. */
+    val aniversario: CartaoAniversarioNoFeed? = null,
 ) {
     /** Reações para exibir: enquanto o detalhamento não chegou, as curtidas existentes valem como corações. */
     val resumo: ResumoReacoes

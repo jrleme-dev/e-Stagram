@@ -54,6 +54,7 @@ object TextoNotificacao {
             "mencao" ->
                 if (n.comentarioTrecho != null) ResumoNotificacao("$ator marcou você em um comentário", limpar(n.comentarioTrecho), post)
                 else ResumoNotificacao("$ator marcou você em um post", limpar(n.postTrecho), post)
+            "aniversario" -> ResumoNotificacao(limpar(n.texto) ?: "Hoje é aniversário de alguém que você segue", null, post)
             "evento" -> ResumoNotificacao(
                 limpar(n.texto) ?: "Aviso de evento", null,
                 n.eventoId?.takeIf { ID.matches(it) }?.let { DestinoNotificacao.Evento(it) } ?: DestinoNotificacao.Nenhum,

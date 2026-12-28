@@ -102,6 +102,8 @@ fun Mensagens.dePost(e: ErroApi): String = when (e.codigo) {
     "tema_invalido" -> "Esse tema não existe. Escolha um da lista."
     "tema_indisponivel" -> "Este post não aceita tema."
     "limite_temas" -> "Você já aplicou ${br.com.jrlemedev.estagram.design.EstagramTemasPost.APLICACOES} temas nas últimas ${br.com.jrlemedev.estagram.design.EstagramTemasPost.HORAS} horas. Publique sem tema ou tente mais tarde."
+    "aniversario_invalido" -> "Confira a data de aniversário: escolha um dia e um mês que existam."
+    "limite_aniversario" -> "Você já mudou a data 3 vezes nos últimos 30 dias. Tente de novo mais tarde."
     "enquete_invalida" -> "Confira a enquete: de 2 a 4 opções diferentes, de até 40 caracteres cada."
     "enquete_encerrada" -> "Esta enquete já foi encerrada."
     "opcao_invalida" -> "Essa opção não existe mais. Atualize o feed."

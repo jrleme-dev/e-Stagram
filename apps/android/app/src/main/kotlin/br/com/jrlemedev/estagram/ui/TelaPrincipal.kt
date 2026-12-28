@@ -84,6 +84,7 @@ class FabricaModelos(
     val social: br.com.jrlemedev.estagram.rede.FonteSocial,
     val admin: br.com.jrlemedev.estagram.rede.FonteAdmin? = null,
     val eventos: br.com.jrlemedev.estagram.rede.FonteEventos? = null,
+    val aniversarios: br.com.jrlemedev.estagram.aniversarios.FonteAniversarios? = null,
     val festivos: br.com.jrlemedev.estagram.festivos.FonteFestivos? = null,
     val conversas: br.com.jrlemedev.estagram.mensagens.ConversasViewModel? = null,
     val conversa: @Composable (String) -> br.com.jrlemedev.estagram.mensagens.ConversaViewModel = { error("sem mensagens") },
@@ -99,7 +100,7 @@ fun TelaPrincipal(
     // Um batimento e uma consulta a cada 45 s, só com o app visível (o banco só grava se passaram 20 s do último).
     EnquantoVisivel(presenca) { while (true) { presenca.batimento(); presenca.atualizar(); kotlinx.coroutines.delay(45_000) } }
     LaunchedEffect(presenca.registros) { kotlinx.coroutines.delay(300); presenca.atualizar() }
-    androidx.compose.runtime.CompositionLocalProvider(LocalSocial provides modelos.social, LocalAdmin provides modelos.admin, LocalEventos provides modelos.eventos, LocalFestivos provides modelos.festivos, LocalPresenca provides presenca, LocalImagens provides imagens) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalSocial provides modelos.social, LocalAdmin provides modelos.admin, LocalEventos provides modelos.eventos, LocalAniversarios provides modelos.aniversarios, LocalFestivos provides modelos.festivos, LocalPresenca provides presenca, LocalImagens provides imagens) {
         ConteudoPrincipal(perfil, feed, imagens, modelos, aoSair, aoVerBoasVindas, conversaInicial, aoAbrirConversa, eventoInicial, aoAbrirEventoInicial)
     }
 }
@@ -135,6 +136,8 @@ private fun ConteudoPrincipal(
     // Eventos: "" = lista, outro valor = id do evento aberto (o banco confere o acesso ao carregar).
     var eventosAberto by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(eventoInicial) { if (eventoInicial != null && modelos.eventos != null) { eventosAberto = eventoInicial; postAberto = null; aoAbrirEventoInicial() } }
+    // Aniversariantes do mês (ticket 69): true = tela aberta por cima das abas.
+    var aniversariosAberto by rememberSaveable { mutableStateOf(false) }
     val conversasVm = modelos.conversas
     val estadoConversas = conversasVm?.estado?.collectAsState()?.value
     // Toque no aviso de uma mensagem: abre a conversa (o banco confere o acesso ao carregar).
@@ -203,6 +206,17 @@ private fun ConteudoPrincipal(
         janelas()
         return
     }
+    // Aniversariantes do mês por cima das abas (depois do post: "Ver cartão" abre o cartão do dia sobre a lista).
+    if (aniversariosAberto && modelos.aniversarios != null) {
+        Box(Modifier.fillMaxSize().background(c.bgCanvas).safeDrawingPadding()) {
+            TelaAniversarios(
+                aoVoltar = { aniversariosAberto = false }, aoAbrirPerfil = { aniversariosAberto = false; abrirPerfil(it) },
+                aoAbrirCartao = { id -> feed.abrirPostPorId(id) { postAberto = it } },
+            )
+        }
+        janelas()
+        return
+    }
     // Eventos por cima das abas (depois do post: ao tocar em "Ver reações e comentários" o post abre sobre os eventos e volta para eles).
     val eventosFonte = modelos.eventos
     if (eventosAberto != null && eventosFonte != null) {
@@ -256,7 +270,8 @@ private fun ConteudoPrincipal(
                     { instantsAberto = true }, { mensagensAberto = "" },
                     { configAberta = true }, { avisoAberto = true }, { avisosAbertos = true },
                     if (perfil.admin) ({ adminAberto = "" }) else null,
-                    if (modelos.eventos != null) ({ eventosAberto = "" }) else null, aoVerBoasVindas, aoSair,
+                    if (modelos.eventos != null) ({ eventosAberto = "" }) else null,
+                    if (modelos.aniversarios != null) ({ aniversariosAberto = true }) else null, aoVerBoasVindas, aoSair,
                 )
                 // Em janelas médias o conteúdo fica centralizado, com no máximo 680 dp de largura.
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
@@ -299,7 +314,7 @@ private fun ConteudoPrincipal(
 private fun TopoApp(
     perfil: PerfilApp, instantsPendentes: Int, conversasNaoLidas: Int, temConversas: Boolean,
     aoInstants: () -> Unit, aoConversas: () -> Unit, aoConfig: () -> Unit, aoAviso: () -> Unit, aoMeusAvisos: () -> Unit,
-    aoAdmin: (() -> Unit)?, aoEventos: (() -> Unit)?, aoAjuda: () -> Unit, aoSair: () -> Unit,
+    aoAdmin: (() -> Unit)?, aoEventos: (() -> Unit)?, aoAniversarios: (() -> Unit)?, aoAjuda: () -> Unit, aoSair: () -> Unit,
 ) {
     val c = LocalCores.current
     var aberto by remember { mutableStateOf(false) }
@@ -329,6 +344,7 @@ private fun TopoApp(
                 DropdownMenu(expanded = aberto, onDismissRequest = { aberto = false }, containerColor = c.bgRaised, shape = RoundedCornerShape(EstagramRadius.md.dp)) {
                     DropdownMenuItem(text = { Text("@${perfil.usuario}", color = c.textSecondary) }, onClick = { aberto = false }, enabled = false)
                     if (aoEventos != null) ItemMenu("Eventos", Icones.Calendario) { aberto = false; aoEventos() }
+                    if (aoAniversarios != null) ItemMenu("Aniversariantes do mês", Icones.Calendario) { aberto = false; aoAniversarios() }
                     ItemMenu("Preferências", Icones.Pessoa) { aberto = false; aoConfig() }
                     ItemMenu("Sugestões e problemas", Icones.Info) { aberto = false; aoAviso() }
                     ItemMenu("Meus avisos", Icones.Info) { aberto = false; aoMeusAvisos() }

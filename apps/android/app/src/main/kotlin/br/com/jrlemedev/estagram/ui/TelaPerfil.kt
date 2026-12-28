@@ -225,6 +225,17 @@ private fun Cabecalho(
                     Icon(Icones.Escudo, null, tint = c.actionLink, modifier = Modifier.size(16.dp))
                     Text(detalhe, color = c.textMuted, style = MaterialTheme.typography.bodySmall)
                 }
+                // Aniversário (ticket 69): o banco só devolve para a própria pessoa e para seguidores mútuos; sem retorno, nada aparece.
+                val aniv = LocalAniversarios.current
+                val dataAniv by androidx.compose.runtime.produceState<br.com.jrlemedev.estagram.aniversarios.DataAniversario?>(null, p.perfil.id, aniv) {
+                    value = try { aniv?.aniversarioDoPerfil(p.perfil.id) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
+                }
+                dataAniv?.let { d ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(Icones.Calendario, null, tint = c.actionLink, modifier = Modifier.size(16.dp))
+                        Text("Aniversário: ${br.com.jrlemedev.estagram.aniversarios.LogicaAniversarios.rotulo(d)}", color = c.textMuted, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
             }
             // Mesmo cabeçalho para o próprio perfil e o de outras pessoas; só as ações mudam (o banco confere cada uma).
             FlowRow(

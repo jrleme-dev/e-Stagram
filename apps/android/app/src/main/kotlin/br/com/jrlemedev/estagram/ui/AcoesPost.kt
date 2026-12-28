@@ -59,7 +59,7 @@ fun rememberAcoesDoPost(feed: FeedViewModel, aoAbrir: (PostFeed) -> Unit, aoAbri
     )
     val janelas: @Composable () -> Unit = {
         when (val d = dialogo) {
-            is DialogoPost.Editar -> DialogoEditar(d.post.texto, d.post.tema, aceitaTema = d.post.enquete == null && d.post.evento == null && d.post.agenda == null, aoFechar = { dialogo = null }) { novo, tema, mudou ->
+            is DialogoPost.Editar -> DialogoEditar(d.post.texto, d.post.tema, aceitaTema = d.post.enquete == null && d.post.evento == null && d.post.agenda == null && d.post.aniversario == null, aoFechar = { dialogo = null }) { novo, tema, mudou ->
                 feed.editarPost(d.post.id, novo, tema, mudou) { dialogo = null }
             }
             is DialogoPost.Excluir -> DialogoConfirmar(

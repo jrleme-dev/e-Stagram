@@ -41,7 +41,7 @@ class SupabaseApi(
     private val armazem: ArmazemSessao,
     private val agoraS: () -> Long = { System.currentTimeMillis() / 1000 },
     permitirHttpEmTeste: Boolean = false,
-) : FonteFeed, FontePosts, FontePublicar, FontePessoas, FonteNotificacoes, FonteInstants, FonteConfiguracoes, FonteSocial, FonteAdmin, FonteMensagens, FonteEventos, br.com.jrlemedev.estagram.festivos.FonteFestivos, br.com.jrlemedev.estagram.boletim.FonteBoletim {
+) : FonteFeed, FontePosts, FontePublicar, FontePessoas, FonteNotificacoes, FonteInstants, FonteConfiguracoes, FonteSocial, FonteAdmin, FonteMensagens, FonteEventos, br.com.jrlemedev.estagram.festivos.FonteFestivos, br.com.jrlemedev.estagram.boletim.FonteBoletim, br.com.jrlemedev.estagram.aniversarios.FonteAniversarios {
     private val base: HttpUrl = baseUrl.toHttpUrl().also {
         require(it.isHttps || permitirHttpEmTeste) { "A URL do Supabase precisa ser https." }
     }
@@ -1006,6 +1006,27 @@ class SupabaseApi(
         rpc("boletim_marcar_lido", buildJsonObject { put("p_id", idValido(id)) })
     }
 
+    // --- Aniversários (ticket 69): permissão, teto de mudanças, visibilidade (mútuos) e geração do cartão são do banco ---
+
+    override suspend fun aniversarioDoPerfil(perfilId: String): br.com.jrlemedev.estagram.aniversarios.DataAniversario? =
+        br.com.jrlemedev.estagram.aniversarios.LogicaAniversarios.lerDataDoPerfil(rpc("aniversario_do_perfil", buildJsonObject { put("p_perfil", idValido(perfilId)) }).take(2_000))
+
+    override suspend fun salvarAniversario(mes: Int, dia: Int) {
+        require(br.com.jrlemedev.estagram.aniversarios.LogicaAniversarios.lerData(mes, dia) != null)
+        rpc("aniversario_definir", buildJsonObject { put("p_mes", mes); put("p_dia", dia) })
+    }
+
+    override suspend fun removerAniversario() { rpc("aniversario_remover", buildJsonObject { }) }
+
+    override suspend fun aniversariantesDoMes(ano: Int, mes: Int): List<br.com.jrlemedev.estagram.aniversarios.Aniversariante> {
+        require(ano in 2020..2100 && mes in 1..12)
+        return br.com.jrlemedev.estagram.aniversarios.LogicaAniversarios.lerLista(rpc("aniversariantes_do_mes", buildJsonObject { put("p_ano", ano); put("p_mes", mes) }).take(120_000))
+    }
+
+    override suspend fun marcarCartaoVisto(postId: String) { rpc("aniversario_marcar_visto", buildJsonObject { put("p_post", idValido(postId)) }) }
+
+    override suspend fun ocultarCartao(postId: String) { rpc("aniversario_ocultar_cartao", buildJsonObject { put("p_post", idValido(postId)) }) }
+
     override suspend fun excecoesFestivas(): String = rpc("festivo_excecoes", buildJsonObject { }).take(20_000)
 
     override suspend fun desligarFesta(festa: String, ano: Int, desligar: Boolean) {
@@ -1262,7 +1283,7 @@ class SupabaseApi(
             "limite_tickets", "ticket_invalido", "pedido_invalido",
             "estado_invalido", "acao_nao_permitida", "membro_anonimizado", "denuncia_nao_encontrada", "motivo_invalido", "acao_invalida", "recorte_indisponivel",
             "email_invalido", "convite_aberto", "ja_cadastrado", "limite_convites",
-            "tema_invalido", "tema_indisponivel", "limite_temas",
+            "tema_invalido", "tema_indisponivel", "limite_temas", "aniversario_invalido", "limite_aniversario",
             "enquete_invalida", "enquete_encerrada", "opcao_invalida", "limite_votos", "token_invalido",
             "limite_mensagens", "limite_conversas", "conversa_indisponivel", "mensagem_invalida", "mensagem_nao_editavel",
             "titulo_invalido", "local_invalido", "descricao_invalida", "link_invalido", "datas_invalidas", "capa_invalida", "limite_eventos",

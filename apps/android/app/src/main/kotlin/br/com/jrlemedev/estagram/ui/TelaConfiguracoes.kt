@@ -138,6 +138,9 @@ fun TelaConfiguracoes(modelo: ConfiguracoesViewModel, aoVoltar: () -> Unit) {
                             "Salvar perfil", "Salvando…", s.salvando, modifier = Modifier.fillMaxWidth().heightIn(min = EstagramBrand.targetDp.dp),
                         ) { modelo.salvar(nome, usuario, bio, cargo, setor) }
 
+                        Secao("Data de aniversário (opcional)")
+                        CampoAniversario(LocalAniversarios.current, p.id)
+
                         Secao("Instants silenciados")
                         if (s.silenciados.isEmpty()) {
                             Text("Você não silenciou ninguém.", color = c.textSecondary)

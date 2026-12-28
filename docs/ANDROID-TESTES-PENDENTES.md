@@ -220,3 +220,18 @@ Abra pelo avatar no topo > "Configurações" ou pela aba Perfil > "Configuraçõ
 - [ ] Editar (até 30 min) mostra o seletor com o tema atual; trocar ou tirar o tema funciona; só editar o texto não conta no teto.
 - [ ] A 4ª aplicação de tema em 24 h mostra "Você já aplicou 3 temas nas últimas 24 horas..."; post de evento, aviso da Agenda e enquete nunca mostram tema.
 - [ ] Só depois de a migration 20261228150000 (`post_tema`) estar aplicada na produção (com manutenção ligada) e antes de distribuir o APK.
+
+## Ticket 69 (aniversários; ainda não instalado em aparelho)
+- [ ] No menu do topo (avatar) aparece "Aniversariantes do mês": abre o mês atual agrupado por dia (avatar, nome, @usuário); as setas "Mês anterior/seguinte" trocam o mês (o ano vira em dezembro/janeiro); mês sem ninguém mostra a explicação; "Voltar" e o botão voltar do sistema fecham.
+- [ ] Quem faz aniversário hoje aparece destacado, com "· hoje" no dia e o botão "Ver cartão" que abre o post do dia; tocar na linha abre o perfil.
+- [ ] Só aparecem a própria pessoa e seguidores mútuos; quem não é mútuo, quem foi suspenso ou anonimizado não aparece.
+- [ ] Em Preferências, "Data de aniversário (opcional)": escolher dia e mês e "Salvar data" mostra "Data salva: 15 de março."; trocar o mês para um com menos dias descarta o dia impossível (30/02 não é aceito); "Apagar data" remove; a 4ª mudança em 30 dias mostra "Você já mudou a data 3 vezes...".
+- [ ] No popup do boletim que traz o item "Aniversários", aparece "Preencha sua data de aniversário" (só para quem ainda não informou); o botão vira "Agora não"; fechar de qualquer jeito não pergunta de novo; salvar a data mantém o popup aberto.
+- [ ] No perfil próprio e no de um seguidor mútuo aparece "Aniversário: 15 de março" (sem ano); no perfil de quem não é mútuo não aparece nada.
+- [ ] No dia do aniversário (00:05 de Brasília) o cartão aparece no feed Geral: avatar grande, "Hoje é aniversário de {nome}" e "Deixe seu parabéns nos comentários."; com 3 ou mais aniversariantes no mesmo dia é um cartão só, com os avatares e os nomes.
+- [ ] A animação (balões e confete) toca duas vezes ao aparecer pela primeira vez e para; rolar para fora e voltar, ou abrir o app no outro aparelho (web), não repete; com "Remover animações" ou animações do sistema desligadas o cartão já nasce parado.
+- [ ] No cartão não há menu de três pontos nem nome de autor; reações e comentários funcionam; o aniversariante vê "Ocultar meu cartão" e o cartão some para todos.
+- [ ] O cartão não aparece em Seguindo nem no perfil; abre no detalhe pelo aviso, e some do Geral à meia-noite.
+- [ ] Notificação "Hoje é aniversário de {nome}" chega aos mútuos (respeitando silenciados) e abre o cartão.
+- [ ] Letra grande e tema escuro: balões não cobrem o texto e os alvos de toque têm pelo menos 48 dp.
+- [ ] Só depois de as migrations 20261228160000 (`aniversarios_enum`) e 20261228160100 (`aniversarios`) estarem aplicadas na produção (com manutenção ligada) e antes de distribuir o APK. Sem cadastro no app: a data do cadastro é só na web.

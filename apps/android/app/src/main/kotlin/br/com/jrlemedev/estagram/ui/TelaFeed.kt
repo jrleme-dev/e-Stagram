@@ -207,7 +207,8 @@ fun CartaoPost(p: PostFeed, agora: Instant, imagens: CarregadorImagens, acoes: A
     ampliada?.let { ImagemAmpliada(p.imagens, bitmaps, it) { ampliada = null } }
     val ev = p.evento
     val ag = p.agenda
-    val doSistema = ev != null || ag != null
+    val an = p.aniversario
+    val doSistema = ev != null || ag != null || an != null
     // Tema do post (ticket 68): só post comum (nunca evento, aviso da Agenda ou enquete); id desconhecido = post normal.
     val tema = if (doSistema || p.enquete != null) null else EstagramTemasPost.porId(p.tema)
     val corTema = tema?.cor(LocalEscuro.current)
@@ -232,6 +233,7 @@ fun CartaoPost(p: PostFeed, agora: Instant, imagens: CarregadorImagens, acoes: A
         // Post de evento ou aviso da Agenda: só o conteúdo do sistema (sem autor nem menu de post); as reações e os comentários ficam no rodapé abaixo.
         if (ev != null) CorpoEventoFeed(ev, p.imagens, bitmaps, agora, aoAbrir = { acoes.aoAbrirEvento(ev.id) }, aoLembrar = { acoes.aoLembrarEvento(p) })
         else if (ag != null) CorpoAvisoAgendaFeed(ag)
+        else if (an != null) CorpoCartaoAniversario(p.id, an, real = true)
         else Row(verticalAlignment = Alignment.Top) {
             AvatarIniciais(p.autorNome, 44.dp, p.autorId)
             Spacer(Modifier.width(EstagramSpacing.s3.dp))
