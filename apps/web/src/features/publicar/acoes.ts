@@ -5,6 +5,7 @@ import { exigirMembro } from "@/lib/sessao";
 import { criarClienteServidor } from "@/lib/supabase/servidor";
 import { ehGif, processarGif, processarImagem } from "./imagem";
 import { duracaoValida, validarOpcoes, OPCOES_MAX } from "@/features/enquetes/tipos";
+import { MENSAGENS_TEMA, idTemaOuNulo } from "@/features/temas/catalogo";
 import type { EstadoPublicar } from "./estado";
 
 const RE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -23,6 +24,7 @@ const MENSAGENS: Record<string, string> = {
   limite_todos: "Você já usou o @todos 3 vezes nas últimas 24 horas. Tente de novo mais tarde.",
   sem_permissao: "Sua conta não pode publicar agora.",
   enquete_invalida: "Confira a enquete: de 2 a 4 opções diferentes, de até 40 caracteres cada.",
+  ...MENSAGENS_TEMA,
 };
 const ERRO_GENERICO = "Não foi possível publicar agora. Tente de novo em instantes.";
 
@@ -38,6 +40,14 @@ export async function publicar(_: EstadoPublicar, fd: FormData): Promise<EstadoP
   const texto = typeof textoBruto === "string" ? textoBruto : "";
   if (Array.from(texto).length > LIMITE_TEXTO * 2 || CONTROLE.test(texto)) return { erro: MENSAGENS.texto_invalido, texto };
   if (Array.from(texto.trim()).length > LIMITE_TEXTO) return { erro: MENSAGENS.texto_invalido, texto };
+
+  // Tema (ticket 68): opcional, só da lista fixa; o teto de aplicações e a regra final são do banco.
+  const temaBruto = fd.get("tema");
+  let tema: string | null = null;
+  if (typeof temaBruto === "string" && temaBruto.trim() !== "") {
+    tema = idTemaOuNulo(temaBruto);
+    if (!tema) return { erro: MENSAGENS.tema_invalido, texto };
+  }
 
   const arquivos: Array<{ arquivo: File; alt: string }> = [];
   for (let i = 0; i < MAX_IMAGENS; i++) {
@@ -59,6 +69,7 @@ export async function publicar(_: EstadoPublicar, fd: FormData): Promise<EstadoP
     const duracao = typeof duracaoBruta === "string" ? Number(duracaoBruta) : NaN;
     if (!Number.isInteger(duracao) || !duracaoValida(duracao)) return { erro: MENSAGENS.enquete_invalida, texto };
     if (arquivos.length > 0) return { erro: "Uma enquete não leva imagens.", texto };
+    if (tema) return { erro: MENSAGENS.tema_indisponivel, texto };
     if (texto.trim().length === 0) return { erro: "Escreva a pergunta da enquete.", texto };
     const brutas: string[] = [];
     for (let i = 0; i < OPCOES_MAX; i++) {
@@ -119,6 +130,7 @@ export async function publicar(_: EstadoPublicar, fd: FormData): Promise<EstadoP
     p_id: id,
     p_texto: texto,
     p_imagens: prontas.map((p, i) => ({ path: enviados[i], largura: p.largura, altura: p.altura, alt: p.alt || null })),
+    ...(tema ? { p_tema: tema } : {}),
   });
   if (error) {
     await limpar();

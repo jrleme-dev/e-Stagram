@@ -5,6 +5,7 @@ import { enquetesDosPosts } from "@/features/enquetes/dados";
 import { reacoesDe } from "@/features/interacoes/reacoes-dados";
 import { parseAvisoAgenda } from "@/features/agenda/aviso";
 import { parseEventoNoFeed } from "@/features/eventos/tipos";
+import { idTemaOuNulo } from "@/features/temas/catalogo";
 import { codificarCursor, type Cursor } from "./cursor";
 import { quandoAbsoluto, quandoRelativo } from "./tempo";
 import { JANELA_EDICAO_MS, type PaginaFeed, type PostView } from "./tipos";
@@ -34,6 +35,7 @@ type LinhaFeed = {
   eu_curti: boolean;
   evento?: unknown;
   agenda?: unknown;
+  tema?: string | null;
 };
 
 // Busca uma página do feed. A RLS e a função do banco decidem o que a pessoa pode ver; aqui só montamos a tela.
@@ -88,6 +90,7 @@ export async function buscarPagina(consulta: Consulta): Promise<PaginaFeed> {
     podeEditar: l.eh_meu && agora.getTime() - new Date(l.criado_em).getTime() < JANELA_EDICAO_MS,
     evento: parseEventoNoFeed(l.evento) ?? undefined,
     agenda: parseAvisoAgenda(l.agenda) ?? undefined,
+    tema: idTemaOuNulo(l.tema) ?? undefined,
   }));
 
   const ultimo = pagina[pagina.length - 1];

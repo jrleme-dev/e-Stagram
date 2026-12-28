@@ -5,11 +5,16 @@ import { CartaoEventoFeed } from "@/features/eventos/CartaoEventoFeed";
 import { EnqueteCard } from "@/features/enquetes/EnqueteCard";
 import { TextoComMencoes } from "@/features/mencoes/TextoComMencoes";
 import { MenuDenunciaPost } from "@/features/posts/MenuDenunciaPost";
+import { GrafismoTema, IconeSelo, MotivoTema } from "@/features/temas/ArteTema";
+import { aceitaTema, temaPorId } from "@/features/temas/catalogo";
+import { TemaAnimado } from "@/features/temas/TemaAnimado";
+import tm from "@/features/temas/temas.module.css";
 import { MenuPost } from "@/features/posts/MenuPost";
 import type { PostView } from "@/features/feed/tipos";
 import { CurtidaProvider } from "./CurtidaContexto";
 import { LikeButton } from "./LikeButton";
 import { MediaGrid } from "./MediaGrid";
+import { cx } from "@/components/ui/cx";
 import s from "./social.module.css";
 
 export function PostCard({ post, detalhe = false }: { post: PostView; detalhe?: boolean }) {
@@ -21,11 +26,12 @@ export function PostCard({ post, detalhe = false }: { post: PostView; detalhe?: 
   // Os dois são posts do sistema: sem avatar, nome nem menu do autor.
   const doSistema = Boolean(post.evento || post.agenda);
   const destaque = !detalhe && (post.evento?.estado === "ativo" || post.agenda !== undefined);
-  const conteudo = (
-    <Card className={destaque ? s.postEvento : undefined} {...(doSistema ? { "data-destaque": "" } : { "data-filete": "" })}>
-      <article aria-label={post.evento ? `Evento: ${post.evento.titulo}` : post.agenda ? "Aviso da Agenda" : `Publicação de @${autor.usuario}`} className={s.post}>
-        {/* O anúncio de evento é do evento, não de quem o cadastrou: sem avatar, nome nem menu do autor. */}
-        {doSistema ? null : <header className={s.postHead}>
+  // Tema do post (ticket 68): só em post comum; id desconhecido vira post normal, com texto e mídia intactos.
+  const tema = !doSistema && aceitaTema(post) ? temaPorId(post.tema) : undefined;
+  const temMenu = !doSistema && (Boolean(post.meu) || real);
+  // O anúncio de evento é do evento, não de quem o cadastrou: sem avatar, nome nem menu do autor.
+  const cabecalho = doSistema ? null : (
+        <header className={s.postHead}>
           <Avatar nome={autor.nome} size={46} usuario={real ? autor.usuario : undefined} perfilId={real ? autor.id : undefined} />
           <div className={s.postWho}>
             {/* Nome, @usuario e tempo na mesma linha (como na prancha); o menu de três pontos fica à direita. */}
@@ -48,11 +54,27 @@ export function PostCard({ post, detalhe = false }: { post: PostView; detalhe?: 
             {autor.cargo ? <p className={s.caption}>{autor.cargo}</p> : null}
           </div>
           {post.meu ? (
-            <MenuPost id={post.id} texto={post.texto} podeEditar={post.podeEditar ?? false} aposExcluir={detalhe ? "feed" : "atualizar"} />
+            <MenuPost id={post.id} texto={post.texto} podeEditar={post.podeEditar ?? false} aposExcluir={detalhe ? "feed" : "atualizar"} tema={temaPorId(post.tema)?.id ?? null} aceitaTema={aceitaTema(post)} />
           ) : real ? (
             <MenuDenunciaPost id={post.id} />
           ) : null}
-        </header>}
+        </header>
+  );
+  const selo = tema ? <span className={tm.selo}><IconeSelo id={tema.id} />{tema.nome}</span> : null;
+  const conteudo = (
+    <Card
+      className={cx(destaque && s.postEvento, tema && tm.cartao)}
+      {...(doSistema ? { "data-destaque": "" } : tema ? {} : { "data-filete": "" })}
+      {...(tema ? { "data-menu": temMenu ? "" : undefined, "data-so-texto": post.midias.length === 0 ? "" : undefined } : {})}
+    >
+      {tema ? <GrafismoTema id={tema.id} /> : null}
+      <article aria-label={post.evento ? `Evento: ${post.evento.titulo}` : post.agenda ? "Aviso da Agenda" : `Publicação de @${autor.usuario}${tema ? `, tema ${tema.nome}` : ""}`} className={s.post}>
+        {tema ? (
+          <div className={tm.topo}>
+            <div className={tm.esq}>{cabecalho}{selo}</div>
+            <MotivoTema id={tema.id} />
+          </div>
+        ) : cabecalho}
         {/* Texto do usuário é sempre renderizado como texto (React escapa); nunca como HTML. */}
         {post.evento ? (
           <CartaoEventoFeed evento={post.evento} capa={post.midias[0]} plano />
@@ -60,7 +82,7 @@ export function PostCard({ post, detalhe = false }: { post: PostView; detalhe?: 
           <CartaoAvisoAgenda aviso={post.agenda} />
         ) : (
           <>
-            {post.texto ? <p className={s.postBody}><TextoComMencoes texto={post.texto} mencionados={post.mencionados} /></p> : null}
+            {post.texto ? <p className={cx(s.postBody, tema && tm.corpo)}><TextoComMencoes texto={post.texto} mencionados={post.mencionados} /></p> : null}
             {post.midias.length > 0 ? <MediaGrid midias={post.midias} /> : null}
           </>
         )}
@@ -83,7 +105,9 @@ export function PostCard({ post, detalhe = false }: { post: PostView; detalhe?: 
     </Card>
   );
   // O provider une o botão e o duplo toque na imagem (curtir sem descurtir).
-  return comInteracoes ? (
+  const completo = comInteracoes ? (
     <CurtidaProvider alvoId={real ? post.id : undefined} curtido={post.curtido ?? false} total={post.curtidas ?? 0} reacoes={post.reacoes}>{conteudo}</CurtidaProvider>
   ) : conteudo;
+  // A casca do tema define a cor (data-tema-post) e começa a animação quando o cartão aparece na tela.
+  return tema ? <TemaAnimado id={tema.id}>{completo}</TemaAnimado> : completo;
 }

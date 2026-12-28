@@ -26,6 +26,8 @@ export type PostView = {
   evento?: import("@/features/eventos/tipos").EventoNoFeed;
   /** Presente quando o post é o aviso de uma Agenda publicada (cartão com o botão para a edição). */
   agenda?: import("@/features/agenda/aviso").AvisoAgenda;
+  /** Tema do post (ticket 68): um dos ids de features/temas/catalogo.ts; id desconhecido é ignorado e o post aparece normal. */
+  tema?: string;
 };
 
 export const JANELA_EDICAO_MS = 30 * 60 * 1000;

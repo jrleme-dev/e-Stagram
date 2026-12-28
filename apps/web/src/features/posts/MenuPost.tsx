@@ -3,26 +3,29 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button, Dialog, IconButton, IconPencil, IconSave, IconTrash, MenuAcoes, Spinner, type ItemMenu } from "@/components/ui";
+import { SeletorTema } from "@/features/temas/SeletorTema";
 import { editarPost, removerPost } from "./acoes";
 import s from "./posts.module.css";
 
 const LIMITE = 280;
 const contar = (t: string) => Array.from(t).length;
 
-type Props = { id: string; texto: string; podeEditar: boolean; aposExcluir: "atualizar" | "feed" };
+type Props = { id: string; texto: string; podeEditar: boolean; aposExcluir: "atualizar" | "feed"; tema?: string | null; aceitaTema?: boolean };
 
 // Editar (janela de 30 min) e excluir. A permissão real é do banco: o botão some quando não cabe, mas o servidor revalida.
-export function MenuPost({ id, texto, podeEditar, aposExcluir }: Props) {
+export function MenuPost({ id, texto, podeEditar, aposExcluir, tema = null, aceitaTema = false }: Props) {
   const router = useRouter();
   const [editando, setEditando] = useState(false);
   const [excluindo, setExcluindo] = useState(false);
   const [novo, setNovo] = useState(texto);
+  const [novoTema, setNovoTema] = useState<string | null>(tema);
   const [erro, setErro] = useState<string | null>(null);
   const [pendente, iniciar] = useTransition();
   const n = contar(novo);
 
   function abrirEdicao() {
     setNovo(texto);
+    setNovoTema(tema);
     setErro(null);
     setEditando(true);
   }
@@ -30,7 +33,8 @@ export function MenuPost({ id, texto, podeEditar, aposExcluir }: Props) {
   function salvar() {
     setErro(null);
     iniciar(async () => {
-      const r = await editarPost(id, novo);
+      // Só pede mudança de tema quando a pessoa mexeu nele (mexer gasta uma das 3 aplicações por 24 h).
+      const r = await editarPost(id, novo, aceitaTema && novoTema !== tema ? novoTema : undefined);
       if (r.ok) {
         setEditando(false);
         router.refresh();
@@ -87,7 +91,8 @@ export function MenuPost({ id, texto, podeEditar, aposExcluir }: Props) {
         <p id={`editar-contador-${id}`} className={s.contador} data-alerta={n >= LIMITE - 20 || undefined}>
           {n}/{LIMITE}{n > LIMITE ? " · acima do limite" : ""}
         </p>
-        <p className={s.dica}>Só o texto pode ser editado, e só nos primeiros 30 minutos. O post ficará marcado como editado.</p>
+        {aceitaTema ? <SeletorTema valor={novoTema} aoMudar={setNovoTema} desabilitado={pendente} texto={novo} /> : null}
+        <p className={s.dica}>Só o texto{aceitaTema ? " e o tema" : ""} podem ser editados, e só nos primeiros 30 minutos. O post ficará marcado como editado quando o texto mudar.</p>
         {erro ? <p className={s.erro} role="alert">{erro}</p> : null}
       </Dialog>
 

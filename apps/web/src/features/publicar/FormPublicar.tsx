@@ -9,6 +9,7 @@ import { SeletorEmoji } from "@/features/emoji/SeletorEmoji";
 import { sugerirMencoes, type Sugestao } from "@/features/mencoes/acoes";
 import { mencaoEmDigitacao } from "@/features/mencoes/texto";
 import m from "@/features/mencoes/mencoes.module.css";
+import { SeletorTema } from "@/features/temas/SeletorTema";
 import { publicar } from "./acoes";
 import type { EstadoPublicar } from "./estado";
 import { ehGifArquivo, prepararGif, reduzirImagem, tipoAceito, type Reduzida } from "./reduzir";
@@ -29,6 +30,7 @@ export function FormPublicar({ nome }: { nome: string }) {
   const [aviso, setAviso] = useState<string | null>(null);
   const [lendo, setLendo] = useState(false);
   const [enquete, setEnquete] = useState<RascunhoEnquete | null>(null);
+  const [tema, setTema] = useState<string | null>(null);
   const idEnvio = useRef<string | null>(null);
   const urlsAtivas = useRef<Set<string>>(new Set());
   const seletor = useRef<HTMLInputElement>(null);
@@ -163,6 +165,7 @@ export function FormPublicar({ nome }: { nome: string }) {
     const fd = new FormData();
     fd.set("id", idEnvio.current);
     fd.set("texto", texto);
+    if (tema && !enquete) fd.set("tema", tema);
     if (enquete) {
       fd.set("enquete_duracao", String(enquete.duracao));
       enquete.opcoes.forEach((o, i) => fd.set(`enquete_${i}`, o));
@@ -245,6 +248,8 @@ export function FormPublicar({ nome }: { nome: string }) {
 
         {enquete ? <CriarEnquete valor={enquete} aoMudar={setEnquete} aoRemover={() => setEnquete(null)} desabilitado={pendente} /> : null}
 
+        <SeletorTema valor={enquete ? null : tema} aoMudar={setTema} desabilitado={pendente || enquete !== null} motivoDesabilitado="Post com enquete não leva tema." nome={nome} texto={texto} />
+
         {aviso ? <p className={s.erro} role="alert">{aviso}</p> : null}
         {estado.erro ? <p className={s.erro} role="alert">{estado.erro}</p> : null}
 
@@ -299,7 +304,7 @@ export function FormPublicar({ nome }: { nome: string }) {
               aria-pressed={enquete !== null}
               aria-label={enquete ? "Remover a enquete" : "Criar uma enquete"}
               title={anexos.length > 0 ? "Remova as imagens para criar uma enquete" : "Criar uma enquete"}
-              onClick={() => setEnquete((e) => (e ? null : rascunhoInicial(DURACAO_PADRAO)))}
+              onClick={() => { setTema(null); setEnquete((e) => (e ? null : rascunhoInicial(DURACAO_PADRAO))); }}
               disabled={pendente || lendo || anexos.length > 0}
               data-ativo={enquete !== null || undefined}
             >
