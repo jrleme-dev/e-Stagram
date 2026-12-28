@@ -188,3 +188,52 @@ test("linkMapa: só o endereço, codificado; domínio e esquema fixos (sem inje�
   const mal = new URL(linkMapa("https://evil.example/x"));
   assert.equal(mal.origin, "https://www.google.com");
 });
+
+// ---------- Busca e calendário (ticket 67) ----------
+import { diaCurto, diasComEvento, filtrarEventos, gradeDoMes, mesInicial, normalizarBusca, rotuloMes, somarMeses } from "./filtro.ts";
+
+const L = [
+  { id: "a", titulo: "Conexão Criar 2027", local: "Auditório principal", inicio: "2027-01-06T12:00:00.000Z" },
+  { id: "b", titulo: "Café com a liderança", local: "Espaço Café", inicio: "2027-01-08T11:30:00.000Z" },
+  { id: "c", titulo: "Oficina de design", local: "Sala Horizonte", inicio: "2027-02-03T17:00:00.000Z" },
+  // 23h30 em Brasília de 10/01 = 02h30 UTC de 11/01: o dia certo é o de Brasília.
+  { id: "d", titulo: "Plantão", local: "Sede", inicio: "2027-01-11T02:30:00.000Z" },
+];
+
+test("busca ignora acento, maiúscula e espaços; procura em título e local", () => {
+  assert.equal(normalizarBusca("  CAFÉ "), "cafe");
+  assert.deepEqual(filtrarEventos(L, "cafe", null).map((e) => e.id), ["b"]);
+  assert.deepEqual(filtrarEventos(L, "conexao", null).map((e) => e.id), ["a"]);
+  assert.deepEqual(filtrarEventos(L, "horizonte", null).map((e) => e.id), ["c"]);
+  assert.deepEqual(filtrarEventos(L, "zzz", null), []);
+  assert.equal(filtrarEventos(L, "   ", null), L);
+});
+
+test("filtro por dia usa o dia de início em Brasília e combina com a busca", () => {
+  assert.deepEqual(filtrarEventos(L, "", "2027-01-06").map((e) => e.id), ["a"]);
+  assert.deepEqual(filtrarEventos(L, "", "2027-01-10").map((e) => e.id), ["d"]);
+  assert.deepEqual(filtrarEventos(L, "", "2027-01-11"), []);
+  assert.deepEqual(filtrarEventos(L, "cafe", "2027-01-06"), []);
+  assert.deepEqual(filtrarEventos(L, "cafe", "2027-01-08").map((e) => e.id), ["b"]);
+});
+
+test("dias com evento, mês inicial e navegação de meses", () => {
+  assert.deepEqual([...diasComEvento(L)].sort(), ["2027-01-06", "2027-01-08", "2027-01-10", "2027-02-03"]);
+  assert.equal(mesInicial(L, "2027-01-04T13:00:00.000Z"), "2027-01");
+  assert.equal(mesInicial(L, "2026-11-10T13:00:00.000Z"), "2027-01");
+  assert.equal(mesInicial([], "2026-11-10T13:00:00.000Z"), "2026-11");
+  assert.equal(somarMeses("2027-01", -1), "2026-12");
+  assert.equal(somarMeses("2026-12", 1), "2027-01");
+  assert.equal(somarMeses("xx", 1), "xx");
+});
+
+test("grade do mês: espaços antes do dia 1, quantidade de dias e rótulos", () => {
+  const jan = gradeDoMes("2027-01"); // 1º de janeiro de 2027 é sexta-feira
+  assert.equal(jan.vazios, 5);
+  assert.equal(jan.dias.length, 31);
+  assert.equal(jan.dias[0].data, "2027-01-01");
+  assert.equal(gradeDoMes("2028-02").dias.length, 29);
+  assert.deepEqual(gradeDoMes("2027-13"), { vazios: 0, dias: [] });
+  assert.equal(rotuloMes("2027-01"), "Janeiro de 2027");
+  assert.equal(diaCurto("2027-01-06"), "06/01");
+});
