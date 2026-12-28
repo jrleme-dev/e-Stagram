@@ -66,6 +66,8 @@ data class PostFeed(
     val evento: EventoNoFeed? = null,
     /** Presente quando o post é o aviso de uma Agenda publicada: cartão simples com o botão para a edição; sem autor nem menu. */
     val agenda: AvisoAgendaNoFeed? = null,
+    /** Tema do post (ticket 68): id do catálogo (`EstagramTemasPost`); desconhecido ou ausente = post normal. */
+    val tema: String? = null,
 ) {
     /** Reações para exibir: enquanto o detalhamento não chegou, as curtidas existentes valem como corações. */
     val resumo: ResumoReacoes
@@ -225,6 +227,10 @@ interface FontePosts {
     /** Só o autor, nos primeiros 30 minutos (o banco decide). */
     suspend fun editarComentario(id: String, texto: String) { throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA) }
     suspend fun editarPost(id: String, texto: String)
+    /** Edita também o tema (ticket 68): [mudarTema] falso não mexe nele; verdadeiro aplica [tema] (nulo = tirar). O banco confere o teto. */
+    suspend fun editarPost(id: String, texto: String, tema: String?, mudarTema: Boolean) {
+        if (mudarTema) throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA) else editarPost(id, texto)
+    }
     suspend fun removerPost(id: String)
     suspend fun denunciar(tipo: String, alvo: String, motivo: MotivoDenuncia, detalhe: String?)
 }
@@ -244,6 +250,10 @@ data class SugestaoMencao(
 /** Publicar um post. O banco decide permissão, limites e valida as menções; o app só sugere. */
 interface FontePublicar {
     suspend fun publicar(texto: String, imagens: List<ImagemParaPublicar>)
+    /** Publica com tema opcional (ticket 68); sem tema é igual a [publicar]. */
+    suspend fun publicar(texto: String, imagens: List<ImagemParaPublicar>, tema: String?) {
+        if (tema != null) throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA) else publicar(texto, imagens)
+    }
     /** Post só de texto (a pergunta) com enquete de 2 a 4 opções; o post e a enquete nascem juntos ou nenhum. */
     suspend fun publicarComEnquete(texto: String, opcoes: List<String>, duracaoMin: Int) { throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA) }
     suspend fun sugerirMencoes(consulta: String): List<SugestaoMencao>

@@ -61,6 +61,9 @@ private fun Cores.comPaleta(p: br.com.jrlemedev.estagram.design.PaletaFestiva) =
 
 val LocalCores = staticCompositionLocalOf { CoresClaras }
 
+/** Aparência escura em vigor (a cor de cada tema de post tem versão clara e escura). */
+val LocalEscuro = staticCompositionLocalOf { false }
+
 /** Tema festivo em vigor (null = padrão). A faixa e o ornamento do logotipo leem daqui. */
 val LocalFestivo = staticCompositionLocalOf<br.com.jrlemedev.estagram.festivos.FestivoDoDia?> { null }
 
@@ -152,7 +155,7 @@ fun EstagramTema(
             }
         }
     }
-    androidx.compose.runtime.CompositionLocalProvider(LocalCores provides c, LocalFestivo provides festivo, LocalControleTema provides ControleTema(modo, aoAlterarModo)) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalCores provides c, LocalEscuro provides escuro, LocalFestivo provides festivo, LocalControleTema provides ControleTema(modo, aoAlterarModo)) {
         MaterialTheme(colorScheme = esquema, typography = Tipografia, shapes = Formas, content = conteudo)
     }
 }

@@ -1,5 +1,6 @@
 package br.com.jrlemedev.estagram.ui
 
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -58,7 +59,9 @@ fun rememberAcoesDoPost(feed: FeedViewModel, aoAbrir: (PostFeed) -> Unit, aoAbri
     )
     val janelas: @Composable () -> Unit = {
         when (val d = dialogo) {
-            is DialogoPost.Editar -> DialogoEditar(d.post.texto, { dialogo = null }) { novo -> feed.editarPost(d.post.id, novo) { dialogo = null } }
+            is DialogoPost.Editar -> DialogoEditar(d.post.texto, d.post.tema, aceitaTema = d.post.enquete == null && d.post.evento == null && d.post.agenda == null, aoFechar = { dialogo = null }) { novo, tema, mudou ->
+                feed.editarPost(d.post.id, novo, tema, mudou) { dialogo = null }
+            }
             is DialogoPost.Excluir -> DialogoConfirmar(
                 "Excluir este post?", "Ele some do feed e do seu perfil. Não dá para desfazer.", "Excluir", { dialogo = null },
             ) { feed.excluirPost(d.post.id) { dialogo = null; aoExcluido() } }
@@ -90,23 +93,27 @@ fun DialogoConfirmar(titulo: String, texto: String, confirmar: String, aoFechar:
 }
 
 @Composable
-private fun DialogoEditar(textoAtual: String, aoFechar: () -> Unit, aoSalvar: (String) -> Unit) {
+private fun DialogoEditar(textoAtual: String, temaAtual: String?, aceitaTema: Boolean, aoFechar: () -> Unit, aoSalvar: (String, String?, Boolean) -> Unit) {
     var texto by rememberSaveable { mutableStateOf(textoAtual) }
+    // Tema desconhecido (de uma versão mais nova) conta como "nenhum" aqui; só se manda tema se a pessoa mexeu.
+    val temaInicial = temaAtual?.takeIf { br.com.jrlemedev.estagram.design.EstagramTemasPost.porId(it) != null }
+    var tema by rememberSaveable { mutableStateOf(temaInicial) }
     val pontos = Validacao.pontos(texto)
     AlertDialog(
         onDismissRequest = aoFechar,
         title = { Text("Editar post") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp)) {
+            Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp)) {
                 Text("Você pode editar até 30 minutos depois de publicar.", style = MaterialTheme.typography.bodySmall, color = LocalCores.current.textSecondary)
                 OutlinedTextField(
                     value = texto, onValueChange = { texto = it.take(400) }, modifier = Modifier.fillMaxWidth(), minLines = 3, maxLines = 8,
                     isError = pontos > 280, label = { Text("Texto") },
                     supportingText = { Text("$pontos/280") },
                 )
+                if (aceitaTema) SeletorTemaPost(tema, true, { tema = it })
             }
         },
-        confirmButton = { TextButton(onClick = { aoSalvar(texto) }, enabled = pontos <= 280, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp)) { Text("Salvar") } },
+        confirmButton = { TextButton(onClick = { aoSalvar(texto, tema, aceitaTema && tema != temaInicial) }, enabled = pontos <= 280, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp)) { Text("Salvar") } },
         dismissButton = { TextButton(onClick = aoFechar, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp)) { Text("Cancelar") } },
     )
 }

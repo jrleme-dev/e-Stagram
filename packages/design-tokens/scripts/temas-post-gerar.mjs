@@ -82,8 +82,58 @@ export const IDS_TEMAS_POST: readonly string[] = ${JSON.stringify(temas.map((t) 
 `;
 }
 
+// Kotlin (68d): mesma árvore de nós, com tracejado como lista de floats. Cores em "#rrggbb"; o desenho está em ui/ArteTema.kt.
+const ktStr = (v) => (v === undefined || v === null ? "null" : JSON.stringify(v).replace(/\$/g, "\\$"));
+const ktF = (v) => (v === undefined ? "null" : `${Number.isInteger(v) ? v.toFixed(1) : v}f`);
+const ktN = (v) => `${Number.isInteger(v) ? v.toFixed(1) : v}f`;
+function ktNo(n) {
+  if (n.k === "g") {
+    return `NoTema.Grupo(tx = ${ktF(n.tx)}, ty = ${ktF(n.ty)}, s = ${ktF(n.s)}, r = ${n.r ? `Triple(${n.r.map(ktN).join(", ")})` : "null"}, anim = ${ktStr(n.anim)}, delay = ${n.delay ?? 0}, c = listOf(${n.c.map(ktNo).join(", ")}))`;
+  }
+  const da = n.da ? `listOf(${n.da.split(/\s+/).map((x) => ktN(Number(x))).join(", ")})` : "null";
+  if (n.k === "path") return `NoTema.Caminho(d = ${ktStr(n.d)}, fill = ${ktStr(n.fill)}, stroke = ${ktStr(n.stroke)}, w = ${ktF(n.w)}, cap = ${ktStr(n.cap)}, da = ${da}, o = ${ktF(n.o)})`;
+  if (n.k === "circle") return `NoTema.Circulo(cx = ${ktN(n.cx)}, cy = ${ktN(n.cy)}, r = ${ktN(n.r)}, fill = ${ktStr(n.fill)}, stroke = ${ktStr(n.stroke)}, w = ${ktF(n.w)}, o = ${ktF(n.o)})`;
+  if (n.k === "ellipse") return `NoTema.Elipse(cx = ${ktN(n.cx)}, cy = ${ktN(n.cy)}, rx = ${ktN(n.rx)}, ry = ${ktN(n.ry)}, fill = ${ktStr(n.fill)}, stroke = ${ktStr(n.stroke)}, w = ${ktF(n.w)}, o = ${ktF(n.o)})`;
+  return `NoTema.Retangulo(x = ${ktN(n.x)}, y = ${ktN(n.y)}, w = ${ktN(n.w)}, h = ${ktN(n.h)}, rx = ${ktN(n.rx)}, fill = ${ktStr(n.fill)}, o = ${ktF(n.o)})`;
+}
+
+export function ktTemasPost() {
+  const temas = temasCompletos();
+  return `// GERADO por scripts/build.mjs (temas-post.json e arte-temas-post.mjs). Não edite.
+package br.com.jrlemedev.estagram.design
+
+/** Cores em "#rrggbb"; o desenho (ui/ArteTema.kt) converte. Motivo: viewBox 0 0 100 100; grafismo: 0 0 250 124 (cor do tema). */
+sealed interface NoTema {
+    data class Grupo(val tx: Float?, val ty: Float?, val s: Float?, val r: Triple<Float, Float, Float>?, val anim: String?, val delay: Int, val c: List<NoTema>) : NoTema
+    data class Caminho(val d: String, val fill: String?, val stroke: String?, val w: Float?, val cap: String?, val da: List<Float>?, val o: Float?) : NoTema
+    data class Circulo(val cx: Float, val cy: Float, val r: Float, val fill: String?, val stroke: String?, val w: Float?, val o: Float?) : NoTema
+    data class Elipse(val cx: Float, val cy: Float, val rx: Float, val ry: Float, val fill: String?, val stroke: String?, val w: Float?, val o: Float?) : NoTema
+    data class Retangulo(val x: Float, val y: Float, val w: Float, val h: Float, val rx: Float, val fill: String?, val o: Float?) : NoTema
+}
+
+/** [selo]: caminho do ícone linear (viewBox 0 0 24 24, traço 1,8). */
+class TemaPostArte(
+    val id: String, val nome: String, val corClaro: String, val corEscuro: String, val selo: String,
+    val motivo: List<NoTema>, val grafismoOpacidade: Float, val grafismo: List<NoTema>,
+)
+
+object EstagramTemasPost {
+    const val APLICACOES = ${catalogo.teto.aplicacoes}
+    const val HORAS = ${catalogo.teto.horas}
+
+    val todos: List<TemaPostArte> = listOf(
+${temas.map((x) => `        TemaPostArte(${ktStr(x.id)}, ${ktStr(x.nome)}, ${ktStr(x.cor.light)}, ${ktStr(x.cor.dark)}, ${ktStr(x.selo)},\n            motivo = listOf(${x.motivo.map(ktNo).join(", ")}),\n            grafismoOpacidade = ${ktN(x.grafismo.o)}, grafismo = listOf(${x.grafismo.nos.map(ktNo).join(", ")})),`).join("\n")}
+    )
+
+    /** Tema do id; desconhecido ou nulo = sem tema (o post aparece normal). */
+    fun porId(id: String?): TemaPostArte? = if (id == null) null else todos.firstOrNull { it.id == id }
+}
+`;
+}
+
 export function gerarTemasPost(saida) {
   writeFileSync(join(saida, "temas-post.css"), cssTemasPost());
   writeFileSync(join(saida, "temas-post.generated.ts"), tsTemasPost());
-  console.log("tokens: temas de post gerados (CSS e TypeScript)");
+  writeFileSync(join(saida, "TemasPost.kt"), ktTemasPost());
+  console.log("tokens: temas de post gerados (CSS, TypeScript e Kotlin)");
 }

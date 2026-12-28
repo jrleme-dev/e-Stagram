@@ -1,5 +1,6 @@
 package br.com.jrlemedev.estagram.rede
 
+import br.com.jrlemedev.estagram.design.EstagramTemasPost
 import br.com.jrlemedev.estagram.sessao.Validacao
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
@@ -553,8 +554,14 @@ class SupabaseApi(
         rpc("editar_comentario", buildJsonObject { put("p_id", idValido(id)); put("p_texto", texto) })
     }
 
-    override suspend fun editarPost(id: String, texto: String) {
-        rpc("editar_post", buildJsonObject { put("p_id", idValido(id)); put("p_texto", texto) })
+    override suspend fun editarPost(id: String, texto: String) = editarPost(id, texto, null, false)
+
+    override suspend fun editarPost(id: String, texto: String, tema: String?, mudarTema: Boolean) {
+        require(tema == null || EstagramTemasPost.porId(tema) != null)
+        rpc("editar_post", buildJsonObject {
+            put("p_id", idValido(id)); put("p_texto", texto)
+            if (mudarTema) { put("p_mudar_tema", true); if (tema != null) put("p_tema", tema) }
+        })
     }
 
     override suspend fun removerPost(id: String) {
@@ -1033,8 +1040,11 @@ class SupabaseApi(
      * Sobe as imagens para o balde privado (caminho `<usuário>/<post>/<posição>.webp`, gerado aqui, nunca vindo do usuário)
      * e só então chama `publicar_post`. Se qualquer passo falhar, apaga o que já subiu. A decisão final é do banco.
      */
-    override suspend fun publicar(texto: String, imagens: List<ImagemParaPublicar>) {
+    override suspend fun publicar(texto: String, imagens: List<ImagemParaPublicar>) = publicar(texto, imagens, null)
+
+    override suspend fun publicar(texto: String, imagens: List<ImagemParaPublicar>, tema: String?) {
         require(imagens.size <= 4)
+        require(tema == null || EstagramTemasPost.porId(tema) != null)
         val usuario = idValido(sessaoValida().usuarioId)
         val postId = java.util.UUID.randomUUID().toString()
         val enviados = mutableListOf<String>()
@@ -1055,7 +1065,7 @@ class SupabaseApi(
                     })
                 }
             }
-            rpc("publicar_post", buildJsonObject { put("p_id", postId); put("p_texto", texto); put("p_imagens", lista) })
+            rpc("publicar_post", buildJsonObject { put("p_id", postId); put("p_texto", texto); put("p_imagens", lista); if (tema != null) put("p_tema", tema) })
         } catch (e: Exception) {
             if (enviados.isNotEmpty()) runCatching { apagarImagens(enviados) }
             throw e
@@ -1252,6 +1262,7 @@ class SupabaseApi(
             "limite_tickets", "ticket_invalido", "pedido_invalido",
             "estado_invalido", "acao_nao_permitida", "membro_anonimizado", "denuncia_nao_encontrada", "motivo_invalido", "acao_invalida", "recorte_indisponivel",
             "email_invalido", "convite_aberto", "ja_cadastrado", "limite_convites",
+            "tema_invalido", "tema_indisponivel", "limite_temas",
             "enquete_invalida", "enquete_encerrada", "opcao_invalida", "limite_votos", "token_invalido",
             "limite_mensagens", "limite_conversas", "conversa_indisponivel", "mensagem_invalida", "mensagem_nao_editavel",
             "titulo_invalido", "local_invalido", "descricao_invalida", "link_invalido", "datas_invalidas", "capa_invalida", "limite_eventos",

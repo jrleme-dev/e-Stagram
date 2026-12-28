@@ -305,16 +305,18 @@ class FeedViewModel(
     fun ajustarComentarios(postId: String, delta: Int) =
         alterarPost(postId) { it.copy(comentarios = (it.comentarios + delta).coerceAtLeast(0)) }
 
-    fun editarPost(postId: String, textoBruto: String, aoConcluir: () -> Unit) {
+    /** [mudarTema] falso mantém o tema; verdadeiro aplica [tema] (null tira). O teto de aplicações por 24 h é do banco. */
+    fun editarPost(postId: String, textoBruto: String, tema: String? = null, mudarTema: Boolean = false, aoConcluir: () -> Unit) {
         val fonte = acoes ?: return
         val texto = textoBruto.trim()
+        if (mudarTema && tema != null && br.com.jrlemedev.estagram.design.EstagramTemasPost.porId(tema) == null) { avisar("Esse tema não existe."); return }
         if (!Validacao.textoPost(texto)) { avisar("Texto inválido: no máximo 280 caracteres e sem caracteres de controle."); return }
         val post = acharPost(postId) ?: return
         if (texto.isEmpty() && post.imagens.isEmpty()) { avisar("Um post sem imagem precisa de texto."); return }
         viewModelScope.launch {
             try {
-                fonte.editarPost(postId, texto)
-                alterarPost(postId) { it.copy(texto = texto, editadoEm = if (texto == it.texto) it.editadoEm else java.time.Instant.ofEpochMilli(agoraMs()).toString()) }
+                if (mudarTema) fonte.editarPost(postId, texto, tema, true) else fonte.editarPost(postId, texto)
+                alterarPost(postId) { it.copy(tema = if (mudarTema) tema else it.tema, texto = texto, editadoEm = if (texto == it.texto) it.editadoEm else java.time.Instant.ofEpochMilli(agoraMs()).toString()) }
                 aoConcluir()
             } catch (e: ErroApi) { falhou(e) }
         }

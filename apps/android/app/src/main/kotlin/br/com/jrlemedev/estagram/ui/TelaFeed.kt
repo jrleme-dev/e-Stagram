@@ -1,5 +1,14 @@
 package br.com.jrlemedev.estagram.ui
 
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.sp
+import br.com.jrlemedev.estagram.design.EstagramTemasPost
+import br.com.jrlemedev.estagram.design.TemaPostArte
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.graphicsLayer
 import kotlinx.coroutines.launch
@@ -199,21 +208,27 @@ fun CartaoPost(p: PostFeed, agora: Instant, imagens: CarregadorImagens, acoes: A
     val ev = p.evento
     val ag = p.agenda
     val doSistema = ev != null || ag != null
+    // Tema do post (ticket 68): só post comum (nunca evento, aviso da Agenda ou enquete); id desconhecido = post normal.
+    val tema = if (doSistema || p.enquete != null) null else EstagramTemasPost.porId(p.tema)
+    val corTema = tema?.cor(LocalEscuro.current)
+    val formaCartao = if (tema != null) RoundedCornerShape(23.dp) else forma
     androidx.compose.runtime.CompositionLocalProvider(LocalMotivoCartao provides (doSistema && atributosVisuais().let { it.efeitos == br.com.jrlemedev.estagram.festivos.Etapa.DOIS && it.festivo !in setOf("trabalhador", "junina") })) {
-    Column(
+    Box(
         Modifier.fillMaxWidth()
             // Evento ativo e aviso da Agenda no feed (não na tela do post): moldura animada. A sombra precisa vir antes do recorte.
             .destaqueEvento(ativo = abrirAoToque && ((ev != null && ev.estado == "ativo") || ag != null), forma = forma)
-            .background(c.bgSurface, forma).border(1.dp, linhaDoCartao(), forma).clip(forma)
-            .fileteFestivo(inset = 16.dp).then(if (doSistema) Modifier.motivoFestivo() else Modifier)
+            .background(if (corTema != null) lerp(c.bgSurface, corTema, 0.06f) else c.bgSurface, formaCartao)
+            .border(1.dp, if (corTema != null) lerp(c.borderSubtle, corTema, 0.43f) else linhaDoCartao(), formaCartao).clip(formaCartao)
+            .then(if (tema == null) Modifier.fileteFestivo(inset = 16.dp) else Modifier)
+            .then(if (doSistema) Modifier.motivoFestivo() else Modifier)
             .then(
                 if (!abrirAoToque) Modifier
                 else if (ev != null) Modifier.clickable(role = Role.Button, onClickLabel = "Abrir o evento") { acoes.aoAbrirEvento(ev.id) }
                 else Modifier.clickable(role = Role.Button, onClickLabel = "Abrir o post e os comentários") { acoes.aoAbrir(p) },
             )
-            .padding(EstagramSpacing.s4.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+    if (tema != null && corTema != null) DecoracaoTema(tema, corTema, p.id)
+    Column(Modifier.fillMaxWidth().padding(EstagramSpacing.s4.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         // Post de evento ou aviso da Agenda: só o conteúdo do sistema (sem autor nem menu de post); as reações e os comentários ficam no rodapé abaixo.
         if (ev != null) CorpoEventoFeed(ev, p.imagens, bitmaps, agora, aoAbrir = { acoes.aoAbrirEvento(ev.id) }, aoLembrar = { acoes.aoLembrarEvento(p) })
         else if (ag != null) CorpoAvisoAgendaFeed(ag)
@@ -239,10 +254,19 @@ fun CartaoPost(p: PostFeed, agora: Instant, imagens: CarregadorImagens, acoes: A
                     Text(it, style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
                 }
             }
+            // O motivo do tema fica entre o nome e o menu; este espaço o reserva.
+            if (tema != null) Spacer(Modifier.width(TAMANHO_MOTIVO_TEMA.dp + 4.dp))
             MenuPost(p, agora, acoes)
         }
+        if (tema != null && corTema != null) SeloTema(tema, corTema)
         // Texto do post é sempre exibido como texto puro (Compose não interpreta HTML nem links).
-        if (!doSistema && p.texto.isNotBlank()) TextoComMencoes(p.texto, c.textPrimary, MaterialTheme.typography.bodyLarge)
+        // Post só de texto com tema: texto maior e em negrito (layout do protótipo).
+        if (!doSistema && p.texto.isNotBlank()) TextoComMencoes(
+            p.texto, c.textPrimary,
+            if (tema != null && p.imagens.isEmpty()) MaterialTheme.typography.bodyLarge.copy(
+                fontSize = 20.sp, lineHeight = 28.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, letterSpacing = (-0.55).sp,
+            ) else MaterialTheme.typography.bodyLarge,
+        )
         if (!doSistema) p.enquete?.let { CartaoEnquete(it, p.ehMeu, agora) { opcao, fim -> acoes.aoVotar(p, opcao, fim) } }
         var coracao by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
         if (!doSistema) Box {
@@ -260,6 +284,39 @@ fun CartaoPost(p: PostFeed, agora: Instant, imagens: CarregadorImagens, acoes: A
             BotaoContagem(Icones.Comentario, p.comentarios, c.textSecondary, rotulo = "Ver comentários", descricao = "${p.comentarios} comentários") { acoes.aoAbrir(p) }
         }
     }
+    }
+    }
+}
+
+/** Tamanho (dp) do motivo animado do tema no cartão (66 px no protótipo para telas estreitas). */
+private const val TAMANHO_MOTIVO_TEMA = 64
+
+/** Fundo do cartão com tema: grafismo, filete de 4 dp e motivo animado no canto, atrás do conteúdo. Só decoração (fora da acessibilidade). */
+@Composable
+private fun BoxScope.DecoracaoTema(tema: TemaPostArte, cor: Color, chave: String) {
+    GrafismoTemaPost(tema, cor, chave, Modifier.align(Alignment.TopEnd).fillMaxWidth(0.42f).widthIn(max = 266.dp).height(124.dp))
+    Box(
+        Modifier.align(Alignment.TopStart).fillMaxWidth().height(4.dp)
+            .background(Brush.horizontalGradient(listOf(cor, lerp(LocalCores.current.bgSurface, cor, 0.30f), cor))),
+    )
+    // Menu de três pontos no canto: o motivo recua 48 dp para não ficar debaixo dele.
+    MotivoTemaPost(
+        tema, chave, TAMANHO_MOTIVO_TEMA.dp,
+        Modifier.align(Alignment.TopEnd).padding(top = EstagramSpacing.s4.dp + 6.dp, end = EstagramSpacing.s4.dp + EstagramBrand.targetDp.dp - 8.dp),
+    )
+}
+
+/** Selo do tema: ícone linear e o nome em texto (a cor sozinha não identifica o tema). */
+@Composable
+private fun SeloTema(tema: TemaPostArte, cor: Color) {
+    val c = LocalCores.current
+    val forma = RoundedCornerShape(20.dp)
+    Row(
+        Modifier.background(lerp(c.bgSurface, cor, 0.04f), forma).border(1.dp, cor.copy(alpha = 0.30f), forma).padding(horizontal = 10.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        IconeSeloTema(tema, cor, 16.dp, Modifier.clearAndSetSemantics { })
+        Text(tema.nome, color = cor, fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
     }
 }
 

@@ -210,3 +210,13 @@ Abra pelo avatar no topo > "Configurações" ou pela aba Perfil > "Configuraçõ
 - [ ] Busca sem resultado mostra "Nenhum evento encontrado" e "Limpar busca e filtro"; trocar de aba limpa busca e dia.
 - [ ] O sino em cada linha abre "Lembrar-me deste evento"; salvar atualiza o ícone da linha sem recarregar; evento encerrado ou cancelado não mostra o sino de ação.
 - [ ] Com letra grande e em tema escuro, nada se sobrepõe; alvos de toque com pelo menos 48 dp.
+
+## Ticket 68 (posts com tema; ainda não instalado em aparelho)
+- [ ] No compositor aparece "Tema (opcional)" com "Nenhum" marcado e 10 temas (ícone e nome em texto); com enquete ligada o seletor some e o tema é descartado.
+- [ ] Publicar com tema mostra o cartão no feed com fundo levemente colorido, filete de 4 dp no topo, borda na cor do tema, selo (ícone + nome), grafismo no canto e motivo animado ao lado do menu de três pontos; o motivo não fica embaixo do botão "…".
+- [ ] A animação começa quando o cartão aparece, dura dois ciclos e para; rolar para fora e voltar não repete. Com "Remover animações" ou animações do sistema desligadas, nada se move.
+- [ ] Post só de texto com tema usa texto maior em negrito; foto do post aparece inteira (o tema nunca a substitui).
+- [ ] Claro e escuro: texto e selo legíveis (cor do tema muda entre claro e escuro); letra grande não corta o selo.
+- [ ] Editar (até 30 min) mostra o seletor com o tema atual; trocar ou tirar o tema funciona; só editar o texto não conta no teto.
+- [ ] A 4ª aplicação de tema em 24 h mostra "Você já aplicou 3 temas nas últimas 24 horas..."; post de evento, aviso da Agenda e enquete nunca mostram tema.
+- [ ] Só depois de a migration 20261228150000 (`post_tema`) estar aplicada na produção (com manutenção ligada) e antes de distribuir o APK.
