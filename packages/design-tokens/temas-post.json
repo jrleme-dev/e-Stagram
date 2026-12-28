@@ -1,0 +1,16 @@
+{
+  "$comment": "Catálogo dos temas de post (ticket 68). Fonte canônica: web e Android são GERADOS daqui e de scripts/arte-temas-post.mjs. 'cor' é a cor do tema (selo, filete e moldura) em claro e escuro; precisa passar nos testes de contraste.",
+  "teto": { "aplicacoes": 3, "horas": 24, "simultaneas": 2 },
+  "temas": [
+    { "id": "academia",    "nome": "Academia",    "cor": { "light": "#B42318", "dark": "#FF9A8F" } },
+    { "id": "corrida",     "nome": "Corrida",     "cor": { "light": "#0A64A4", "dark": "#7CC4FF" } },
+    { "id": "natacao",     "nome": "Natação",     "cor": { "light": "#07697F", "dark": "#6FD6F0" } },
+    { "id": "churrasco",   "nome": "Churrasco",   "cor": { "light": "#A13F06", "dark": "#FFB066" } },
+    { "id": "carnaval",    "nome": "Carnaval",    "cor": { "light": "#8A2BC7", "dark": "#D9A8FF" } },
+    { "id": "futebol",     "nome": "Futebol",     "cor": { "light": "#17702F", "dark": "#7DDB97" } },
+    { "id": "aniversario", "nome": "Aniversário", "cor": { "light": "#B01F6E", "dark": "#FF9BC9" } },
+    { "id": "viagem",      "nome": "Viagem",      "cor": { "light": "#1F5FBF", "dark": "#9DBEFF" } },
+    { "id": "cafe",        "nome": "Café",        "cor": { "light": "#8A5A2B", "dark": "#E2B98A" } },
+    { "id": "musica",      "nome": "Música",      "cor": { "light": "#5B3FD6", "dark": "#B7A6FF" } }
+  ]
+}
