@@ -211,7 +211,7 @@ private fun ConteudoPrincipal(
         Box(Modifier.fillMaxSize().background(c.bgCanvas).safeDrawingPadding()) {
             TelaAniversarios(
                 aoVoltar = { aniversariosAberto = false }, aoAbrirPerfil = { aniversariosAberto = false; abrirPerfil(it) },
-                aoAbrirCartao = { id -> feed.abrirPostPorId(id) { postAberto = it } },
+                aoAbrirCartao = { id -> feed.abrirPostPorId(id) { postAberto = it } }, aoAbrirPreferencias = { configAberta = true },
             )
         }
         janelas()

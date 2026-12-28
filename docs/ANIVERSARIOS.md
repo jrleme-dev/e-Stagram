@@ -2,7 +2,7 @@
 
 Aprovado pelo dono em 28/12/2026 (grill Q1 a Q15). Este documento descreve a **regra de negócio** e o **layout implementado** (web e Android). Quando algo aqui divergir de `docs/ESPECIFICACAO.md`, a especificação prevalece; o desenho e as decisões do ticket estão em `.scratch/e-stagram/issues/69-aniversarios.md`.
 
-Estado em 28/12/2026: banco (69a), web (69b) e Android (69c) implementados e commitados localmente. **Migrations não aplicadas na produção, nada enviado ao GitHub, nada publicado**; o APK não foi gerado (o dono compila no aparelho).
+Estado em 28/12/2026: banco (69a), web (69b) e Android (69c) implementados e commitados localmente; o **novo layout (69d)** do protótipo do dono (estilo "Festa") está implementado em web e Android, também só localmente. **Migrations não aplicadas na produção, nada enviado ao GitHub, nada publicado**; o APK não foi gerado (o dono compila no aparelho).
 
 ---
 
@@ -79,38 +79,41 @@ Migrations (nesta ordem; o valor de enum precisa estar commitado antes de ser us
 
 **Testes**: `supabase/tests/aniversarios.test.sql` (anônimo, membro, suspenso, mútuo e não mútuo; IDOR; teto; 29/02; agrupamento; limpeza; cadastro; `posts_novos`). Rodou na produção **somente em transação revertida** (`TESTES_OK_REVERTIDO`), sem resíduo conferido depois. Única adaptação: o literal `'aniversario'` do tipo da notificação foi trocado por um valor de enum já existente (`'agenda'`) porque o enum novo ainda não existe na produção; o valor real é exercitado quando a migration do enum for aplicada.
 
-## 4. Layout implementado
+## 4. Layout implementado (69d, protótipo do dono)
 
-Só tokens semânticos (`--brand-c1/c2/c3`, `--accent-destaque`, `--accent-info`, `--status-success`, `--status-warning`, `--bg-*`, `--text-*`), nenhuma cor literal.
+Só o estilo **"Festa"** do protótipo entrou no produto; "Aurora" e "Pôr do sol" eram apenas avaliação e não existe preferência de estilo. Os seletores de estilo e de cenário da prévia ficaram de fora. Só tokens semânticos, nenhuma cor literal nos componentes. Violeta = `--brand-c2`, rosa = `--brand-c3`, ciano = `--brand-c1`; o **ouro decorativo** é o token novo `brand.festaOuro` (`tokens.json`, gera `--brand-festa-ouro` e `EstagramBrand.festaOuro`), usado só na arte (confete e balões) e nunca para texto ou estado.
 
 ### 4.1 Cartão do dia (feed Geral e detalhe)
 
 ```
-┌──────────────────────────────────────────┐   fundo: 6% de --brand-c1 sobre --bg-surface
-│  ▬   ▬        ▬     ▬        ▬     ▬     │   confete (8 retângulos) cai de cima
-│                  ( MS )                  │   avatar 96 px com anel de 4 px (individual)
-│      Hoje é aniversário de Maria Souza   │   título (heading md)
-│      Deixe seu parabéns nos comentários. │   convite (texto secundário)
-│        [ Ocultar meu cartão ]            │   só para a aniversariante
-│  ●    ●                        ●    ●    │   4 balões (34×56) na faixa de 44 px de baixo
+┌──────────────────────────────────────────┐   fundo: brilho violeta no topo + borda 30% violeta
+│  ▬   ▬        ▬     ▬        ▬     ▬     │   confete 7×15 na faixa de 72 px de cima
+│   ◌◌◌          ( MS )                    │   anéis de parede (20% de opacidade)
+│      Hoje é aniversário de Maria Souza   │   rosto 96 px com anel de 3 px + folga
+│      Deixe seu parabéns nos comentários. │
+│        [ Ocultar meu cartão ]            │   só para a aniversariante, com confirmação
+│  ●    ●                        ●    ●    │   4 balões 34×56 na faixa de 44 px de baixo
 └──────────────────────────────────────────┘
 ```
-- **Agrupado**: até 6 avatares de 56 px em linha, título "Aniversariantes de hoje" e a lista de nomes (links na web).
-- Faixa inferior de 44 px reservada aos balões para que **nunca cubram o texto** (conferido em 390 e 900 px).
-- **Animação**: duas passadas de 1,8 s ao aparecer (balões sobem de baixo com leve escala; confete cai e para a 85% de opacidade); depois, repouso. Antes de aparecer (fora da tela) a arte fica escondida.
-- Sem menu de três pontos nem nome do autor; o rodapé de reações e comentários é o do post comum.
-- Acessibilidade: arte decorativa (`aria-hidden` / fora da semântica), título como cabeçalho, botão com alvo de pelo menos 48 dp.
+- **Agrupado**: até 6 rostos de 56 px com anéis alternando violeta, rosa e ciano, título "Aniversariantes de hoje" e os nomes (links na web; **texto puro no Android**). O tipo (individual ou grupo) vem do servidor, mesmo que o leitor veja só um nome.
+- **Animação**: começa quando o cartão **entra na tela** pela primeira vez (web: `IntersectionObserver`; Android: ao compor), toca **duas passadas de 1,8 s** e para (não é loop). Antes disso, confete e balões ficam escondidos. "Remover animações" e movimento reduzido têm prioridade e o cartão nasce parado. O estado `visto` é do banco e vale nas duas plataformas.
+- **Ocultar meu cartão** pede confirmação: "Ocultar meu cartão?" ("O cartão deste ano ficará oculto e não voltará se você cadastrar a data novamente.", Cancelar / Ocultar cartão).
+- Sem menu de três pontos nem nome do autor; o rodapé de reações e comentários é o do post comum. Arte decorativa fora da acessibilidade, título como cabeçalho, alvos de 48 dp.
 
 ### 4.2 Menu "Aniversariantes do mês"
-- **Web**: item "Aniversariantes do mês" (ícone de bolo) no menu lateral e rota `/aniversarios?mes=AAAA-MM` (o parâmetro é lido com regex e limitado a 2020–2100).
-- **Android**: item no menu do avatar, tela por cima das abas com botão voltar.
-- Título do mês (ex.: "Dezembro de 2026") com setas **‹ ›** de mês anterior/seguinte. Por dia: "Dia 5 · hoje", e em cada linha avatar, nome, @usuário e "(você)". A linha de quem faz aniversário hoje fica destacada e traz **"Ver cartão"**. Mês vazio mostra a explicação de como aparecer na lista.
+- **Web**: `/aniversarios?mes=AAAA-MM` (regex, 2020–2100). **Android**: item no menu do avatar, tela por cima das abas.
+- Cabeçalho "Aniversariantes do mês" + "Veja quem comemora com você em {mês}." e o botão **Meu aniversário**.
+- **Resumo de hoje** (só no mês atual, só com gente visível hoje, e quando o filtro de dia está vazio ou em hoje): mesma arte, **parada**, kicker "Hoje, 28 de dezembro", rostos, "Hoje é aniversário de X" ou "N aniversariantes hoje" e **Ver cartão** (um cartão) ou **Ver cartões de hoje** (vários). **Nunca consome a marca de "visto"** do cartão.
+- **Lista**: título do mês (ou do dia filtrado, com **Limpar**); cada linha tem ícone de data (dia + "dez"; "hoje" em destaque; dia repetido não repete o ícone), avatar, nome em negrito, "(você)", @usuário e **Ver cartão** (hoje) ou seta para o perfil. Estado vazio: "Nenhum aniversário neste mês" com o botão Meu aniversário.
+- **Calendário**: D S T Q Q S S; só dias com aniversário são botões (com ponto); hoje preenchido, dia escolhido com contorno; setas de mês; legenda "Aniversário" / "Hoje" ou link **Mês atual**. Na web fica na lateral (a partir de 780 px) e abaixo disso abre numa folha "Escolher dia e mês"; no Android é sempre uma folha "Escolher mês" (dias com 48 dp). O **filtro por dia é feito no cliente** sobre a lista que o banco já autorizou; nada vai para URL, storage ou log.
+- **Sua privacidade**: "Só você e seus seguidores mútuos veem a data." e botão **Adicionar/Editar minha data**. Na web abre uma janela com o mesmo campo de data e as mesmas ações do servidor (atalho; o lugar "oficial" continua sendo Editar perfil). No Android leva a Preferências.
+- Quem não tem permissão e quem não informou a data são indistinguíveis; sem gente visível o resumo some inteiro.
 
 ### 4.3 Campo de data
-Dois seletores, **Dia** e **Mês** (por extenso), botões **Salvar data** e **Apagar data**, dica de privacidade ("Só dia e mês. Só você e quem se segue mutuamente com você veem.") e mensagens fixas para os erros. Trocar o mês descarta um dia impossível (30/02).
-- **Popup do boletim** (web e Android): seção "Preencha sua data de aniversário"; o botão principal vira **"Agora não"**; salvar mantém o popup aberto.
-- **Editar perfil** (web) / **Preferências** (Android): seção "Aniversário (opcional)".
-- **Cadastro** (só web): fieldset opcional "Aniversário (opcional)" com Dia e Mês; só um dos dois, ou data inexistente, mostra erro; vazios = não informar.
+Selects **Dia** e **Mês** (rótulos em negrito), nota com cadeado "Só dia e mês. Só você e seus seguidores mútuos veem a data.", linha de estado "Até 3 alterações em 30 dias. Apagar não conta.", **Salvar data** (ícone de check) e **Apagar data** (estilo de perigo, com confirmação "Apagar data?"). Trocar para um mês menor limpa o dia e mostra "Escolha um dia válido para o mês selecionado."
+- **Popup do boletim** (web e Android): "Preencha sua data de aniversário"; o botão principal vira **"Agora não"**; salvar mantém o popup aberto.
+- **Editar perfil** (web) / **Preferências** (Android): "Aniversário (opcional)".
+- **Cadastro** (só web): "Você pode deixar os dois campos vazios."; só um dos dois, ou data inexistente, mostra erro.
 - **Perfil**: linha "Aniversário: 15 de março" (1º de março no dia 1), só para a própria pessoa e mútuos.
 
 ## 5. Segurança (checklist do projeto)
@@ -129,7 +132,8 @@ Dois seletores, **Dia** e **Mês** (por extenso), botões **Salvar data** e **Ap
 - Mudar a data depois de já ter ganhado o cartão do ano não gera segundo cartão.
 - O cartão gerado na hora é sempre individual.
 - A contagem de "publicações" do perfil, que conta `post` por RLS, inclui o cartão para a própria pessoa e para mútuos.
-- Android: não há cadastro no app (data do cadastro só na web); nomes e avatares do cartão não são links para o perfil (o caminho para o perfil é o menu do mês); a animação usa Canvas próprio com as mesmas posições da web, mas sem o brilho dos balões idêntico pixel a pixel.
+- Android: não há cadastro no app (data do cadastro só na web); nomes e avatares do cartão não são links para o perfil (o caminho para o perfil é o menu do mês); a animação usa Canvas próprio com as mesmas posições da web, mas sem o brilho dos balões idêntico pixel a pixel; "Ver cartões de hoje" (vários cartões) volta ao feed.
+- Validações que dependem de aparelho ou navegador real e ainda não foram feitas: 320 px, leitor de tela, zoom 200%, tema escuro no Android, letra grande. A web foi conferida em prévia (1440, 390 e 320 px).
 
 ## 7. Como colocar no ar (somente quando o dono pedir)
 1. Manutenção ligada.

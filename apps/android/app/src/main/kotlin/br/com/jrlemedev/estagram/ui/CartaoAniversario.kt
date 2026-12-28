@@ -5,6 +5,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +14,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -57,6 +66,25 @@ internal object AniversariosJaAnimados {
     @Synchronized fun marcar(chave: String) { vistos[chave] = Unit }
 }
 
+/** Cores da arte "Festa" (só tokens): violeta, rosa, ouro decorativo e ciano. */
+internal class PaletaFesta(val a: Color, val b: Color, val ouro: Color, val d: Color) {
+    val aneis get() = listOf(a, b, d)
+    val baloes get() = listOf(a, b, ouro, d)
+    val confetes get() = listOf(a, b, ouro, d, a, ouro, b, d)
+}
+
+@Composable
+internal fun paletaFesta(): PaletaFesta {
+    val c = LocalCores.current
+    return PaletaFesta(c.marca.getOrElse(1) { c.actionLink }, c.marca.getOrElse(2) { c.accentInfo }, EstagramBrand.festaOuro, c.marca.getOrElse(0) { c.actionLink })
+}
+
+/** Rosto com anel de 3 dp na cor da vez e uma folga entre a foto e o anel (como o cartão da web). */
+@Composable
+internal fun RostoComAnel(nome: String, perfilId: String, tamanho: androidx.compose.ui.unit.Dp, anel: Color) {
+    Box(Modifier.border(3.dp, anel, CircleShape).padding(3.dp)) { AvatarIniciais(nome, tamanho, perfilId) }
+}
+
 /** Duas passadas de 1,8 s quando o cartão aparece (mesmo tempo da web); depois a arte fica parada. */
 private const val PASSADA_MS = 1800
 private const val TOTAL_MS = PASSADA_MS * 2
@@ -94,38 +122,51 @@ fun CorpoCartaoAniversario(postId: String, cartao: CartaoAniversarioNoFeed, real
     val pessoas = cartao.pessoas
     val unica = pessoas.singleOrNull()
     val minha = pessoas.firstOrNull { it.eu }
-    val cores = listOf(c.marca.getOrElse(0) { c.actionLink }, c.accentDestaque, c.marca.getOrElse(1) { c.accentInfo }, c.statusSuccess)
-    val confetes = listOf(c.statusWarning, c.marca.getOrElse(2) { c.accentInfo }, c.accentInfo, c.marca.getOrElse(0) { c.actionLink }, c.statusSuccess, c.accentDestaque, c.marca.getOrElse(1) { c.accentInfo }, c.statusWarning)
+    val paleta = paletaFesta()
+    var confirmaOcultar by remember(postId) { mutableStateOf(false) }
 
-    Box(Modifier.fillMaxWidth().background(c.bgRaised, MaterialTheme.shapes.medium)) {
-        // Decoração pura: balões e confete (fora da acessibilidade, sem tratar toque).
-        Canvas(Modifier.matchParentSize().clearAndSetSemantics { }) { desenharArte(progresso.value, cores, confetes, c.borderControl, c.bgSurface) }
+    Box(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(c.bgRaised).border(1.dp, paleta.a.copy(alpha = 0.3f), MaterialTheme.shapes.medium)) {
+        // Decoração pura: fundo, anéis de parede, balões e confete (fora da acessibilidade, sem tratar toque).
+        Canvas(Modifier.matchParentSize().clearAndSetSemantics { }) { desenharArte(progresso.value, paleta, c.borderControl, c.bgSurface, comBaloes = true) }
         Column(
-            Modifier.fillMaxWidth().padding(start = EstagramSpacing.s4.dp, end = EstagramSpacing.s4.dp, top = EstagramSpacing.s5.dp, bottom = EstagramSpacing.s5.dp + 44.dp),
+            Modifier.fillMaxWidth().padding(start = EstagramSpacing.s4.dp, end = EstagramSpacing.s4.dp, top = 72.dp, bottom = EstagramSpacing.s4.dp + 44.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp),
         ) {
-            if (unica != null) AvatarIniciais(unica.nome, 96.dp, unica.id)
+            if (unica != null) RostoComAnel(unica.nome, unica.id, 96.dp, paleta.a)
             else Row(horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp)) {
-                pessoas.take(6).forEach { AvatarIniciais(it.nome, 56.dp, it.id) }
+                pessoas.take(6).forEachIndexed { i, p -> RostoComAnel(p.nome, p.id, 56.dp, paleta.aneis[i % 3]) }
             }
             Text(
                 LogicaAniversarios.tituloCartao(pessoas.map { it.nome }), style = MaterialTheme.typography.titleMedium, color = c.textPrimary,
                 textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() },
             )
-            if (unica == null) Text(pessoas.joinToString(", ") { it.nome }, style = MaterialTheme.typography.bodyMedium, color = c.actionLink, textAlign = TextAlign.Center)
+            if (unica == null) Text(pessoas.joinToString(" · ") { it.nome }, style = MaterialTheme.typography.bodyMedium, color = c.actionLink, textAlign = TextAlign.Center)
             Text(LogicaAniversarios.INVITE, style = MaterialTheme.typography.bodyMedium, color = c.textSecondary, textAlign = TextAlign.Center)
             if (minha != null && real && fonte != null) {
-                TextButton(
+                OutlinedButton(
+                    onClick = { confirmaOcultar = true }, enabled = !ocultando, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp),
+                ) { Text(if (ocultando) "Ocultando…" else "Ocultar meu cartão") }
+            }
+        }
+    }
+    if (confirmaOcultar && fonte != null) {
+        AlertDialog(
+            onDismissRequest = { confirmaOcultar = false },
+            title = { Text("Ocultar meu cartão?") },
+            text = { Text("O cartão deste ano ficará oculto e não voltará se você cadastrar a data novamente.") },
+            dismissButton = { TextButton(onClick = { confirmaOcultar = false }, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp)) { Text("Cancelar") } },
+            confirmButton = {
+                Button(
                     onClick = {
-                        ocultando = true
+                        confirmaOcultar = false; ocultando = true
                         escopo.launch {
                             try { fonte.ocultarCartao(postId); oculto = true } catch (e: CancellationException) { throw e } catch (_: Exception) { ocultando = false }
                         }
                     },
-                    enabled = !ocultando, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp),
-                ) { Text(if (ocultando) "Ocultando…" else "Ocultar meu cartão") }
-            }
-        }
+                    colors = ButtonDefaults.buttonColors(containerColor = c.statusError, contentColor = c.actionOnPrimary), modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp),
+                ) { Text("Ocultar cartão") }
+            },
+        )
     }
 }
 
@@ -139,14 +180,31 @@ private val CONFETES_XY = arrayOf(
 private fun easeOut(t: Float): Float { val k = 1f - t.coerceIn(0f, 1f); return 1f - k * k * k }
 
 /**
- * Balões sobem de baixo e o confete cai de cima a cada passada; ao final de [TOTAL_MS] tudo fica na posição de repouso
- * (balões na faixa de baixo, confete espalhado em cima, como o cartão parado da web).
+ * Arte "Festa" (ticket 69d): brilho violeta no topo, anéis de parede, confete na faixa de 72 dp de cima e balões na faixa de 44 dp de baixo.
+ * Em [ms] < [TOTAL_MS] os balões sobem e o confete cai a cada passada; a partir de [TOTAL_MS] tudo fica em repouso (cartão parado).
  */
-private fun DrawScope.desenharArte(ms: Float, baloes: List<Color>, confetes: List<Color>, fio: Color, brilho: Color) {
+internal fun DrawScope.desenharArte(ms: Float, paleta: PaletaFesta, fio: Color, brilho: Color, comBaloes: Boolean) {
     val w = size.width
     val h = size.height
+    drawRect(Brush.radialGradient(listOf(paleta.a.copy(alpha = 0.16f), Color.Transparent), center = Offset(w / 2f, 0f), radius = w * 0.85f))
+    val traco = Stroke(1.5.dp.toPx())
+    val anel = paleta.a.copy(alpha = 0.2f)
+    drawCircle(anel, 90.dp.toPx(), Offset(w + 10.dp.toPx(), -10.dp.toPx()), style = traco)
+    drawCircle(anel, 62.dp.toPx(), Offset(w + 10.dp.toPx(), -10.dp.toPx()), style = traco)
+    drawCircle(anel, 70.dp.toPx(), Offset(-10.dp.toPx(), h + 10.dp.toPx()), style = traco)
     val parado = ms >= TOTAL_MS
     val fase = if (parado) 1f else (ms % PASSADA_MS) / PASSADA_MS
+    val zona = 72.dp.toPx()
+    CONFETES_XY.forEachIndexed { i, (fx, fy, giro) ->
+        val local = if (parado) 1f else easeOut((fase - i * 0.05f) / 0.6f)
+        val alfa = (if (parado) 1f else (local * 2f).coerceIn(0f, 1f)) * 0.85f
+        val x = w * fx
+        val y = zona * (fy * 2.6f).coerceAtMost(0.9f) * local - (1f - local) * zona
+        rotate(giro + (if (parado) 0f else (1f - local) * 120f), Offset(x, y)) {
+            drawRoundRect(paleta.confetes[i % paleta.confetes.size].copy(alpha = alfa), Offset(x, y), Size(7.dp.toPx(), 15.dp.toPx()), CornerRadius(2.dp.toPx()))
+        }
+    }
+    if (!comBaloes) return
     val bw = 34.dp.toPx()
     val bh = 56.dp.toPx()
     BALOES_X.forEachIndexed { i, fx ->
@@ -155,19 +213,11 @@ private fun DrawScope.desenharArte(ms: Float, baloes: List<Color>, confetes: Lis
         val repousoY = h - bh + 6.dp.toPx()
         val y = repousoY + (1f - local) * (h * 0.9f)
         val x = w * fx
-        val cor = baloes[i % baloes.size].copy(alpha = alfa)
-        drawOval(cor, Offset(x - bw / 2f * 0.85f, y), Size(bw * 0.85f, bh * 0.6f))
-        drawCircle(cor, 3.dp.toPx(), Offset(x, y + bh * 0.6f + 1.dp.toPx()))
-        drawLine(fio.copy(alpha = alfa), Offset(x, y + bh * 0.6f + 3.dp.toPx()), Offset(x, y + bh), 1.dp.toPx())
-        drawOval(brilho.copy(alpha = 0.35f * alfa), Offset(x - bw * 0.3f, y + bh * 0.1f), Size(bw * 0.14f, bh * 0.2f))
-    }
-    CONFETES_XY.forEachIndexed { i, (fx, fy, giro) ->
-        val local = if (parado) 1f else easeOut((fase - i * 0.05f) / 0.6f)
-        val alfa = if (parado) 0.85f else (local * 2f).coerceIn(0f, 1f) * 0.85f
-        val x = w * fx
-        val y = h * 0.55f * fy * 2f * local + (1f - local) * -h * 0.25f
-        rotate(giro + (if (parado) 0f else (1f - local) * 120f), Offset(x, y)) {
-            drawRoundRect(confetes[i % confetes.size].copy(alpha = alfa), Offset(x, y), Size(8.dp.toPx(), 4.dp.toPx()), CornerRadius(1.dp.toPx()))
-        }
+        val cor = paleta.baloes[i % paleta.baloes.size].copy(alpha = alfa)
+        val corpo = bh * 0.78f
+        drawOval(cor, Offset(x - bw / 2f, y), Size(bw, corpo))
+        drawOval(brilho.copy(alpha = 0.35f * alfa), Offset(x - bw * 0.3f, y + corpo * 0.14f), Size(bw * 0.18f, corpo * 0.26f))
+        drawCircle(cor, 3.dp.toPx(), Offset(x, y + corpo + 1.dp.toPx()))
+        drawLine(fio.copy(alpha = alfa), Offset(x, y + corpo + 3.dp.toPx()), Offset(x, y + bh), 1.dp.toPx())
     }
 }

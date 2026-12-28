@@ -8,11 +8,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -57,6 +61,7 @@ fun CampoAniversario(fonte: FonteAniversarios?, perfilId: String, modifier: Modi
     var ocupado by remember(perfilId) { mutableStateOf(false) }
     var aviso by remember(perfilId) { mutableStateOf<String?>(null) }
     var erro by remember(perfilId) { mutableStateOf(false) }
+    var confirmaApagar by remember(perfilId) { mutableStateOf(false) }
 
     LaunchedEffect(perfilId) {
         try { fonte.aniversarioDoPerfil(perfilId) } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
@@ -64,7 +69,10 @@ fun CampoAniversario(fonte: FonteAniversarios?, perfilId: String, modifier: Modi
         carregado = true
     }
     // Trocar o mês pode deixar o dia impossível (30/02): o dia é descartado em vez de salvar errado.
-    fun escolherMes(m: Int) { mes = m; if (dia != null && dia!! > LogicaAniversarios.diasDoMes(m)) dia = null; aviso = null }
+    fun escolherMes(m: Int) {
+        mes = m; aviso = null; erro = false
+        if (dia != null && dia!! > LogicaAniversarios.diasDoMes(m)) { dia = null; erro = true; aviso = LogicaAniversarios.AVISO_DIA_INVALIDO }
+    }
     val data = LogicaAniversarios.lerData(mes, dia)
     val mudou = data != null && data != salva
 
@@ -75,10 +83,10 @@ fun CampoAniversario(fonte: FonteAniversarios?, perfilId: String, modifier: Modi
                 escolherMes(LogicaAniversarios.MESES.indexOfFirst { it.equals(nome, ignoreCase = true) } + 1)
             }
         }
-        Text(
-            "Só dia e mês. Só você e quem se segue mutuamente com você veem. Dá para mudar até 3 vezes a cada 30 dias.",
-            style = MaterialTheme.typography.bodySmall, color = c.textSecondary,
-        )
+        Row(horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Icon(Icones.Cadeado, null, tint = c.textSecondary, modifier = Modifier.size(16.dp))
+            Text(LogicaAniversarios.NOTA_PRIVACIDADE, style = MaterialTheme.typography.bodySmall, color = c.textSecondary)
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp)) {
             BotaoCarregando("Salvar data", "Salvando…", ocupado, enabled = mudou && carregado) {
                 val d = data ?: return@BotaoCarregando
@@ -92,18 +100,32 @@ fun CampoAniversario(fonte: FonteAniversarios?, perfilId: String, modifier: Modi
                 }
             }
             if (salva != null) OutlinedButton(
-                onClick = {
-                    ocupado = true
-                    escopo.launch {
-                        try { fonte.removerAniversario(); salva = null; mes = null; dia = null; erro = false; aviso = "Data apagada." }
-                        catch (e: CancellationException) { throw e } catch (e: Exception) { erro = true; aviso = mensagemDeAniversario(e) }
-                        ocupado = false
-                    }
-                },
-                enabled = !ocupado, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp),
+                onClick = { confirmaApagar = true }, enabled = !ocupado, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = c.statusError),
             ) { Text("Apagar data") }
         }
-        aviso?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = if (erro) c.statusError else c.textSecondary) }
+        Text(aviso ?: LogicaAniversarios.LIMITE_TEXTO, style = MaterialTheme.typography.bodySmall, color = if (erro && aviso != null) c.statusError else c.textSecondary)
+    }
+    if (confirmaApagar) {
+        AlertDialog(
+            onDismissRequest = { confirmaApagar = false },
+            title = { Text("Apagar data?") },
+            text = { Text("Sua data de aniversário deixa de aparecer para os seguidores mútuos. Apagar não conta no limite de alterações.") },
+            dismissButton = { TextButton(onClick = { confirmaApagar = false }, modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp)) { Text("Cancelar") } },
+            confirmButton = {
+                androidx.compose.material3.Button(
+                    onClick = {
+                        confirmaApagar = false; ocupado = true
+                        escopo.launch {
+                            try { fonte.removerAniversario(); salva = null; mes = null; dia = null; erro = false; aviso = "Data apagada." }
+                            catch (e: CancellationException) { throw e } catch (e: Exception) { erro = true; aviso = mensagemDeAniversario(e) }
+                            ocupado = false
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = c.statusError, contentColor = c.actionOnPrimary), modifier = Modifier.heightIn(min = EstagramBrand.targetDp.dp),
+                ) { Text("Apagar data") }
+            },
+        )
     }
 }
 

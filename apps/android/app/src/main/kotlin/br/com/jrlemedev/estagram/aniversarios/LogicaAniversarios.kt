@@ -31,6 +31,9 @@ object LogicaAniversarios {
     /** Item do boletim que apresenta o recurso: só nele o popup pede a data (mesma regra da web). */
     const val TITULO_ITEM_BOLETIM = "Aniversários"
     const val INVITE = "Deixe seu parabéns nos comentários."
+    const val NOTA_PRIVACIDADE = "Só dia e mês. Só você e seus seguidores mútuos veem a data."
+    const val LIMITE_TEXTO = "Até 3 alterações em 30 dias. Apagar não conta."
+    const val AVISO_DIA_INVALIDO = "Escolha um dia válido para o mês selecionado."
 
     val MESES = listOf("janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro")
 
@@ -53,6 +56,19 @@ object LogicaAniversarios {
     fun rotulo(d: DataAniversario): String = "${if (d.dia == 1) "1º" else d.dia.toString()} de ${MESES[d.mes - 1]}"
 
     /** "dezembro de 2026" (título do menu do mês). */
+    /** Abreviação de três letras para o ícone de data ("dez"). */
+    fun mesCurto(mes: Int): String = MESES[mes - 1].take(3)
+
+    /** "28 de dezembro", sem o "1º" do rótulo de data (usado em "Hoje, 28 de dezembro"). */
+    fun rotuloHoje(mes: Int, dia: Int): String = "$dia de ${MESES[mes - 1]}"
+
+    /** Grade do calendário do mês: células vazias antes do dia 1 (semana começa no domingo) e o total de dias. */
+    data class GradeMes(val vazios: Int, val dias: Int)
+    fun grade(m: MesAno): GradeMes {
+        val ym = java.time.YearMonth.of(m.ano, m.mes)
+        return GradeMes(ym.atDay(1).dayOfWeek.value % 7, ym.lengthOfMonth())
+    }
+
     fun tituloMes(m: MesAno): String = "${MESES[m.mes - 1]} de ${m.ano}"
 
     /** Mês anterior/seguinte, ou nulo fora do intervalo aceito pelo banco (2020 a 2100). */

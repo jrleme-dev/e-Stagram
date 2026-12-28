@@ -115,4 +115,25 @@ class AniversariosTest {
         assertEquals("Hoje é aniversário de Maria", r.frase)
         assertEquals(DestinoNotificacao.Post(id), r.destino)
     }
+
+    @Test fun grade_do_mes_comeca_no_domingo_e_respeita_bissexto() {
+        val dez = LogicaAniversarios.grade(MesAno(2026, 12))
+        assertEquals(2, dez.vazios) // 1º de dezembro de 2026 é terça
+        assertEquals(31, dez.dias)
+        assertEquals(29, LogicaAniversarios.grade(MesAno(2028, 2)).dias)
+        assertEquals(28, LogicaAniversarios.grade(MesAno(2027, 2)).dias)
+        assertEquals(0, LogicaAniversarios.grade(MesAno(2026, 2)).vazios) // 1º de fevereiro de 2026 é domingo
+    }
+
+    @Test fun rotulos_do_resumo_e_do_icone_de_data() {
+        assertEquals("28 de dezembro", LogicaAniversarios.rotuloHoje(12, 28))
+        assertEquals("dez", LogicaAniversarios.mesCurto(12))
+        assertEquals("mar", LogicaAniversarios.mesCurto(3))
+    }
+
+    @Test fun textos_do_campo_de_data_seguem_o_prototipo() {
+        assertEquals("Só dia e mês. Só você e seus seguidores mútuos veem a data.", LogicaAniversarios.NOTA_PRIVACIDADE)
+        assertEquals("Até 3 alterações em 30 dias. Apagar não conta.", LogicaAniversarios.LIMITE_TEXTO)
+        assertEquals("Escolha um dia válido para o mês selecionado.", LogicaAniversarios.AVISO_DIA_INVALIDO)
+    }
 }
