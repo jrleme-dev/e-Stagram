@@ -237,3 +237,13 @@ Abra pelo avatar no topo > "Configurações" ou pela aba Perfil > "Configuraçõ
 - [ ] Notificação "Hoje é aniversário de {nome}" chega aos mútuos (respeitando silenciados) e abre o cartão.
 - [ ] Letra grande e tema escuro: balões não cobrem o texto e os alvos de toque têm pelo menos 48 dp.
 - [ ] Só depois de as migrations 20261228160000 (`aniversarios_enum`) e 20261228160100 (`aniversarios`) estarem aplicadas na produção (com manutenção ligada) e antes de distribuir o APK. Sem cadastro no app: a data do cadastro é só na web.
+
+## Ticket 70b (próximos eventos no topo do feed; ainda não instalado em aparelho)
+- [ ] Com evento em andamento ou nos próximos 14 dias, "Próximos eventos" aparece abaixo da saudação festiva e acima da caixa de publicar, em Geral e em Seguindo (inclusive para quem não segue ninguém).
+- [ ] Um evento ocupa a largura toda; com vários, o próximo cartão aparece cortado na borda, a faixa desliza com o dedo e o feed continua rolando na vertical; no máximo 5 cartões, todos com a mesma altura.
+- [ ] Selos: "Acontecendo agora", "Hoje", "Amanhã" e "Em N dias"; evento que começou antes de hoje fica no fim.
+- [ ] Tocar no cartão abre o evento; "Ver todos" abre a lista; voltar retorna ao feed.
+- [ ] "Lembrar-me" salva e o botão vira "Lembrete ativo" na faixa e no post do mesmo evento; o botão some quando os dois horários já passaram e não há lembrete.
+- [ ] Sem eventos no período, ou em modo avião, a faixa some sem deixar espaço; ao voltar a internet, reaparece.
+- [ ] App aberto de um dia para o outro: ao voltar para ele, os selos estão certos.
+- [ ] Letra grande, tema escuro e tema festivo legíveis; TalkBack lê título, data completa, horário e local, e o botão diz de qual evento é.

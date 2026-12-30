@@ -147,7 +147,7 @@ private fun Raiz(api: SupabaseApi, boasVindas: BoasVindasPrefs, acesso: Preferen
                 androidx.compose.runtime.LaunchedEffect(e.perfil.id) { while (true) { if (festivos.precisaAtualizar()) festivos.atualizar(api); kotlinx.coroutines.delay(15 * 60_000L) } }
                 // Chave pelo id: trocar de conta cria um feed novo, sem sobrar post da conta anterior.
                 val feed: FeedViewModel = viewModel(key = "feed-${e.perfil.id}", factory = fabrica {
-                    FeedViewModel(api, sessao::sair, usuarioId = e.perfil.id, cache = cache, conectado = conectado, acoes = api)
+                    FeedViewModel(api, sessao::sair, usuarioId = e.perfil.id, cache = cache, conectado = conectado, acoes = api, eventos = api)
                 })
                 val modelos = FabricaModelos(
                     post = { postId ->

@@ -23,5 +23,10 @@ Pedido do dono: eventos em destaque no topo da tela inicial, para ninguém esque
 ## Limite conhecido
 `evento_listar` devolve no máximo 100 eventos, por início. Com 100 ou mais eventos em andamento iniciados antes de hoje, os próximos não chegariam à faixa. Improvável com os tetos atuais (membro comum: 2 ativos; duração máxima de 30 dias). Se um dia ocorrer, a correção é no banco.
 
-## 70b, Android
-Só depois da aprovação da web. Mesmas regras, em `eventos/` e `TelaFeed.kt`.
+## 70b, Android (implementado em 30/12/2026, sem APK)
+Web aprovada pelo dono em 30/12/2026. Mesmas regras; sem migration nem função nova.
+- `eventos/FaixaEventos.kt` (regras puras, espelha `faixa.ts`) e `FaixaEventosTest.kt`; `ui/FaixaEventos.kt` (tela).
+- `FeedViewModel` carrega `evento_listar('proximos')` junto com a primeira página, ao atualizar e quando a internet volta. Falha em silêncio, só em memória (sem descrição nem capa) e fora da cópia local. O lembrete salvo muda na faixa e no post.
+- Diferenças da web: o app não tem cartão da Agenda, então a faixa fica entre a saudação e a caixa de publicar; "Início" e as abas continuam fixas acima dela; os cartões deslizam livres, sem setas e sem encaixe; a seleção e os selos são refeitos a cada minuto com a tela visível.
+- Quem não segue ninguém também vê a faixa na aba Seguindo vazia.
+- Pendente: aparelho de verdade (`docs/ANDROID-TESTES-PENDENTES.md`).

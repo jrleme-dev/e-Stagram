@@ -277,7 +277,7 @@ private fun ConteudoPrincipal(
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                     Box(Modifier.fillMaxHeight().widthIn(max = if (usaTrilho) 680.dp else Dp.Unspecified).fillMaxWidth()) {
                         when (destino) {
-                            Destino.INICIO -> TelaFeed(feed, perfil.nome, imagens, acoes) { destino = Destino.PUBLICAR }
+                            Destino.INICIO -> TelaFeed(feed, perfil.nome, imagens, acoes, aoVerEventos = { eventosAberto = "" }) { destino = Destino.PUBLICAR }
                             Destino.PERFIL -> TelaPerfil(
                                 modelos.perfil(perfil.usuario, 0), feed, imagens, acoes,
                                 aoLista = { tipo, p -> listaAberta = "${tipo.valorApi}|${p.perfil.id}|${p.perfil.usuario}" },

@@ -7,7 +7,10 @@ import br.com.jrlemedev.estagram.rede.AbaFeed
 import br.com.jrlemedev.estagram.rede.CursorFeed
 import br.com.jrlemedev.estagram.rede.ErroApi
 import br.com.jrlemedev.estagram.rede.LembreteEvento
+import br.com.jrlemedev.estagram.rede.AbaEventos
+import br.com.jrlemedev.estagram.rede.FonteEventos
 import br.com.jrlemedev.estagram.rede.FonteFeed
+import br.com.jrlemedev.estagram.rede.ResumoEventoApp
 import br.com.jrlemedev.estagram.rede.FontePosts
 import br.com.jrlemedev.estagram.rede.MotivoDenuncia
 import br.com.jrlemedev.estagram.sessao.dePost
@@ -17,6 +20,7 @@ import br.com.jrlemedev.estagram.rede.Reacao
 import br.com.jrlemedev.estagram.sessao.Mensagens
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -47,6 +51,8 @@ data class EstadoFeed(
     val autorId: String? = null,
     /** Post aberto a partir de uma notificação (pode não estar em nenhuma lista carregada). */
     val avulso: PostFeed? = null,
+    /** Próximos eventos (ticket 70), iguais nas duas abas. Só em memória; vazio sem internet ou se a consulta falhar. */
+    val proximosEventos: List<ResumoEventoApp> = emptyList(),
 ) {
     val atual get() = abas[aba] ?: EstadoAba()
 }
@@ -66,6 +72,7 @@ class FeedViewModel(
     private val agoraMs: () -> Long = System::currentTimeMillis,
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val acoes: FontePosts? = null,
+    private val eventos: FonteEventos? = null,
 ) : ViewModel() {
     private val _estado = MutableStateFlow(EstadoFeed())
     val estado: StateFlow<EstadoFeed> = _estado.asStateFlow()
@@ -79,7 +86,9 @@ class FeedViewModel(
                 val voltou = agora && anterior == false
                 anterior = agora
                 val aba = _estado.value.aba
+                if (!agora) esconderEventos()
                 if (voltou && _estado.value.atual.offline && !_estado.value.atual.carregando) carregarPrimeira(aba)
+                else if (voltou) carregarEventos()
             }
         }
     }
@@ -157,7 +166,29 @@ class FeedViewModel(
         buscar(aba, cursor, substituir = false)
     }
 
-    private fun carregarPrimeira(aba: AbaFeed) = buscar(aba, null, substituir = true)
+    private fun carregarPrimeira(aba: AbaFeed) {
+        carregarEventos()
+        buscar(aba, null, substituir = true)
+    }
+
+    private var jobEventos: Job? = null
+
+    /** Faixa do topo: falha em silêncio (o feed nunca depende dela) e nunca vai para a cópia local. */
+    private fun carregarEventos() {
+        val f = eventos ?: return
+        jobEventos?.cancel()
+        jobEventos = viewModelScope.launch {
+            // Descrição e capa não são usadas na faixa: não ficam guardadas no estado.
+            val lista = try { f.listarEventos(AbaEventos.PROXIMOS).map { it.copy(trecho = null, capaPath = null) } } catch (_: ErroApi) { emptyList() }
+            _estado.update { it.copy(proximosEventos = lista) }
+        }
+    }
+
+    /** Sem internet a faixa sai: horário de evento desatualizado é pior que nenhum. */
+    private fun esconderEventos() {
+        jobEventos?.cancel()
+        _estado.update { it.copy(proximosEventos = emptyList()) }
+    }
 
     private fun buscar(aba: AbaFeed, cursor: CursorFeed?, substituir: Boolean) {
         mudar(aba) { it.copy(carregando = true, erro = null) }
@@ -353,7 +384,7 @@ class FeedViewModel(
         }
     }
 
-    /** Depois de ligar/desligar o lembrete (resposta do banco), o cartão do evento muda em todas as abas. */
+    /** Depois de ligar/desligar o lembrete (resposta do banco), o cartão do evento muda em todas as abas e na faixa do topo. */
     fun atualizarLembreteEvento(eventoId: String, vespera: Boolean, noDia: Boolean) {
         val novo = LembreteEvento(vespera, noDia).takeIf { it.ativo }
         val ajustar: (PostFeed) -> PostFeed = { p -> if (p.evento?.id == eventoId) p.copy(evento = p.evento.copy(meuLembrete = novo)) else p }
@@ -362,6 +393,7 @@ class FeedViewModel(
                 abas = e.abas.mapValues { (_, a) -> a.copy(posts = a.posts.map(ajustar)) },
                 autor = e.autor.copy(posts = e.autor.posts.map(ajustar)),
                 avulso = e.avulso?.let(ajustar),
+                proximosEventos = e.proximosEventos.map { if (it.id == eventoId) it.copy(vespera = vespera, noDia = noDia) else it },
             )
         }
     }

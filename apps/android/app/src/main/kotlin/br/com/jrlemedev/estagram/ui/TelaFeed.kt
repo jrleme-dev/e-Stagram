@@ -62,6 +62,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import br.com.jrlemedev.estagram.design.EstagramRadius
 import br.com.jrlemedev.estagram.design.EstagramSpacing
+import br.com.jrlemedev.estagram.eventos.FaixaEventos
 import br.com.jrlemedev.estagram.feed.FeedViewModel
 import br.com.jrlemedev.estagram.feed.Tempo
 import br.com.jrlemedev.estagram.rede.AbaFeed
@@ -73,13 +74,20 @@ import java.time.format.DateTimeFormatter
 
 /** Aba Início: abas Seguindo/Geral, caixa de publicar e a lista de posts (puxe para atualizar). */
 @Composable
-fun TelaFeed(modelo: FeedViewModel, nome: String, imagens: CarregadorImagens, acoes: AcoesCartao, aoPublicar: () -> Unit) {
+fun TelaFeed(modelo: FeedViewModel, nome: String, imagens: CarregadorImagens, acoes: AcoesCartao, aoVerEventos: () -> Unit = {}, aoPublicar: () -> Unit) {
     val c = LocalCores.current
     val estado by modelo.estado.collectAsState()
     val aba = estado.atual
     // O indicador de "puxar para atualizar" só aparece no gesto, não ao carregar mais posts.
     var puxando by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(aba.carregando) { if (!aba.carregando) puxando = false }
+    // Relógio da faixa de eventos: anda enquanto a tela está visível, então "Hoje" nunca fica de ontem e o que terminou sai.
+    var agora by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(Instant.now()) }
+    EnquantoVisivel { while (true) { agora = Instant.now(); kotlinx.coroutines.delay(60_000) } }
+    val proximos = androidx.compose.runtime.remember(estado.proximosEventos, agora) { FaixaEventos.selecionar(estado.proximosEventos, agora) }
+    val faixa: (@Composable () -> Unit)? = if (proximos.isEmpty()) null else ({
+        FaixaProximosEventos(proximos, agora, aoVerTodos = aoVerEventos, aoAbrir = acoes.aoAbrirEvento, aoLembrete = modelo::atualizarLembreteEvento)
+    })
     Column(Modifier.fillMaxSize().background(c.bgCanvas)) {
         Text(
             "Início", style = MaterialTheme.typography.headlineMedium, color = c.textPrimary,
@@ -107,12 +115,20 @@ fun TelaFeed(modelo: FeedViewModel, nome: String, imagens: CarregadorImagens, ac
             when {
                 aba.posts.isEmpty() && aba.carregando -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                 aba.posts.isEmpty() && aba.erro != null -> Estado(aba.erro, "Tentar de novo", modelo::atualizar)
-                aba.posts.isEmpty() && aba.carregouUmaVez -> Estado(
-                    if (estado.aba == AbaFeed.SEGUINDO) "Você ainda não segue ninguém, ou ninguém postou. Veja a aba Geral." else "Ainda não há posts.",
-                    "Atualizar", modelo::atualizar,
-                )
+                // Quem ainda não segue ninguém também vê os próximos eventos.
+                aba.posts.isEmpty() && aba.carregouUmaVez -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(EstagramSpacing.s3.dp)) {
+                    if (faixa != null) item(key = "proximos-eventos") { faixa() }
+                    item {
+                        Box(if (faixa == null) Modifier.fillParentMaxSize() else Modifier.fillMaxWidth()) {
+                            Estado(
+                                if (estado.aba == AbaFeed.SEGUINDO) "Você ainda não segue ninguém, ou ninguém postou. Veja a aba Geral." else "Ainda não há posts.",
+                                "Atualizar", modelo::atualizar,
+                            )
+                        }
+                    }
+                }
                 else -> PullToRefreshBox(isRefreshing = puxando && aba.carregando, onRefresh = { puxando = true; modelo.atualizar() }) {
-                    ListaPosts(nome, aba.posts, aba.proximo != null, aba.carregando, aba.erro, imagens, acoes, aoPublicar, modelo::carregarMais)
+                    ListaPosts(nome, aba.posts, aba.proximo != null, aba.carregando, aba.erro, imagens, acoes, faixa, aoPublicar, modelo::carregarMais)
                 }
             }
         }
@@ -154,7 +170,7 @@ private fun Estado(texto: String, acao: String, aoAcao: () -> Unit) {
 @Composable
 private fun ListaPosts(
     nome: String, posts: List<PostFeed>, temMais: Boolean, carregando: Boolean, erro: String?,
-    imagens: CarregadorImagens, acoes: AcoesCartao, aoPublicar: () -> Unit, aoMais: () -> Unit,
+    imagens: CarregadorImagens, acoes: AcoesCartao, faixa: (@Composable () -> Unit)?, aoPublicar: () -> Unit, aoMais: () -> Unit,
 ) {
     val agora = Instant.now()
     LazyColumn(
@@ -163,6 +179,7 @@ private fun ListaPosts(
         verticalArrangement = Arrangement.spacedBy(EstagramSpacing.s3.dp),
     ) {
         item { FaixaFestiva() }
+        if (faixa != null) item(key = "proximos-eventos") { faixa() }
         item { CaixaCompartilhar(nome, aoPublicar) }
         items(posts, key = { it.id }) { CartaoPost(it, agora, imagens, acoes) }
         item {
