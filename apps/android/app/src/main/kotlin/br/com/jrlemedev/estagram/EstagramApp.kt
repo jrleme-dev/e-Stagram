@@ -30,6 +30,8 @@ class EstagramApp : Application() {
         private set
     lateinit var push: br.com.jrlemedev.estagram.push.ControladorPush
         private set
+    lateinit var widgets: br.com.jrlemedev.estagram.widget.ControladorWidget
+        private set
 
     override fun onCreate() {
         super.onCreate()
@@ -52,5 +54,14 @@ class EstagramApp : Application() {
         )
         imagens = CarregadorImagens(api)
         push = br.com.jrlemedev.estagram.push.ControladorPush(api, br.com.jrlemedev.estagram.push.PushPrefsSp(this), br.com.jrlemedev.estagram.push.ProvedorTokenFirebase(this))
+        val status = br.com.jrlemedev.estagram.rede.StatusServico(BuildConfig.STATUS_URL, http)
+        widgets = br.com.jrlemedev.estagram.widget.ControladorWidget(
+            api = api, cache = cache,
+            armazem = br.com.jrlemedev.estagram.widget.ArmazemWidgetSp(this),
+            agenda = br.com.jrlemedev.estagram.widget.AgendaWidgetWork(this),
+            idsNaTela = { br.com.jrlemedev.estagram.widget.WidgetsNaTela.ids(this) },
+            emManutencao = status::emManutencao,
+            aoMudar = { br.com.jrlemedev.estagram.widget.WidgetsNaTela.redesenhar(this) },
+        )
     }
 }

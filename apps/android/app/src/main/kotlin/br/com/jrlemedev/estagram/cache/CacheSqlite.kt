@@ -7,6 +7,10 @@ import android.database.sqlite.SQLiteOpenHelper
 import br.com.jrlemedev.estagram.rede.AbaFeed
 import br.com.jrlemedev.estagram.rede.PerfilApp
 import br.com.jrlemedev.estagram.rede.PostFeed
+import br.com.jrlemedev.estagram.widget.ItemWidget
+import br.com.jrlemedev.estagram.widget.LogicaWidget
+import br.com.jrlemedev.estagram.widget.WidgetSalvo
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 
 /**
@@ -25,12 +29,21 @@ class CacheSqlite(contexto: Context, private val cifra: Cifra) :
                 "dados BLOB NOT NULL, salvo_em INTEGER NOT NULL, PRIMARY KEY (usuario_id, aba, posicao)) WITHOUT ROWID",
         )
         db.execSQL("CREATE TABLE perfil_cache (usuario_id TEXT PRIMARY KEY NOT NULL, dados BLOB NOT NULL, salvo_em INTEGER NOT NULL)")
+        criarWidget(db)
     }
 
+    private fun criarWidget(db: SQLiteDatabase) = db.execSQL(
+        "CREATE TABLE widget_cache (usuario_id TEXT NOT NULL, aba TEXT NOT NULL, dados BLOB NOT NULL, salvo_em INTEGER NOT NULL, " +
+            "PRIMARY KEY (usuario_id, aba)) WITHOUT ROWID",
+    )
+
     override fun onUpgrade(db: SQLiteDatabase, antiga: Int, nova: Int) {
+        // Da 1 para a 2 só entra a tabela do widget: a cópia do feed e do perfil continua valendo.
+        if (antiga == 1 && nova == 2) { criarWidget(db); return }
         // É só cópia: se o formato mudar, recria do zero e o servidor repõe.
         db.execSQL("DROP TABLE IF EXISTS feed_cache")
         db.execSQL("DROP TABLE IF EXISTS perfil_cache")
+        db.execSQL("DROP TABLE IF EXISTS widget_cache")
         onCreate(db)
     }
 
@@ -118,9 +131,46 @@ class CacheSqlite(contexto: Context, private val cifra: Cifra) :
         }
     }
 
+    override fun lerWidget(usuarioId: String, aba: AbaFeed, agoraMs: Long): WidgetSalvo? = try {
+        var salvo: WidgetSalvo? = null
+        var apagar = false
+        readableDatabase.query("widget_cache", arrayOf("dados", "salvo_em"), "usuario_id = ? AND aba = ?", arrayOf(usuarioId, aba.valorApi), null, null, null).use { c ->
+            if (c.moveToFirst()) {
+                val em = c.getLong(1)
+                // A hora entra no AAD: mexer só na coluna salvo_em não prolonga a validade.
+                val claro = cifra.decifrar(c.getBlob(0), aadWidget(usuarioId, aba, em))
+                val itens = claro?.let { runCatching { json.decodeFromString(LISTA_WIDGET, String(it, Charsets.UTF_8)) }.getOrNull() }
+                if (itens == null || agoraMs - em !in 0..LogicaWidget.VALIDADE_MS) apagar = true else salvo = WidgetSalvo(itens, em)
+            }
+        }
+        if (apagar) writableDatabase.delete("widget_cache", "usuario_id = ? AND aba = ?", arrayOf(usuarioId, aba.valorApi))
+        salvo
+    } catch (_: Exception) {
+        null
+    }
+
+    override fun gravarWidget(usuarioId: String, aba: AbaFeed, itens: List<ItemWidget>, agoraMs: Long) {
+        try {
+            val claro = json.encodeToString(LISTA_WIDGET, itens).toByteArray(Charsets.UTF_8)
+            val v = ContentValues().apply {
+                put("usuario_id", usuarioId)
+                put("aba", aba.valorApi)
+                put("dados", cifra.cifrar(claro, aadWidget(usuarioId, aba, agoraMs)))
+                put("salvo_em", agoraMs)
+            }
+            writableDatabase.insertWithOnConflict("widget_cache", null, v, SQLiteDatabase.CONFLICT_REPLACE)
+        } catch (_: Exception) {
+        }
+    }
+
+    override fun limparWidget(antesDeMs: Long) {
+        try { writableDatabase.delete("widget_cache", "salvo_em < ?", arrayOf(antesDeMs.toString())) } catch (_: Exception) { }
+    }
+
     override fun limparTudo() {
         try {
             val db = writableDatabase
+            db.delete("widget_cache", null, null)
             db.delete("feed_cache", null, null)
             db.delete("perfil_cache", null, null)
         } catch (_: Exception) {
@@ -136,8 +186,12 @@ class CacheSqlite(contexto: Context, private val cifra: Cifra) :
 
     private fun aadPerfil(usuarioId: String) = "estagram:cache:v1:perfil:$usuarioId".toByteArray(Charsets.UTF_8)
 
+    private fun aadWidget(usuarioId: String, aba: AbaFeed, salvoEmMs: Long) =
+        "estagram:cache:v1:widget:$usuarioId:${aba.valorApi}:$salvoEmMs".toByteArray(Charsets.UTF_8)
+
     private companion object {
+        val LISTA_WIDGET = ListSerializer(ItemWidget.serializer())
         const val NOME = "estagram_cache.db"
-        const val VERSAO = 1
+        const val VERSAO = 2
     }
 }

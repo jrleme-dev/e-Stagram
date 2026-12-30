@@ -73,6 +73,8 @@ class FeedViewModel(
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val acoes: FontePosts? = null,
     private val eventos: FonteEventos? = null,
+    /** O servidor devolveu o feed ou aceitou uma mudança num post (true = a pessoa pediu ou mudou algo): o widget se atualiza. */
+    private val aoAtualizar: (Boolean) -> Unit = {},
 ) : ViewModel() {
     private val _estado = MutableStateFlow(EstadoFeed())
     val estado: StateFlow<EstadoFeed> = _estado.asStateFlow()
@@ -98,7 +100,7 @@ class FeedViewModel(
         if (_estado.value.atual.carregouUmaVez.not() && !_estado.value.atual.carregando) carregarPrimeira(aba)
     }
 
-    fun atualizar() = carregarPrimeira(_estado.value.aba)
+    fun atualizar() = carregarPrimeira(_estado.value.aba, pedido = true)
 
     // --- Posts de um perfil ---
 
@@ -166,9 +168,9 @@ class FeedViewModel(
         buscar(aba, cursor, substituir = false)
     }
 
-    private fun carregarPrimeira(aba: AbaFeed) {
+    private fun carregarPrimeira(aba: AbaFeed, pedido: Boolean = false) {
         carregarEventos()
-        buscar(aba, null, substituir = true)
+        buscar(aba, null, substituir = true, pedido)
     }
 
     private var jobEventos: Job? = null
@@ -190,14 +192,14 @@ class FeedViewModel(
         _estado.update { it.copy(proximosEventos = emptyList()) }
     }
 
-    private fun buscar(aba: AbaFeed, cursor: CursorFeed?, substituir: Boolean) {
+    private fun buscar(aba: AbaFeed, cursor: CursorFeed?, substituir: Boolean, pedido: Boolean = false) {
         mudar(aba) { it.copy(carregando = true, erro = null) }
         viewModelScope.launch {
             // Cópia local primeiro (só quando a tela ainda está vazia): o conteúdo aparece sem esperar a rede.
             if (substituir && _estado.value.abas[aba]?.posts.isNullOrEmpty()) mostrarCopia(aba)
             try {
                 val pagina = fonte.feed(aba, cursor)
-                if (substituir) guardarCopia(aba, pagina.posts)
+                if (substituir) { guardarCopia(aba, pagina.posts); aoAtualizar(pedido) }
                 completarReacoes(pagina.posts)
                 mudar(aba) {
                     // Sem repetir post: a lista pode ter mudado entre uma página e outra.
@@ -348,6 +350,7 @@ class FeedViewModel(
             try {
                 if (mudarTema) fonte.editarPost(postId, texto, tema, true) else fonte.editarPost(postId, texto)
                 alterarPost(postId) { it.copy(tema = if (mudarTema) tema else it.tema, texto = texto, editadoEm = if (texto == it.texto) it.editadoEm else java.time.Instant.ofEpochMilli(agoraMs()).toString()) }
+                aoAtualizar(true)
                 aoConcluir()
             } catch (e: ErroApi) { falhou(e) }
         }
@@ -366,6 +369,7 @@ class FeedViewModel(
                         aviso = "Post excluído.",
                     )
                 }
+                aoAtualizar(true)
                 aoConcluir()
             } catch (e: ErroApi) { falhou(e) }
         }

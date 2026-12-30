@@ -149,6 +149,8 @@ class SessaoViewModel(
     private val agoraMs: () -> Long = System::currentTimeMillis,
     /** Roda antes de encerrar a sessão (ex.: tirar o aparelho do push enquanto ainda há token de acesso). */
     private val antesDeSair: suspend () -> Unit = {},
+    /** Roda no início e no fim de toda saída da conta, sem esperar a rede (ex.: esconder o conteúdo do widget). */
+    private val aoEncerrar: () -> Unit = {},
 ) : ViewModel() {
     /** Para a tela de entrada: e-mail salvo e estado da caixa "Lembrar". */
     val emailLembrado: String? get() = acesso.emailLembrado()
@@ -281,9 +283,11 @@ class SessaoViewModel(
 
     /** Toda saída da conta apaga também a cópia local (SQLite): nada da conta fica no aparelho. */
     private suspend fun encerrar() {
+        aoEncerrar()
         try { antesDeSair() } catch (_: Exception) { }
         api.sair()
         cache?.limparTudo()
+        aoEncerrar()
     }
 
     /** O banco manda: perfil precisa estar ativo, e administrador só entra com 2FA (aal2). */

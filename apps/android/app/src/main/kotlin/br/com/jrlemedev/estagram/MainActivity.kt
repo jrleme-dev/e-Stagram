@@ -101,8 +101,9 @@ private fun Raiz(api: SupabaseApi, boasVindas: BoasVindasPrefs, acesso: Preferen
     conversaPendente: String? = null, aoAbrirConversa: () -> Unit = {},
     eventoPendente: String? = null, aoAbrirEvento: () -> Unit = {},
 ) {
-    val sessao: SessaoViewModel = viewModel(factory = fabrica { SessaoViewModel(api, acesso, cache, antesDeSair = push::desligar) })
     val contexto = LocalContext.current
+    val widgets = androidx.compose.runtime.remember { (contexto.applicationContext as EstagramApp).widgets }
+    val sessao: SessaoViewModel = viewModel(factory = fabrica { SessaoViewModel(api, acesso, cache, antesDeSair = push::desligar, aoEncerrar = widgets::saindo) })
     val conectado: Flow<Boolean> = androidx.compose.runtime.remember { observarRede(contexto) }
     val estado by sessao.estado.collectAsState()
     // Saiu da conta: as imagens que estavam na memória vão embora junto.
@@ -147,7 +148,7 @@ private fun Raiz(api: SupabaseApi, boasVindas: BoasVindasPrefs, acesso: Preferen
                 androidx.compose.runtime.LaunchedEffect(e.perfil.id) { while (true) { if (festivos.precisaAtualizar()) festivos.atualizar(api); kotlinx.coroutines.delay(15 * 60_000L) } }
                 // Chave pelo id: trocar de conta cria um feed novo, sem sobrar post da conta anterior.
                 val feed: FeedViewModel = viewModel(key = "feed-${e.perfil.id}", factory = fabrica {
-                    FeedViewModel(api, sessao::sair, usuarioId = e.perfil.id, cache = cache, conectado = conectado, acoes = api, eventos = api)
+                    FeedViewModel(api, sessao::sair, usuarioId = e.perfil.id, cache = cache, conectado = conectado, acoes = api, eventos = api, aoAtualizar = widgets::appCarregouFeed)
                 })
                 val modelos = FabricaModelos(
                     post = { postId ->
