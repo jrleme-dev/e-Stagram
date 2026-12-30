@@ -27,7 +27,7 @@ export function PostCard({ post, detalhe = false }: { post: PostView; detalhe?: 
   // Os dois são posts do sistema: sem avatar, nome nem menu do autor.
   const doSistema = Boolean(post.evento || post.agenda || post.aniversario);
   const destaque = !detalhe && (post.evento?.estado === "ativo" || post.agenda !== undefined);
-  // Tema do post (ticket 68): só em post comum; id desconhecido vira post normal, com texto e mídia intactos.
+  // Tema do post (ticket 68): em post de membro, com ou sem enquete; id desconhecido vira post normal, com texto e mídia intactos.
   const tema = !doSistema && aceitaTema(post) ? temaPorId(post.tema) : undefined;
   const temMenu = !doSistema && (Boolean(post.meu) || real);
   // O anúncio de evento é do evento, não de quem o cadastrou: sem avatar, nome nem menu do autor.

@@ -12,7 +12,7 @@ Pedido do dono: exibir os aniversariantes do mês e, no dia do aniversário, um 
 - **Ciclo de vida (Q15)**: o cartão sai do Geral à meia-noite; um job apaga o post (com reações e comentários) 3 dias depois; nas abas "seguindo" e "perfil" nunca aparece; no detalhe fica disponível até a limpeza.
 
 ## Fatias
-- **69a banco**: `20261228160000_aniversarios_enum.sql` (valor `aniversario` em `tipo_notificacao`, arquivo separado porque um valor novo de enum não pode ser usado na transação que o cria) e `20261228160100_aniversarios.sql`; teste `supabase/tests/aniversarios.test.sql`. **Não aplicadas** (só quando o dono pedir).
+- **69a banco**: `20261228160000_aniversarios_enum.sql` (valor `aniversario` em `tipo_notificacao`, arquivo separado porque um valor novo de enum não pode ser usado na transação que o cria) e `20261228160100_aniversarios.sql`; teste `supabase/tests/aniversarios.test.sql`. **Aplicadas na produção em 28/12/2026** (boletim `2026.12.28.5`).
 - **69b web**, **69c Android** (sem APK, o dono compila no aparelho), documento técnico `docs/ANIVERSARIOS.md`.
 
 ## Banco (resumo)

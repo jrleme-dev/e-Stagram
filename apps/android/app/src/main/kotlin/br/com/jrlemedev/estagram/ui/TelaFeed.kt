@@ -226,8 +226,8 @@ fun CartaoPost(p: PostFeed, agora: Instant, imagens: CarregadorImagens, acoes: A
     val ag = p.agenda
     val an = p.aniversario
     val doSistema = ev != null || ag != null || an != null
-    // Tema do post (ticket 68): só post comum (nunca evento, aviso da Agenda ou enquete); id desconhecido = post normal.
-    val tema = if (doSistema || p.enquete != null) null else EstagramTemasPost.porId(p.tema)
+    // Tema do post (ticket 68): post de membro, com ou sem enquete (nunca evento, aviso da Agenda ou aniversário); id desconhecido = post normal.
+    val tema = if (doSistema) null else EstagramTemasPost.porId(p.tema)
     val corTema = tema?.cor(LocalEscuro.current)
     val formaCartao = if (tema != null) RoundedCornerShape(23.dp) else forma
     androidx.compose.runtime.CompositionLocalProvider(LocalMotivoCartao provides (doSistema && atributosVisuais().let { it.efeitos == br.com.jrlemedev.estagram.festivos.Etapa.DOIS && it.festivo !in setOf("trabalhador", "junina") })) {

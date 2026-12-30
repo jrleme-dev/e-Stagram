@@ -113,6 +113,16 @@ class EnquetesTest {
         assertEquals("/rest/v1/rpc/publicar_post_com_enquete", req.path)
         val corpo = req.body.readUtf8()
         assertTrue(corpo.contains("\"p_opcoes\":[\"Sim\",\"Não\"]") && corpo.contains("\"p_duracao_min\":1440") && corpo.contains("Almoço?"))
+        assertTrue(corpo, !corpo.contains("p_tema"))
+    }
+
+    @Test fun `publicar com enquete manda o tema escolhido e recusa tema fora do catalogo`() = runBlocking {
+        servidor.enqueue(json("{}"))
+        api().publicarComEnquete("Almoço?", listOf("Sim", "Não"), 1440, "cafe")
+        val corpo = servidor.takeRequest().body.readUtf8()
+        assertTrue(corpo, corpo.contains("\"p_tema\":\"cafe\""))
+        try { api().publicarComEnquete("x", listOf("Sim", "Não"), 60, "natal"); fail() } catch (_: IllegalArgumentException) { }
+        assertEquals(1, servidor.requestCount)
     }
 
     @Test fun `publicar com enquete recusa duracao e quantidade fora das regras`() = runBlocking {
