@@ -6,6 +6,7 @@ import { abaValida, COOKIE_ABA, type AbaFeed } from "@/features/feed/tipos";
 import { ErrorState } from "@/components/ui";
 import { FaixaFestiva } from "@/features/festivos/FaixaFestiva";
 import { CartaoAgenda } from "@/features/agenda/CartaoAgenda";
+import { FaixaEventos } from "@/features/eventos/FaixaEventos";
 import { CartaoInstants } from "@/features/instants/CartaoInstants";
 import { ChamadaPublicar } from "@/features/feed/ChamadaPublicar";
 import { exigirMembro } from "@/lib/sessao";
@@ -33,6 +34,7 @@ export default async function FeedPage({ searchParams }: PageProps<"/feed">) {
   return (
     <>
       <FaixaFestiva />
+      <FaixaEventos />
       <CartaoAgenda />
       <ChamadaPublicar nome={eu.nome} usuario={eu.usuario} />
       {/* No desktop (≥1200) o cartão vive no aside; aqui só no mobile e no tablet. */}

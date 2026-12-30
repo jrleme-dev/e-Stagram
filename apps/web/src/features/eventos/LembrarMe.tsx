@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button, Dialog, IconBell, IconCheck, useToast } from "@/components/ui";
 import { cx } from "@/components/ui/cx";
 import { definirLembrete } from "./acoes";
+import { podeLembrar } from "./faixa";
 import { opcaoDisponivel, rotuloInstante, type Lembrete } from "./tipos";
 import s from "./eventos.module.css";
 
@@ -18,18 +19,32 @@ type Props = {
   bloqueado?: "cancelado" | "encerrado" | null;
   pequeno?: boolean;
   larga?: boolean;
+  /** Botão desligado em contorno, sem o preenchimento de ação principal (faixa do topo do feed). */
+  discreto?: boolean;
+  /** Sem lembrete salvo e com os dois horários vencidos, não mostra o botão. */
+  ocultarSemOpcao?: boolean;
+  /** Instante usado pelo servidor ao renderizar; o navegador parte do mesmo valor (sem divergência na hidratação). */
+  referencia?: string;
 };
 
 /** Botão "Lembrar-me" e a folha com as duas opções. Quem decide o horário e o limite é o banco; aqui só se mostra. */
-export function LembrarMe({ eventoId, titulo, diaInteiro, instanteVespera, instanteNoDia, inicial, bloqueado = null, pequeno = false, larga = false }: Props) {
+export function LembrarMe({ eventoId, titulo, diaInteiro, instanteVespera, instanteNoDia, inicial, bloqueado = null, pequeno = false, larga = false, discreto = false, ocultarSemOpcao = false, referencia }: Props) {
   const { avisar } = useToast();
   const [aberto, setAberto] = useState(false);
   const [atual, setAtual] = useState<Lembrete>(inicial ?? { vespera: false, noDia: false });
   const [vespera, setVespera] = useState(atual.vespera);
   const [noDia, setNoDia] = useState(atual.noDia);
-  const [agora, setAgora] = useState(() => new Date());
+  const [agora, setAgora] = useState(() => (referencia ? new Date(referencia) : new Date()));
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+
+  // O mesmo evento pode aparecer na faixa do topo e no post: quando o servidor devolve um lembrete novo, todos acompanham.
+  const chaveInicial = `${inicial?.vespera === true}|${inicial?.noDia === true}`;
+  const [chaveVista, setChaveVista] = useState(chaveInicial);
+  if (chaveVista !== chaveInicial) {
+    setChaveVista(chaveInicial);
+    setAtual(inicial ?? { vespera: false, noDia: false });
+  }
 
   const ligado = atual.vespera || atual.noDia;
   const vesperaOk = opcaoDisponivel(instanteVespera, agora);
@@ -56,6 +71,7 @@ export function LembrarMe({ eventoId, titulo, diaInteiro, instanteVespera, insta
   }
 
   if (bloqueado) return null;
+  if (ocultarSemOpcao && !aberto && !podeLembrar(atual, instanteVespera, instanteNoDia, agora)) return null;
   const mudou = vespera !== atual.vespera || noDia !== atual.noDia;
   const removendo = !vespera && !noDia && ligado;
 
@@ -63,7 +79,7 @@ export function LembrarMe({ eventoId, titulo, diaInteiro, instanteVespera, insta
     <>
       <button
         type="button"
-        className={cx(s.botao, ligado ? s.ativo : s.primario, pequeno && s.mini)}
+        className={cx(s.botao, ligado ? s.ativo : discreto ? s.discreto : s.primario, pequeno && s.mini)}
         style={larga ? { width: "100%" } : undefined}
         onClick={abrir}
         aria-haspopup="dialog"

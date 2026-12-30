@@ -21,6 +21,8 @@
 .botao:disabled, .botao[aria-disabled="true"] { opacity: 0.55; pointer-events: none; }
 .primario { background: var(--action-primary); border-color: var(--action-primary); color: var(--action-onPrimary); }
 .primario:hover { background: var(--action-hover); border-color: var(--action-hover); }
+.discreto { background: var(--bg-surface); border-color: color-mix(in srgb, var(--action-link) 38%, var(--border-subtle)); color: var(--action-link); }
+.discreto:hover { background: var(--selection); }
 .ativo { background: var(--selection); border-color: var(--action-link); color: var(--action-link); }
 .ativo:hover { background: var(--selection); }
 .perigo { color: var(--status-error); border-color: color-mix(in srgb, var(--status-error) 45%, var(--border-control)); }
