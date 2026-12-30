@@ -803,7 +803,7 @@ Resíduo (baixo): antes de aplicar a migration, o cliente novo que publicar com 
 
 
 ## Aniversários, ticket 69 (28/12/2026)
-Escopo: migrations `20261228160000_aniversarios_enum.sql` e `20261228160100_aniversarios.sql` (não aplicadas), web (69b) e Android (69c).
+Escopo: migrations `20261228160000_aniversarios_enum.sql` e `20261228160100_aniversarios.sql` (aplicadas na produção em 28/12/2026), web (69b) e Android (69c).
 1. Acesso: 6 tabelas em `private` com RLS ligada, sem política e sem grant (teste: permission denied para membro e anônimo); funções `security definer`, `search_path=''`, `execute` revogado de `public`/`anon`, liberado só a `authenticated`; as rotinas de cron e `aniversario_criar_cartao` sem execute para ninguém. Data só visível à própria pessoa e a mútuos (testado: não mútuo não vê perfil, menu, feed, detalhe, leitura direta em `public.post`, curtir, comentar, reações, comentários). Achado e corrigido no desenho: `post_select` deixava qualquer membro ler o cartão pela tabela; agora exige `aniversario_cartao_ok`. A autora do cartão não edita nem remove (gatilho). Suspenso recusado em todas as funções.
 2. Sessão: nada novo.
 3. Entrada/saída: mês/dia validados no banco (datas impossíveis recusadas); texto do cartão é fixo e gerado pelo banco; o cliente renderiza pelo React/Compose, sem HTML.
@@ -829,3 +829,9 @@ Sem riscos residuais novos.
 Escopo: migration `20261230100000_enquete_com_tema.sql` (aplicada na produção em 30/12/2026), web e Android.
 1. Acesso: `publicar_post_com_enquete` recriada com `security definer`, `search_path = ''`, `execute` revogado de `public`/`anon`; a assinatura antiga é derrubada (sem versão ambígua); `editar_post` só perde a recusa da enquete (dono, janela de 30 min e recusa em Evento/Agenda iguais). 3. Entrada: tema da lista fixa, validado na ação do servidor, no app e no banco; opções da prévia renderizadas pelo React. 5. Abuso: o teto de 3 em 24 h vale também para enquete (passa por `publicar_post`); recusa desfaz post e enquete juntos. 2, 4, 6, 7, 8 e 9: sem mudança (nenhuma tabela, segredo, dependência ou dado pessoal novo).
 Dependências (`npm audit` em 30/12/2026): 1 aviso moderado novo, anterior a este ticket: `minimatch` 11.0.0 a 11.0.24 (GHSA-p9q2-3w37-w9wr, consumo de CPU ao compilar padrões). Falta: `npm audit fix` num commit próprio.
+
+## Migrations do 2FA recuperadas da produção (30/12/2026)
+`20261229113230_pedido_novo_2fa.sql`, `20261229113433_pedido_novo_2fa_ajuste.sql` e `20261229113554_pedido_novo_2fa_limite.sql` estavam só na produção; copiadas do histórico do Supabase com md5 conferido (já aplicadas: não aplicar de novo). Corpos das funções ativas iguais aos do repositório.
+Pendências:
+- (média, disponibilidade) O boletim `2026.12.29.1` anunciou "Perdi meu autenticador" e códigos de recuperação do admin, mas nenhum código web ou Android no repositório chama essas funções. Falta localizar o código (provável outra máquina) ou refazer a tela.
+- (média, processo) `public.mfa_pedido`, `private.mfa_codigo_recuperacao` e `private.mfa_recuperacao_estado` têm RLS ligada, sem política e sem grant, mas não há teste de RLS nem das funções no repositório. Falta `supabase/tests/` para elas.

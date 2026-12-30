@@ -2,7 +2,7 @@
 
 Aprovado pelo dono em 28/12/2026 (grill Q1 a Q15). Este documento descreve a **regra de negócio** e o **layout implementado** (web e Android). Quando algo aqui divergir de `docs/ESPECIFICACAO.md`, a especificação prevalece; o desenho e as decisões do ticket estão em `.scratch/e-stagram/issues/69-aniversarios.md`.
 
-Estado em 28/12/2026: banco (69a), web (69b) e Android (69c) implementados e commitados localmente; o **novo layout (69d)** do protótipo do dono (estilo "Festa") está implementado em web e Android, também só localmente. **Migrations não aplicadas na produção, nada enviado ao GitHub, nada publicado**; o APK não foi gerado (o dono compila no aparelho).
+Estado em 30/12/2026: banco (69a, **migrations aplicadas na produção em 28/12/2026**), web (69b) e **novo layout (69d)** do protótipo do dono (estilo "Festa") no ar; Android (69c e 69d) no repositório; o APK não foi gerado (o dono compila no aparelho).
 
 ---
 
