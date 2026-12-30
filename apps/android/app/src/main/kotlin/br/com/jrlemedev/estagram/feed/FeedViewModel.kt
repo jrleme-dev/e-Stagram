@@ -123,9 +123,13 @@ class FeedViewModel(
         buscarAutor(id, cursor, substituir = false)
     }
 
-    /** Abre um post pelo id (notificação): usa o que já está carregado ou busca no servidor. */
-    fun abrirPostPorId(id: String, aoPronto: (String) -> Unit) {
-        if (acharPost(id) != null) { aoPronto(id); return }
+    /**
+     * Abre um post pelo id (notificação ou widget): usa o que já está carregado ou busca no servidor. Com [conferir], pergunta
+     * sempre ao servidor (o post pode ter sido apagado depois de aparecer no widget); sem internet, vale o que está carregado.
+     */
+    fun abrirPostPorId(id: String, conferir: Boolean = false, aoPronto: (String) -> Unit) {
+        val carregado = acharPost(id) != null
+        if (carregado && !conferir) { aoPronto(id); return }
         viewModelScope.launch {
             try {
                 val p = fonte.postPorId(id)
@@ -133,7 +137,7 @@ class FeedViewModel(
                 _estado.update { it.copy(avulso = p) }
                 completarReacoes(listOf(p))
                 aoPronto(p.id)
-            } catch (e: ErroApi) { falhou(e) }
+            } catch (e: ErroApi) { if (carregado && e.tipo == ErroApi.Tipo.SEM_REDE) aoPronto(id) else falhou(e) }
         }
     }
 

@@ -26,7 +26,19 @@ Aprovado pelo dono em 30/12/2026 (grill Q1–Q24, resumo confirmado). Só Androi
 - O prazo de 24 h tem um trabalho próprio que roda sem internet.
 
 ## 71b (aparência, configuração e toques)
-Pendente.
+- `widget/PainelWidget.kt` (Glance, botão "Atualizar" e receptor), `ConfigurarWidgetActivity.kt`, `DestinoWidget.kt` (toques), `WidgetsNaTela.kt` e `ui/ConfigWidgets.kt` (tela de configuração e seção "Widget na tela inicial" em Preferências, Aparência).
+- Tela de bloqueio: `res/xml-v36/widget_feed_info.xml` com `home_screen|not_keyguard`; `res/xml/` é a versão dos Androids anteriores. Mudar os dois juntos.
+- Prévia com pessoas e posts fictícios no Android 12 ou mais novo; antes disso a lista mostra só o ícone do app.
+- Tocar num post pergunta sempre ao servidor (`abrirPostPorId(conferir = true)`), para não abrir a cópia de um post já apagado.
+
+### Conferido no aparelho virtual (Android 16, tela inicial do Pixel, sem internet)
+Prévia, adicionar pelo botão, configuração, dois widgets, conteúdo oculto, claro e escuro, letra grande, uma linha de altura, toques (post, título, "+"), vencimento, saída, outra conta e volta da mesma conta. O Android registrou a recusa da tela de bloqueio. **Não** conferido ali: busca real no servidor, suspensão, bateria e fabricantes diferentes.
+
+### Limites conhecidos
+- Pelo botão "Adicionar à tela inicial", quem cria o widget é o Android, e só depois o app abre a configuração (o Pixel não a abre sozinho). Cancelar nesse caminho deixa o widget na tela com "Toque para configurar", sem conteúdo.
+- Entre configurar e a primeira busca terminar, aparece "Abra o e-Stagram para atualizar" por alguns segundos.
+- "há 5 min" é calculado quando o widget é desenhado; por isso o topo mostra a hora da atualização.
+- Mudar a configuração segurando o widget depende do Android 12 ou mais novo; antes, por Preferências.
 
 ## Rascunho do boletim (registrar só quando o APK for distribuído)
 - Título do item: "Widget na tela inicial" (público `todos`).
@@ -34,5 +46,5 @@ Pendente.
 
 ## Pronto quando
 - [x] 71a: testes de unidade (`WidgetTest`, 28) com servidor falso.
-- [ ] 71b.
+- [x] 71b: testes de unidade, lint e release compilado; conferido em aparelho virtual (Android 16, sem internet, conta e posts fictícios). Falta aparelho de verdade.
 - [ ] Dono, no aparelho: lista em `docs/ANDROID-TESTES-PENDENTES.md`.

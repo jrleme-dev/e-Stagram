@@ -247,3 +247,20 @@ Abra pelo avatar no topo > "Configurações" ou pela aba Perfil > "Configuraçõ
 - [ ] Sem eventos no período, ou em modo avião, a faixa some sem deixar espaço; ao voltar a internet, reaparece.
 - [ ] App aberto de um dia para o outro: ao voltar para ele, os selos estão certos.
 - [ ] Letra grande, tema escuro e tema festivo legíveis; TalkBack lê título, data completa, horário e local, e o botão diz de qual evento é.
+
+## Ticket 71 (widget do feed na tela inicial; visto só em aparelho virtual sem internet, ainda não em aparelho de verdade)
+- [ ] Na lista de widgets do aparelho aparece "e-Stagram: posts recentes" com posts fictícios (Android 12 ou mais novo) ou o ícone (anteriores).
+- [ ] Preferências, "Widget na tela inicial", "Adicionar à tela inicial": o Android pergunta; ao aceitar, abre a configuração; cancelar deixa o widget com "Toque para configurar".
+- [ ] Na configuração, Geral vem marcado; "Cancelar" ou voltar não cria o widget; sem estar logado, aparece "Entre no e-Stagram primeiro".
+- [ ] O widget mostra até 10 posts, rola, e reduzido à altura mínima mostra só o mais recente; aumentar volta à lista. Dois widgets (Geral e Seguindo) mostram cada um o seu.
+- [ ] "Ocultar conteúdo" deixa só "Fulano publicou" e o tempo; evento e Agenda não mostram o título. Mudar por Preferências (e segurando o widget, no Android 12 ou mais novo) funciona.
+- [ ] Evento, Agenda e enquete aparecem em uma linha; cartão de aniversário nunca aparece.
+- [ ] Tocar no post abre o post, inclusive com Mensagens ou Preferências abertas; post apagado mostra "Este post não está mais disponível."; o título abre o feed na aba do widget; "+" abre Publicar.
+- [ ] "Atualizar" mostra "Atualizando…" e a hora nova; tocar várias vezes seguidas não repete dentro de um minuto.
+- [ ] Publicar, editar ou excluir um post no app muda o widget em seguida.
+- [ ] **Sair da conta**: o conteúdo some na hora, também em modo avião. Entrar de novo com a mesma conta traz os posts; com outra conta aparece "Toque para configurar".
+- [ ] Suspender a conta de teste: na atualização seguinte aparece "Entre no e-Stagram para ver os posts", sem dizer o motivo.
+- [ ] Modo avião por mais de 24 horas: o texto some e aparece "Abra o e-Stagram para atualizar".
+- [ ] **Tela de bloqueio**: no Android 16 ou mais novo, o widget não é oferecido na tela de bloqueio (conferir também em Samsung).
+- [ ] Reiniciar o aparelho: o widget volta e continua se atualizando de hora em hora; deixar uma noite e conferir o uso de bateria do app.
+- [ ] Tema claro, escuro e sistema seguem a escolha do app; letra grande não corta os botões; TalkBack lê "Fulano, há 5 min: texto", "Atualizar" e "Publicar".

@@ -168,6 +168,8 @@ fun TelaConfiguracoes(modelo: ConfiguracoesViewModel, aoVoltar: () -> Unit) {
                         SeletorTema()
                         PreferenciaFestivos()
                         PreferenciaAnimacoes()
+                        Secao("Widget na tela inicial")
+                        ConfigWidgets()
 
                         Grupo("Segurança")
                         Secao("Segurança e conta")

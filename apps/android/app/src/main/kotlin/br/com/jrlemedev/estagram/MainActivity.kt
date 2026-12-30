@@ -47,17 +47,23 @@ import br.com.jrlemedev.estagram.ui.TelaEntrar
 import br.com.jrlemedev.estagram.ui.TelaPrincipal
 import br.com.jrlemedev.estagram.ui.TelaMfa
 import br.com.jrlemedev.estagram.ui.TelaSemConexao
+import br.com.jrlemedev.estagram.widget.DestinoWidget
 
 class MainActivity : ComponentActivity() {
     /** Conversa pedida pelo toque num aviso de mensagem (UUID conferido); a tela principal abre e zera. */
     private var conversaPendente by androidx.compose.runtime.mutableStateOf<String?>(null)
     private var eventoPendente by androidx.compose.runtime.mutableStateOf<String?>(null)
+    /** Toque no widget (conferido por DestinoWidget); a tela principal abre e zera. */
+    private var destinoPendente by androidx.compose.runtime.mutableStateOf<DestinoWidget?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val api = (application as EstagramApp).api
         val app = application as EstagramApp
         lerConversa(intent)
+        // Recriar a tela ou voltar pelos apps recentes repete o Intent antigo: o toque no widget só vale uma vez.
+        val doHistorico = (intent?.flags ?: 0) and android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (savedInstanceState == null && !doHistorico) lerDestino(intent)
         setContent {
             var modoTema by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(app.tema.ler()) }
             val festivos = app.festivos
@@ -69,7 +75,7 @@ class MainActivity : ComponentActivity() {
                 ciclo.addObserver(ouvinte); onDispose { ciclo.removeObserver(ouvinte) }
             }
             androidx.compose.runtime.CompositionLocalProvider(br.com.jrlemedev.estagram.ui.LocalControleFestivo provides festivos) {
-            EstagramTema(modoTema, { modoTema = it; app.tema.salvar(it) }, festivos.festivo) { Raiz(api, app.boasVindas, app.acesso, app.cache, app.imagens, app.push, conversaPendente, { conversaPendente = null }, eventoPendente, { eventoPendente = null }) }
+            EstagramTema(modoTema, { modoTema = it; app.tema.salvar(it); app.widgets.redesenhar() }, festivos.festivo) { Raiz(api, app.boasVindas, app.acesso, app.cache, app.imagens, app.push, conversaPendente, { conversaPendente = null }, eventoPendente, { eventoPendente = null }, destinoPendente, { destinoPendente = null }) }
             }
         }
     }
@@ -78,6 +84,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         lerConversa(intent)
+        lerDestino(intent)
     }
 
     private fun lerConversa(intent: android.content.Intent?) {
@@ -88,7 +95,9 @@ class MainActivity : ComponentActivity() {
         if (ev != null && br.com.jrlemedev.estagram.push.ValidacaoPush.UUID_CONVERSA.matches(ev)) eventoPendente = ev
     }
 
-    companion object { const val EXTRA_CONVERSA = "conversa"; const val EXTRA_EVENTO = "evento" }
+    private fun lerDestino(intent: android.content.Intent?) { DestinoWidget.decodificar(intent?.getStringExtra(EXTRA_DESTINO))?.let { destinoPendente = it } }
+
+    companion object { const val EXTRA_DESTINO = "destino"; const val EXTRA_CONVERSA = "conversa"; const val EXTRA_EVENTO = "evento" }
 }
 
 private fun <T : ViewModel> fabrica(criar: () -> T) = object : ViewModelProvider.Factory {
@@ -100,6 +109,7 @@ private fun <T : ViewModel> fabrica(criar: () -> T) = object : ViewModelProvider
 private fun Raiz(api: SupabaseApi, boasVindas: BoasVindasPrefs, acesso: PreferenciasAcesso, cache: CacheLocal, imagens: br.com.jrlemedev.estagram.rede.CarregadorImagens, push: br.com.jrlemedev.estagram.push.ControladorPush,
     conversaPendente: String? = null, aoAbrirConversa: () -> Unit = {},
     eventoPendente: String? = null, aoAbrirEvento: () -> Unit = {},
+    destinoPendente: DestinoWidget? = null, aoAbrirDestino: () -> Unit = {},
 ) {
     val contexto = LocalContext.current
     val widgets = androidx.compose.runtime.remember { (contexto.applicationContext as EstagramApp).widgets }
@@ -141,7 +151,7 @@ private fun Raiz(api: SupabaseApi, boasVindas: BoasVindasPrefs, acesso: Preferen
             is EstadoSessao.PedeMfa -> TelaMfa(e.erro, e.ocupado, sessao::confirmarCodigo, sessao::cancelarMfa)
             is EstadoSessao.Logado -> {
                 // Se esta pessoa deixou o aviso ligado, confirma o token do aparelho para a conta que acabou de entrar.
-                androidx.compose.runtime.LaunchedEffect(e.perfil.id) { push.sincronizar() }
+                androidx.compose.runtime.LaunchedEffect(e.perfil.id) { widgets.entrou(); push.sincronizar() }
                 // Tema festivo: a área logada soma as exceções da Administração (ao abrir e a cada 6 h com o app aberto; offline vale o último valor guardado).
                 val festivos = (LocalContext.current.applicationContext as EstagramApp).festivos
                 androidx.compose.runtime.DisposableEffect(e.perfil.id) { festivos.entrou(e.perfil.id); onDispose { festivos.saiu() } }
@@ -188,7 +198,7 @@ private fun Raiz(api: SupabaseApi, boasVindas: BoasVindasPrefs, acesso: Preferen
                     conversa = { id -> viewModel(key = "conversa-${e.perfil.id}-$id", factory = fabrica { ConversaViewModel(api, id, sessao::sair) }) },
                 )
                 androidx.compose.runtime.CompositionLocalProvider(br.com.jrlemedev.estagram.ui.LocalPush provides push) {
-                    TelaPrincipal(e.perfil, feed, imagens, modelos, aoSair = sessao::sair, aoVerBoasVindas = { mostrarBoasVindas = true }, conversaInicial = conversaPendente, aoAbrirConversa = aoAbrirConversa, eventoInicial = eventoPendente, aoAbrirEventoInicial = aoAbrirEvento)
+                    TelaPrincipal(e.perfil, feed, imagens, modelos, aoSair = sessao::sair, aoVerBoasVindas = { mostrarBoasVindas = true }, conversaInicial = conversaPendente, aoAbrirConversa = aoAbrirConversa, eventoInicial = eventoPendente, aoAbrirEventoInicial = aoAbrirEvento, destinoInicial = destinoPendente, aoAbrirDestino = aoAbrirDestino)
                     // Boletim de novidades pós-deploy (ticket 53): popup único por pessoa e por boletim.
                     br.com.jrlemedev.estagram.ui.PopupBoletim(api, e.perfil.id, aniversarios = api)
                 }

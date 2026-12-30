@@ -6,6 +6,7 @@ import br.com.jrlemedev.estagram.rede.AbaFeed
 import br.com.jrlemedev.estagram.rede.AvisoAgendaNoFeed
 import br.com.jrlemedev.estagram.rede.CartaoAniversarioNoFeed
 import br.com.jrlemedev.estagram.rede.CursorFeed
+import br.com.jrlemedev.estagram.rede.ErroApi
 import br.com.jrlemedev.estagram.rede.EventoNoFeed
 import br.com.jrlemedev.estagram.rede.FonteFeed
 import br.com.jrlemedev.estagram.rede.ImagemFeed
@@ -23,6 +24,7 @@ import br.com.jrlemedev.estagram.widget.ArmazemWidgetSp
 import br.com.jrlemedev.estagram.widget.ConfigWidget
 import br.com.jrlemedev.estagram.widget.ControladorWidget
 import br.com.jrlemedev.estagram.widget.ControladorWidget.Resultado
+import br.com.jrlemedev.estagram.widget.DestinoWidget
 import br.com.jrlemedev.estagram.widget.EstadoWidget
 import br.com.jrlemedev.estagram.widget.ItemWidget
 import br.com.jrlemedev.estagram.widget.LogicaWidget
@@ -392,6 +394,46 @@ class WidgetTest {
         val vm = FeedViewModel(fonte, {}, "u-1", io = Dispatchers.Main, aoAtualizar = { avisos += it })
         vm.atualizar()
         assertEquals(listOf(false, true), avisos)
+    }
+
+    @Test fun `entrar de novo libera o widget e a configuracao mesmo sem widget na tela`() {
+        entrar(); naTela = emptySet()
+        controle.saindo()
+        assertFalse(controle.configurar(1, AbaFeed.GERAL, false))
+        controle.entrou()
+        assertTrue(controle.configurar(1, AbaFeed.GERAL, false))
+        val antes = redesenhos
+        controle.entrou()
+        assertEquals("sem mudança não redesenha", antes, redesenhos)
+    }
+
+    @Test fun `destino do toque so aceita post valido aba conhecida ou publicar`() {
+        for (d in listOf(DestinoWidget.Post(P1), DestinoWidget.Feed(AbaFeed.SEGUINDO), DestinoWidget.Publicar)) assertEquals(d, DestinoWidget.decodificar(d.codificar()))
+        for (ruim in listOf(null, "", "post:", "post:1", "post:$P1/x", "post:$P1\n", "feed:admin", "https://exemplo.invalid", "PUBLICAR")) assertNull(ruim, DestinoWidget.decodificar(ruim))
+    }
+
+    private class FontePost(var post: PostFeed?, val lista: List<PostFeed>) : FonteFeed {
+        var semRede = false
+        override suspend fun feed(aba: AbaFeed, cursor: CursorFeed?, tamanho: Int) = PaginaFeed(lista, null)
+        override suspend fun postPorId(id: String): PostFeed? = if (semRede) throw ErroApi(ErroApi.Tipo.SEM_REDE) else post
+    }
+
+    @Test fun `post apagado aberto pelo widget avisa em vez de abrir a copia carregada`() {
+        val fonte = FontePost(null, listOf(post()))
+        val vm = FeedViewModel(fonte, {}, "u-1", io = Dispatchers.Main)
+        var aberto: String? = null
+        vm.abrirPostPorId(P1, conferir = true) { aberto = it }
+        assertNull(aberto)
+        assertEquals("Este post não está mais disponível.", vm.estado.value.aviso)
+        // Sem internet vale o que já está na tela; pela notificação nada muda.
+        fonte.semRede = true
+        vm.abrirPostPorId(P1, conferir = true) { aberto = it }
+        assertEquals(P1, aberto)
+        aberto = null
+        vm.abrirPostPorId(P2, conferir = true) { aberto = it }
+        assertNull(aberto)
+        vm.abrirPostPorId(P1) { aberto = it }
+        assertEquals(P1, aberto)
     }
 
     private companion object {

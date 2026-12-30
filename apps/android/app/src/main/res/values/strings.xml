@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Só o que o Android lê fora do app (lista de widgets). As telas do app têm o texto no próprio código. -->
+    <string name="widget_descricao">Posts recentes do e-Stagram</string>
+</resources>

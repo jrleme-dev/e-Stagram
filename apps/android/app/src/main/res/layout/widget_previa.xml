@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Prévia na lista de widgets do aparelho (Android 12 ou mais novo): pessoas e posts fictícios, cores do sistema. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:background="?android:attr/colorBackground"
+    android:orientation="vertical" android:padding="12dp" tools:ignore="HardcodedText">
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="e-Stagram · Geral" android:textColor="?android:attr/textColorPrimary" android:textSize="15sp" android:textStyle="bold" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:maxLines="1" android:text="Marina Souza · há 5 min" android:textColor="?android:attr/textColorPrimary" android:textSize="14sp" android:textStyle="bold" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:text="Bom dia! Hoje tem café na copa." android:textColor="?android:attr/textColorPrimary" android:textSize="14sp" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:maxLines="1" android:text="Pedro Alves · há 1 h" android:textColor="?android:attr/textColorPrimary" android:textSize="14sp" android:textStyle="bold" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:text="2 fotos · Trilha do fim de semana" android:textColor="?android:attr/textColorPrimary" android:textSize="14sp" />
+</LinearLayout>

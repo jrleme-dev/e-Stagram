@@ -18,6 +18,7 @@ O projeto Supabase usado é o **dev**. Segredos nunca ficam no repositório; `go
 
 - **Ícone**: adaptativo + monocromático em `app/src/main/res/mipmap-*`; arte da Play Store em `play/icone-512.png`.
 - **Modo offline**: cópia local cifrada em SQLite (`cache/`); detalhes e limites em `.scratch/e-stagram/issues/14-android-icone-offline-acesso.md`.
+- **Widget do feed**: posts recentes na tela inicial (`widget/`, Glance e WorkManager); decisões e limites em `.scratch/e-stagram/issues/71-widget-feed-android.md`.
 - **Entrar**: "Lembrar e-mail e senha" (só o e-mail fica no app; a senha vai ao gerenciador de senhas do Android) e "Esqueceu a senha?" (o link do e-mail abre a página web de redefinição).
 
 ## Release (Google Play)

@@ -36,6 +36,20 @@
             </intent-filter>
         </activity>
 
+        <!-- Widget do feed na tela inicial (ticket 71). O receptor só recebe avisos do próprio Android. -->
+        <receiver android:name=".widget.ReceptorWidget" android:exported="false" android:label="e-Stagram: posts recentes">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_feed_info" />
+        </receiver>
+        <!-- Aberta pelo app da tela inicial ao adicionar o widget; confere o id recebido e só grava com o toque da pessoa. -->
+        <activity android:name=".widget.ConfigurarWidgetActivity" android:exported="true" android:excludeFromRecents="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
         <!-- Foto do Instant: a câmera do sistema grava num arquivo do cache privado do app, e só esta pasta é compartilhada. -->
         <provider
             android:name="androidx.core.content.FileProvider"

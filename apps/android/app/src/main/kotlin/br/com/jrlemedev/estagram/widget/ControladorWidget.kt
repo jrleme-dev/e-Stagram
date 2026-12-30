@@ -85,6 +85,16 @@ class ControladorWidget(
         return true
     }
 
+    /** Há widget na tela (criado, aparelho religado, app atualizado): garante a atualização periódica. */
+    fun naTela() = agenda.ligar()
+
+    /** O app validou a conta com o servidor: o widget pode voltar a mostrar conteúdo e a ser configurado. */
+    fun entrou() {
+        if (!armazem.semAcesso) return
+        armazem.semAcesso = false
+        redesenhar()
+    }
+
     fun removidos(ids: Collection<Int>) = armazem.remover(ids)
 
     /** O último widget saiu da tela: nada mais roda e o conteúdo guardado some. */

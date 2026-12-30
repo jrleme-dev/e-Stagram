@@ -46,6 +46,7 @@ import br.com.jrlemedev.estagram.pessoas.PerfilViewModel
 import br.com.jrlemedev.estagram.instants.InstantsViewModel
 import br.com.jrlemedev.estagram.post.PostViewModel
 import br.com.jrlemedev.estagram.notificacoes.DestinoNotificacao
+import br.com.jrlemedev.estagram.widget.DestinoWidget
 import br.com.jrlemedev.estagram.notificacoes.NotificacoesViewModel
 import androidx.compose.runtime.mutableIntStateOf
 import br.com.jrlemedev.estagram.publicar.PublicarViewModel
@@ -95,13 +96,14 @@ fun TelaPrincipal(
     perfil: PerfilApp, feed: FeedViewModel, imagens: CarregadorImagens, modelos: FabricaModelos,
     aoSair: () -> Unit, aoVerBoasVindas: () -> Unit, conversaInicial: String? = null, aoAbrirConversa: () -> Unit = {},
     eventoInicial: String? = null, aoAbrirEventoInicial: () -> Unit = {},
+    destinoInicial: DestinoWidget? = null, aoAbrirDestino: () -> Unit = {},
 ) {
     val presenca = remember(modelos.social) { PresencaApp(modelos.social) }
     // Um batimento e uma consulta a cada 45 s, só com o app visível (o banco só grava se passaram 20 s do último).
     EnquantoVisivel(presenca) { while (true) { presenca.batimento(); presenca.atualizar(); kotlinx.coroutines.delay(45_000) } }
     LaunchedEffect(presenca.registros) { kotlinx.coroutines.delay(300); presenca.atualizar() }
     androidx.compose.runtime.CompositionLocalProvider(LocalSocial provides modelos.social, LocalAdmin provides modelos.admin, LocalEventos provides modelos.eventos, LocalAniversarios provides modelos.aniversarios, LocalFestivos provides modelos.festivos, LocalPresenca provides presenca, LocalImagens provides imagens) {
-        ConteudoPrincipal(perfil, feed, imagens, modelos, aoSair, aoVerBoasVindas, conversaInicial, aoAbrirConversa, eventoInicial, aoAbrirEventoInicial)
+        ConteudoPrincipal(perfil, feed, imagens, modelos, aoSair, aoVerBoasVindas, conversaInicial, aoAbrirConversa, eventoInicial, aoAbrirEventoInicial, destinoInicial, aoAbrirDestino)
     }
 }
 
@@ -110,6 +112,7 @@ private fun ConteudoPrincipal(
     perfil: PerfilApp, feed: FeedViewModel, imagens: CarregadorImagens, modelos: FabricaModelos,
     aoSair: () -> Unit, aoVerBoasVindas: () -> Unit, conversaInicial: String?, aoAbrirConversa: () -> Unit,
     eventoInicial: String?, aoAbrirEventoInicial: () -> Unit,
+    destinoInicial: DestinoWidget?, aoAbrirDestino: () -> Unit,
 ) {
     val c = LocalCores.current
     var destino by rememberSaveable { mutableStateOf(Destino.INICIO) }
@@ -142,6 +145,19 @@ private fun ConteudoPrincipal(
     val estadoConversas = conversasVm?.estado?.collectAsState()?.value
     // Toque no aviso de uma mensagem: abre a conversa (o banco confere o acesso ao carregar).
     LaunchedEffect(conversaInicial) { if (conversaInicial != null && conversasVm != null) { mensagensAberto = conversaInicial; aoAbrirConversa() } }
+    // Toque no widget da tela inicial: o post é conferido no servidor (pode ter sido apagado); feed e "+" fecham o que estiver por cima.
+    LaunchedEffect(destinoInicial) {
+        val d = destinoInicial ?: return@LaunchedEffect
+        // Estas telas são desenhadas antes do post: abertas, elas o esconderiam.
+        instantsAberto = false; configAberta = false; avisosAbertos = false; adminAberto = null; mensagensAberto = null
+        if (d is DestinoWidget.Post) feed.abrirPostPorId(d.id, conferir = true) { postAberto = it }
+        else {
+            postAberto = null; feed.limparAvulso(); if (perfilAberto != null) feed.fecharAutor()
+            perfilAberto = null; listaAberta = null; avisoAberto = false; eventosAberto = null; aniversariosAberto = false
+            if (d is DestinoWidget.Feed) { feed.trocarAba(d.aba); destino = Destino.INICIO } else destino = Destino.PUBLICAR
+        }
+        aoAbrirDestino()
+    }
     // Selo da barra: consulta o número a cada 60 s, só com o app visível.
     EnquantoVisivel { while (true) { notif.atualizarContador(); instants.atualizarRecebidos(); conversasVm?.atualizarContador(); kotlinx.coroutines.delay(60_000) } }
     fun abrirPerfil(usuario: String) { aberturas++; listaAberta = null; perfilAberto = usuario }
