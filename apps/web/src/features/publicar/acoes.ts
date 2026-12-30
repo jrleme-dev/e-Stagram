@@ -69,7 +69,6 @@ export async function publicar(_: EstadoPublicar, fd: FormData): Promise<EstadoP
     const duracao = typeof duracaoBruta === "string" ? Number(duracaoBruta) : NaN;
     if (!Number.isInteger(duracao) || !duracaoValida(duracao)) return { erro: MENSAGENS.enquete_invalida, texto };
     if (arquivos.length > 0) return { erro: "Uma enquete não leva imagens.", texto };
-    if (tema) return { erro: MENSAGENS.tema_indisponivel, texto };
     if (texto.trim().length === 0) return { erro: "Escreva a pergunta da enquete.", texto };
     const brutas: string[] = [];
     for (let i = 0; i < OPCOES_MAX; i++) {
@@ -83,6 +82,7 @@ export async function publicar(_: EstadoPublicar, fd: FormData): Promise<EstadoP
     if (ja) redirect("/feed");
     const { error: erroEnquete } = await supa.rpc("publicar_post_com_enquete", {
       p_id: id, p_texto: texto, p_opcoes: v.opcoes, p_duracao_min: duracao,
+      ...(tema ? { p_tema: tema } : {}),
     });
     if (erroEnquete) {
       const chave = Object.keys(MENSAGENS).find((k) => erroEnquete.message.includes(k));

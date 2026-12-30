@@ -107,7 +107,7 @@ fun TelaPublicar(modelo: PublicarViewModel, aoPublicar: () -> Unit) {
                 e.opcoes, e.duracaoMin, !s.enviando, modelo::mudarOpcao, modelo::adicionarOpcao, modelo::removerOpcao, modelo::mudarDuracao,
             )
         }
-        if (s.enquete == null) SeletorTemaPost(s.tema, !s.enviando, modelo::escolherTema)
+        SeletorTemaPost(s.tema, !s.enviando, modelo::escolherTema)
         s.imagens.forEachIndexed { i, img -> ItemImagem(i + 1, img, !s.enviando, { modelo.remover(img.chave) }, { modelo.mudarAlt(img.chave, it) }) }
         if (s.preparando > 0) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(EstagramSpacing.s2.dp)) {

@@ -1,5 +1,5 @@
 -- Testes SQL: posts com tema (ticket 68b). Transação revertida; termina com TESTES_OK_REVERTIDO.
--- Na produção, rode só assim: a migration 20261228150000_post_tema.sql e este arquivo juntos, na mesma transação, e depois
+-- Cobre também a 68e. Na produção, rode só assim: a migration 20261230100000_enquete_com_tema.sql (se ainda não aplicada) e este arquivo juntos, na mesma transação, e depois
 -- confira que não sobrou schema teste, usuário nem convite de teste. Não supõe tabelas vazias: usa só os ids criados aqui.
 begin;
 
@@ -47,6 +47,7 @@ declare
   v_ana uuid; v_bob uuid; v_cris uuid; v_sus uuid; v_dani uuid;
   v_p1 uuid := gen_random_uuid(); v_p2 uuid := gen_random_uuid(); v_p3 uuid := gen_random_uuid(); v_p4 uuid := gen_random_uuid();
   v_q1 uuid := gen_random_uuid(); v_q2 uuid := gen_random_uuid(); v_q3 uuid := gen_random_uuid(); v_q4 uuid := gen_random_uuid();
+  v_q5 uuid := gen_random_uuid(); v_q6 uuid := gen_random_uuid();
   v_e uuid := gen_random_uuid(); v_n integer; v_t text; v_ts text[]; v_linha record;
 begin
   v_ana := teste.membro('ana.tm@teste.invalid', 'ana.tm');
@@ -104,13 +105,29 @@ begin
   perform teste.erro(format('insert into public.post (id, autor_id, texto, tema, agenda_id) values (%L, %L, %L, %L, %L)', gen_random_uuid(), v_ana, '', 'cafe', v_e), 'post_tema_so_post_comum');
   perform teste.erro(format('insert into public.post (id, autor_id, texto, tema) values (%L, %L, %L, %L)', gen_random_uuid(), v_ana, 'x', 'inexistente'), 'post_tema_valido');
 
-  -- Enquete: sem tema na criação (a função não aceita) e editar com tema é recusado.
+  -- Enquete (68e): aceita tema na criação e na edição, com a mesma lista fixa e o mesmo teto; cliente antigo (4 argumentos) cria sem tema.
+  perform teste.ok(not has_function_privilege('anon', 'public.publicar_post_com_enquete(uuid, text, text[], integer, text)', 'execute'), 'anon sem execute em publicar_post_com_enquete');
+  perform teste.ok(to_regprocedure('public.publicar_post_com_enquete(uuid, text, text[], integer)') is null, 'versão antiga da função não sobrou');
   perform teste.como(v_cris);
   perform public.publicar_post_com_enquete(v_q1, 'Qual dia?', array['seg', 'ter'], 60);
-  perform teste.erro(format('select public.editar_post(%L, %L, %L, true)', v_q1, 'Qual dia?', 'corrida'), 'tema_indisponivel');
+  perform public.publicar_post_com_enquete(v_q5, 'Qual sabor?', array['doce', 'salgado'], 60, 'cafe');
+  perform teste.erro(format('select public.publicar_post_com_enquete(%L, %L, array[%L, %L], 60, %L)', gen_random_uuid(), 'x', 'a', 'b', 'hacker'), 'tema_invalido');
   perform teste.voltar();
   perform teste.ok((select tema from public.post where id = v_q1) is null, 'enquete sem tema');
-  perform teste.ok((select count(*) from public.post_tema_uso where perfil_id = v_cris) = 0, 'enquete recusada não consome cota');
+  perform teste.ok((select tema from public.post where id = v_q5) = 'cafe', 'enquete criada com tema');
+  perform teste.ok((select count(*) from public.enquete_opcao where post_id = v_q5) = 2, 'enquete com tema tem as opções');
+  perform teste.ok((select count(*) from public.post_tema_uso where perfil_id = v_cris) = 1, 'enquete com tema consome uma aplicação; sem tema e recusada, nenhuma');
+  perform teste.como(v_bob);
+  perform teste.ok((select tema from public.feed_posts('geral', null, null, null, null, 50) where id = v_q5) = 'cafe', 'feed traz o tema da enquete');
+  perform teste.erro(format('select public.editar_post(%L, %L, %L, true)', v_q1, 'Qual dia?', 'corrida'), 'post_nao_encontrado');
+  perform teste.voltar();
+  perform teste.como(v_cris);
+  perform public.editar_post(v_q1, 'Qual dia?', 'corrida', true);
+  perform public.editar_post(v_q5, 'Qual sabor?', 'musica', true);
+  perform teste.erro(format('select public.publicar_post_com_enquete(%L, %L, array[%L, %L], 60, %L)', v_q6, 'Quarta', 'a', 'b', 'viagem'), 'limite_temas');
+  perform teste.voltar();
+  perform teste.ok((select tema from public.post where id = v_q1) = 'corrida', 'tema aplicado na edição da enquete');
+  perform teste.ok(not exists (select 1 from public.post where id = v_q6) and not exists (select 1 from public.enquete where post_id = v_q6), 'enquete recusada pelo teto não deixa nada');
 
   -- Editar: outro membro não mexe; o autor troca, mantém e tira. Cliente antigo (2 argumentos) não mexe no tema.
   perform teste.como(v_bob);

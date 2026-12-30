@@ -56,3 +56,20 @@ export function CriarEnquete({ valor, aoMudar, aoRemover, desabilitado }: {
     </fieldset>
   );
 }
+
+/** Como a enquete fica no cartão, para a prévia do tema: só visual, sem voto nem foco. */
+export function PreviaEnquete({ opcoes }: { opcoes: string[] }) {
+  return (
+    <div className={s.enquete}>
+      <ul className={s.opcoes}>
+        {opcoes.map((o, i) => (
+          <li key={i}>
+            <span className={s.opcao} style={{ pointerEvents: "none" }}>
+              <span className={s.conteudo}><span className={s.rotulo}>{o.trim() || `Opção ${i + 1}`}</span></span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

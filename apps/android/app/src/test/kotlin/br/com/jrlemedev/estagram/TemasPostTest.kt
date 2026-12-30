@@ -128,6 +128,8 @@ class TemasPostTest {
     // --- ViewModel de publicar ---
     private class Fonte : FontePublicar {
         val temas = mutableListOf<String?>()
+        val temasDeEnquete = mutableListOf<String?>()
+        override suspend fun publicarComEnquete(texto: String, opcoes: List<String>, duracaoMin: Int, tema: String?) { temasDeEnquete += tema }
         override suspend fun publicar(texto: String, imagens: List<ImagemParaPublicar>) { temas += null }
         override suspend fun publicar(texto: String, imagens: List<ImagemParaPublicar>, tema: String?) { temas += tema }
         override suspend fun sugerirMencoes(consulta: String) = emptyList<SugestaoMencao>()
@@ -153,12 +155,15 @@ class TemasPostTest {
         assertEquals(listOf<String?>(null), f.temas)
     }
 
-    @Test fun `enquete nao leva tema`() {
-        val m = vm()
-        m.escolherTema("musica"); m.alternarEnquete()
-        assertNull(m.estado.value.tema)
-        m.escolherTema("musica")
-        assertNull(m.estado.value.tema)
+    @Test fun `criar enquete mantem o tema escolhido e publica com ele`() {
+        val f = Fonte(); val m = vm(f)
+        m.mudarTexto("Qual dia?"); m.escolherTema("musica"); m.alternarEnquete()
+        assertEquals("musica", m.estado.value.tema)
+        m.escolherTema("cafe")
+        assertEquals("cafe", m.estado.value.tema)
+        m.mudarOpcao(0, "Sexta"); m.mudarOpcao(1, "Sábado")
+        m.publicar {}
+        assertEquals(listOf<String?>("cafe"), f.temasDeEnquete); assertTrue(f.temas.isEmpty())
     }
 
     // --- Animação ---

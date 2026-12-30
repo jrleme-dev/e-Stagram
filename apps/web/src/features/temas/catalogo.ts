@@ -16,9 +16,9 @@ export function idTemaOuNulo(v: unknown): string | null {
   return temaPorId(typeof v === "string" ? v.trim() : v)?.id ?? null;
 }
 
-/** Só post comum (nem Evento, nem aviso da Agenda, nem enquete) aceita tema; o banco revalida. */
-export function aceitaTema(p: { evento?: unknown; agenda?: unknown; enquete?: unknown }): boolean {
-  return !p.evento && !p.agenda && !p.enquete;
+/** Post de membro, com ou sem enquete, aceita tema; Evento e aviso da Agenda, não. O banco revalida. */
+export function aceitaTema(p: { evento?: unknown; agenda?: unknown }): boolean {
+  return !p.evento && !p.agenda;
 }
 
 export const MENSAGENS_TEMA: Record<string, string> = {

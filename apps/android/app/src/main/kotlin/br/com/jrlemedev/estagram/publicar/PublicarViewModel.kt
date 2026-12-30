@@ -34,7 +34,7 @@ data class EstadoPublicar(
     val erro: String? = null,
     val sugestoes: List<SugestaoMencao> = emptyList(),
     val enquete: RascunhoEnquete? = null,
-    /** Tema escolhido (id do catálogo) ou null = nenhum. Post com enquete não leva tema. */
+    /** Tema escolhido (id do catálogo) ou null = nenhum. Vale também com enquete. */
     val tema: String? = null,
 )
 
@@ -98,17 +98,17 @@ class PublicarViewModel(
     fun mudarAlt(chave: Long, alt: String) =
         _estado.update { s -> s.copy(imagens = s.imagens.map { if (it.chave == chave) ImagemEscolhida(it.chave, it.imagem, alt.take(250)) else it }) }
 
-    /** Escolhe o tema (null = nenhum). Id fora do catálogo é ignorado; com enquete ligada não há tema. */
+    /** Escolhe o tema (null = nenhum). Id fora do catálogo é ignorado. */
     fun escolherTema(id: String?) = _estado.update { s ->
-        if (s.enquete != null || (id != null && EstagramTemasPost.porId(id) == null)) s else s.copy(tema = id, erro = null)
+        if (id != null && EstagramTemasPost.porId(id) == null) s else s.copy(tema = id, erro = null)
     }
 
-    /** Liga ou desliga a enquete (só sem imagens: as duas coisas não convivem). */
+    /** Liga ou desliga a enquete (só sem imagens: as duas coisas não convivem); o tema escolhido fica. */
     fun alternarEnquete() = _estado.update { s ->
         when {
             s.enquete != null -> s.copy(enquete = null, erro = null)
             s.imagens.isNotEmpty() || s.preparando > 0 -> s.copy(erro = "Remova as imagens para criar uma enquete.")
-            else -> s.copy(enquete = RascunhoEnquete(), tema = null, erro = null)
+            else -> s.copy(enquete = RascunhoEnquete(), erro = null)
         }
     }
 
@@ -172,7 +172,7 @@ class PublicarViewModel(
         _estado.update { it.copy(enviando = true, erro = null) }
         viewModelScope.launch {
             try {
-                fonte.publicarComEnquete(texto, opcoes, e.duracaoMin)
+                fonte.publicarComEnquete(texto, opcoes, e.duracaoMin, s.tema)
                 _estado.value = EstadoPublicar()
                 aoConcluir()
             } catch (ex: ErroApi) {

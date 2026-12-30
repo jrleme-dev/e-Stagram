@@ -418,11 +418,13 @@ class SupabaseApi(
         return e
     }
 
-    override suspend fun publicarComEnquete(texto: String, opcoes: List<String>, duracaoMin: Int) {
+    override suspend fun publicarComEnquete(texto: String, opcoes: List<String>, duracaoMin: Int, tema: String?) {
         require(opcoes.size in 2..4 && duracaoMin in DURACOES_ENQUETE_MIN)
+        require(tema == null || EstagramTemasPost.porId(tema) != null)
         val corpo = buildJsonObject {
             put("p_id", java.util.UUID.randomUUID().toString()); put("p_texto", texto)
             put("p_opcoes", kotlinx.serialization.json.JsonArray(opcoes.map { JsonPrimitive(it) })); put("p_duracao_min", duracaoMin)
+            if (tema != null) put("p_tema", tema)
         }
         rpc("publicar_post_com_enquete", corpo)
     }

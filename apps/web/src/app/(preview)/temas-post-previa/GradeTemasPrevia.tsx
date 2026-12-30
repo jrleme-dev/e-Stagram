@@ -18,20 +18,26 @@ const TEXTOS: Record<string, string> = {
   musica: "Playlist da sexta aberta para sugestões. Mandem as suas!",
 };
 
-function post(id: string, foto: boolean, comMenu: boolean): PostView {
+const ENQUETE: PostView["enquete"] = {
+  encerraEm: "2099-01-01T12:00:00Z", encerrada: false, total: 10, meuVoto: "a",
+  opcoes: [{ id: "a", posicao: 1, texto: "Sim, estou dentro", votos: 7 }, { id: "b", posicao: 2, texto: "Desta vez não", votos: 3 }],
+};
+
+function post(id: string, foto: boolean, comMenu: boolean, comEnquete: boolean): PostView {
   return {
     id: `previa-${id}-${foto ? "foto" : "texto"}`,
     autor: { nome: "Marina Lopes", usuario: "marina", cargo: undefined },
     texto: TEXTOS[id],
     quando: "5 min",
     quandoAbsoluto: "hoje",
-    midias: foto ? [{ alt: "Imagem de exemplo", largura: 1200, altura: 600 }] : [],
+    midias: foto && !comEnquete ? [{ alt: "Imagem de exemplo", largura: 1200, altura: 600 }] : [],
     curtidas: 12,
     comentarios: 3,
     curtido: false,
     meu: comMenu,
     podeEditar: false,
     tema: id,
+    enquete: comEnquete ? ENQUETE : undefined,
   };
 }
 
@@ -39,6 +45,7 @@ function post(id: string, foto: boolean, comMenu: boolean): PostView {
 export function GradeTemasPrevia() {
   const [escuro, setEscuro] = useState(false);
   const [foto, setFoto] = useState(true);
+  const [enquete, setEnquete] = useState(false);
   const [menu, setMenu] = useState(false);
   const [quieto, setQuieto] = useState(false);
   const [largura, setLargura] = useState<"cheia" | "celular">("cheia");
@@ -62,12 +69,13 @@ export function GradeTemasPrevia() {
         <legend>Controles (simulação, nada é gravado)</legend>
         <label><input type="checkbox" checked={escuro} onChange={(e) => setEscuro(e.target.checked)} /> Escuro</label>
         <label><input type="checkbox" checked={foto} onChange={(e) => setFoto(e.target.checked)} /> Com foto</label>
+        <label><input type="checkbox" checked={enquete} onChange={(e) => setEnquete(e.target.checked)} /> Com enquete (sem foto)</label>
         <label><input type="checkbox" checked={menu} onChange={(e) => setMenu(e.target.checked)} /> Com menu do autor (três pontos)</label>
         <label><input type="checkbox" checked={quieto} onChange={(e) => setQuieto(e.target.checked)} /> Remover animações</label>
         <label>Largura <select value={largura} onChange={(e) => setLargura(e.target.value as "cheia" | "celular")}><option value="cheia">Cheia</option><option value="celular">Celular (360 px)</option></select></label>
       </fieldset>
       <div style={{ display: "grid", gap: "var(--space-4)", gridTemplateColumns: largura === "celular" ? "360px" : "repeat(auto-fit, minmax(340px, 1fr))", justifyContent: "start" }}>
-        {TEMAS_POST.map((t) => <PostCard key={`${t.id}-${foto}-${menu}`} post={post(t.id, foto, menu)} />)}
+        {TEMAS_POST.map((t) => <PostCard key={`${t.id}-${foto}-${menu}-${enquete}`} post={post(t.id, foto, menu, enquete)} />)}
       </div>
     </main>
   );

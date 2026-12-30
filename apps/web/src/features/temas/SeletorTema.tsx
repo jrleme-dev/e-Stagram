@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { Avatar, Card } from "@/components/ui";
 import { GrafismoTema, IconeSelo, MotivoTema } from "./ArteTema";
 import { TemaAnimado } from "./TemaAnimado";
@@ -12,15 +12,15 @@ type Props = {
   valor: string | null;
   aoMudar: (id: string | null) => void;
   desabilitado?: boolean;
-  /** Motivo exibido quando desabilitado (ex.: post com enquete não leva tema). */
-  motivoDesabilitado?: string;
   nome?: string;
   texto?: string;
+  /** O que mais aparece no cartão da prévia, abaixo do texto (ex.: a enquete em montagem). */
+  complemento?: ReactNode;
 };
 
 // Escolha opcional do tema do post. Rótulos sempre em texto (nunca só cor ou ícone). O teto de aplicações é do banco;
 // aqui só se avisa. A prévia usa o mesmo cartão do feed (trocar de tema repete a animação).
-export function SeletorTema({ valor, aoMudar, desabilitado = false, motivoDesabilitado, nome = "Você", texto = "" }: Props) {
+export function SeletorTema({ valor, aoMudar, desabilitado = false, nome = "Você", texto = "", complemento }: Props) {
   const grupo = useId();
   const escolhido = temaPorId(valor);
   return (
@@ -39,7 +39,7 @@ export function SeletorTema({ valor, aoMudar, desabilitado = false, motivoDesabi
         ))}
       </div>
       <p className={t.dica} id={`${grupo}-dica`}>
-        {desabilitado && motivoDesabilitado ? motivoDesabilitado : `Você pode aplicar até ${TETO_TEMA_POST.aplicacoes} temas a cada ${TETO_TEMA_POST.horas} horas. O tema dá destaque ao cartão; a sua foto continua inteira.`}
+        {`Você pode aplicar até ${TETO_TEMA_POST.aplicacoes} temas a cada ${TETO_TEMA_POST.horas} horas. O tema dá destaque ao cartão; a sua foto continua inteira.`}
       </p>
       {escolhido ? (
         <div className={t.previa} aria-label={`Prévia do cartão com o tema ${escolhido.nome}`} role="group">
@@ -57,6 +57,7 @@ export function SeletorTema({ valor, aoMudar, desabilitado = false, motivoDesabi
                 <MotivoTema id={escolhido.id} />
               </div>
               <p className={`${t.previaTexto} ${t.corpo}`}>{texto.trim() || "Seu texto aparece aqui."}</p>
+              {complemento}
             </Card>
           </TemaAnimado>
         </div>

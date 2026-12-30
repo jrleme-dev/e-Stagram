@@ -256,8 +256,8 @@ interface FontePublicar {
     suspend fun publicar(texto: String, imagens: List<ImagemParaPublicar>, tema: String?) {
         if (tema != null) throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA) else publicar(texto, imagens)
     }
-    /** Post só de texto (a pergunta) com enquete de 2 a 4 opções; o post e a enquete nascem juntos ou nenhum. */
-    suspend fun publicarComEnquete(texto: String, opcoes: List<String>, duracaoMin: Int) { throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA) }
+    /** Post só de texto (a pergunta) com enquete de 2 a 4 opções e tema opcional; o post e a enquete nascem juntos ou nenhum. */
+    suspend fun publicarComEnquete(texto: String, opcoes: List<String>, duracaoMin: Int, tema: String? = null) { throw ErroApi(ErroApi.Tipo.RESPOSTA_INVALIDA) }
     suspend fun sugerirMencoes(consulta: String): List<SugestaoMencao>
 }
 

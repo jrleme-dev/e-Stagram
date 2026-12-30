@@ -24,11 +24,12 @@ test("identificador desconhecido ou malformado vira 'sem tema' (o post aparece n
   assert.equal(idTemaOuNulo(null), null);
 });
 
-test("evento, aviso da Agenda e enquete não aceitam tema", () => {
+test("evento e aviso da Agenda não aceitam tema; post comum e enquete aceitam", () => {
   assert.equal(aceitaTema({}), true);
   assert.equal(aceitaTema({ evento: {} }), false);
   assert.equal(aceitaTema({ agenda: {} }), false);
-  assert.equal(aceitaTema({ enquete: {} }), false);
+  const comEnquete = { evento: undefined, enquete: {} };
+  assert.equal(aceitaTema(comEnquete), true);
 });
 
 test("as mensagens de erro do banco têm texto para a pessoa", () => {
